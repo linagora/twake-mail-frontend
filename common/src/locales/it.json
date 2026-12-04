@@ -547,7 +547,17 @@
         "delete": "Salva ed elimina la bozza",
         "keep": "Salva e mantieni la bozza"
       },
-      "saving": "Salvataggio del modello"
+      "saving": "Salvataggio del modello",
+      "untitled": "Nuovo modello",
+      "saveButton": "Salva",
+      "waitForUploads": "Attendi il termine del caricamento degli allegati",
+      "waitForInsertion": "Attendi l'inserimento del modello",
+      "close": {
+        "title": "Salvare le modifiche a questo modello?",
+        "message": "Le modifiche a questo modello non sono ancora salvate.",
+        "save": "Salva",
+        "discard": "Scarta"
+      }
     },
     "drive": {
       "attach": "Allega da Drive",
@@ -1679,5 +1689,18 @@
     "required": "Richiesta dal messaggio originale",
     "chipRequired": "Diffusione limitata, richiesta dal messaggio originale",
     "bannerDescription": "Questo messaggio non può essere né inoltrato né stampato. Anche una risposta viene inviata in diffusione limitata, ai soli partecipanti della conversazione."
+  },
+  "templates": {
+    "create": "Crea",
+    "createTooltip": "Crea un modello",
+    "empty": {
+      "title": "Ancora nessun modello",
+      "text": "Salva come modello nell'editor. I tuoi modelli appariranno qui."
+    },
+    "row": {
+      "use": "Usa modello",
+      "edit": "Modifica modello",
+      "name": "Modello"
+    }
   }
 }

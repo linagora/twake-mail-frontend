@@ -547,7 +547,17 @@
         "delete": "Speichern und Entwurf löschen",
         "keep": "Speichern und Entwurf behalten"
       },
-      "saving": "Vorlage wird gespeichert"
+      "saving": "Vorlage wird gespeichert",
+      "untitled": "Neue Vorlage",
+      "saveButton": "Speichern",
+      "waitForUploads": "Warten Sie, bis die Anhänge hochgeladen sind",
+      "waitForInsertion": "Warten Sie, bis die Vorlage eingefügt ist",
+      "close": {
+        "title": "Änderungen an dieser Vorlage speichern?",
+        "message": "Ihre Änderungen an dieser Vorlage sind noch nicht gespeichert.",
+        "save": "Speichern",
+        "discard": "Verwerfen"
+      }
     },
     "drive": {
       "attach": "Aus Drive anhängen",
@@ -1679,5 +1689,18 @@
     "required": "Von der ursprünglichen Nachricht vorgeschrieben",
     "chipRequired": "Eingeschränkte Verteilung, von der ursprünglichen Nachricht vorgeschrieben",
     "bannerDescription": "Diese Nachricht kann weder weitergeleitet noch gedruckt werden. Auch eine Antwort wird mit eingeschränkter Verteilung gesendet, nur an die Teilnehmenden der Unterhaltung."
+  },
+  "templates": {
+    "create": "Erstellen",
+    "createTooltip": "Vorlage erstellen",
+    "empty": {
+      "title": "Noch keine Vorlagen",
+      "text": "Speichern Sie im Editor als Vorlage. Ihre Vorlagen erscheinen hier."
+    },
+    "row": {
+      "use": "Vorlage verwenden",
+      "edit": "Vorlage bearbeiten",
+      "name": "Vorlage"
+    }
   }
 }

@@ -1,6 +1,7 @@
 import {
   Icon,
   Answer,
+  Archive,
   Attachment,
   Check,
   Cross,
@@ -216,6 +217,12 @@ export interface ComposerInit {
   reply?: { emailId: string; action: ReplyAction }
   /** A template of the Templates folder, opened as a new message */
   templateId?: string
+  /**
+   * The composer edits a template rather than a message: the one of
+   * `templateId`, or a new one. It saves to the Templates folder with
+   * "Save" (no Send) and keeps no draft
+   */
+  asTemplate?: boolean
   /** A `mailto:` link opened by the app (`/mailto` route) */
   mailto?: MailtoFields
   /** An email of the server edited as a new message ("Edit as new email") */
@@ -227,8 +234,11 @@ export interface ComposerInit {
   unsubscribeEmailId?: string
 }
 
-/** How a message left its composer: sent, or its draft deleted */
-export type ComposerOutcome = 'sent' | 'discarded'
+/**
+ * How a message left its composer: sent, its draft deleted, or saved as the
+ * template it edits
+ */
+export type ComposerOutcome = 'sent' | 'discarded' | 'saved'
 
 /** What the window asks its form */
 export interface ComposerFormHandle {
@@ -400,6 +410,12 @@ function LoadedComposerForm({
   const { t, lang } = useI18n()
   const appConfig = useAppConfig()
   const client = useJmapClient()
+  /** A template in the making: saved by "Save" only, never as a draft */
+  const isTemplateEditor = init.asTemplate === true
+  /** `saveAsTemplate` of the last render, for the close question above it */
+  const saveAsTemplateRef = useRef<() => Promise<boolean>>(() =>
+    Promise.resolve(false)
+  )
   const { accountId, ownAccountId, session, view } = useJmapSession()
   const { notify } = useNotify()
   // In a mailbox delegated to the user whose owner lets them send only on
@@ -747,9 +763,11 @@ function LoadedComposerForm({
    * Saves the message as a draft, one save at a time (each replaces the
    * previous version, destroyed once the new one exists). An autosave
    * skips an unchanged message; a save asked for creates the draft of an
-   * untouched one.
+   * untouched one. A template being edited is never a draft: "Save" puts
+   * it in Templates (`saveAsTemplate`)
    */
   const save = (kind: 'auto' | 'manual'): Promise<boolean> => {
+    if (isTemplateEditor) return Promise.resolve(false)
     const run = savingRef.current.then(async (): Promise<boolean> => {
       const editor = editorRef.current
       if (!editor) return false
@@ -862,6 +880,7 @@ function LoadedComposerForm({
   useEffect(() => {
     if (changes === 0) return
     onChange?.()
+    if (isTemplateEditor) return
     cancelAutosave()
     timerRef.current = window.setTimeout(() => {
       timerRef.current = null
@@ -887,6 +906,7 @@ function LoadedComposerForm({
    */
   const handleEditorUpdate = (): void => {
     latestRef.current.onChange?.()
+    if (isTemplateEditor) return
     cancelAutosave()
     timerRef.current = window.setTimeout(() => {
       timerRef.current = null
@@ -929,6 +949,42 @@ function LoadedComposerForm({
       })
   }
 
+  // As tmail-flutter: a bar at the top of the body while images go inline
+  const [inlineUploads, setInlineUploads] = useState(0)
+  // The same count, read by a save queued before the last render
+  const inlineUploadsRef = useRef(0)
+  // Templates being inserted: their content lands after a save took its copy
+  const [templateInsertions, setTemplateInsertions] = useState(0)
+  const templateInsertionsRef = useRef(0)
+  /**
+   * Why the template cannot be saved yet: a file or an inline image still
+   * on its way, or a failed file, would be left out, and lost when "Save"
+   * closes the window
+   */
+  const templateSaveBlockerOf = (
+    attached: readonly ComposerAttachment[],
+    isInsertingImages: boolean,
+    isInsertingTemplate: boolean
+  ): string | null => {
+    if (isInsertingTemplate) return t('composer.template.waitForInsertion')
+    if (
+      isInsertingImages ||
+      attached.some(file => file.status === 'uploading')
+    ) {
+      return t('composer.template.waitForUploads')
+    }
+    const failed = attached.filter(file => file.status === 'failed').length
+    return failed === 0
+      ? null
+      : t('composer.sendChecks.failedUploadsTitle', { smart_count: failed })
+  }
+  const currentTemplateSaveBlocker = (): string | null =>
+    templateSaveBlockerOf(
+      files.currentAttachments(),
+      inlineUploadsRef.current > 0,
+      templateInsertionsRef.current > 0
+    )
+
   const requestClose = async (): Promise<boolean> => {
     if (isSendingRef.current) {
       // Neither saved nor discarded while the server may be sending it
@@ -938,7 +994,11 @@ function LoadedComposerForm({
     await flush()
     const current = currentFingerprint()
     if (current === null) return true
-    if (current === savedRef.current) {
+    // A file on its way or failed is not in the fingerprint: a template
+    // holding one has changes to save
+    const hasPendingTemplateFiles =
+      isTemplateEditor && currentTemplateSaveBlocker() !== null
+    if (current === savedRef.current && !hasPendingTemplateFiles) {
       destroyLeftovers()
       // Saved meanwhile: say so, and offer to drop a draft made here
       if (
@@ -961,6 +1021,18 @@ function LoadedComposerForm({
         })
       }
       return true
+    }
+    if (isTemplateEditor) {
+      const templateChoice = await choose({
+        title: t('composer.template.close.title'),
+        message: t('composer.template.close.message'),
+        confirmLabel: t('composer.template.close.save'),
+        alternativeLabel: t('composer.template.close.discard'),
+        hasCancelButton: false
+      })
+      if (templateChoice === 'cancel') return false
+      if (templateChoice === 'alternative') return true
+      return saveAsTemplateRef.current()
     }
     const choice = await choose({
       title: t('composer.close.title'),
@@ -1134,12 +1206,11 @@ function LoadedComposerForm({
     notify({ message: t(isOn ? enabled : disabled), severity: 'success' })
   }
 
-  // As tmail-flutter: a bar at the top of the body while images go inline
-  const [inlineUploads, setInlineUploads] = useState(0)
   const handleImageFiles = async (
     added: File[]
   ): Promise<InlineImageAttributes[]> => {
     setInlineUploads(count => count + 1)
+    inlineUploadsRef.current += 1
     const stored = await (async () => {
       // Checked once resized: a big photo shrinks, a GIF stays as it is
       const resized = await Promise.all(
@@ -1151,6 +1222,7 @@ function LoadedComposerForm({
       )
     })().finally(() => {
       setInlineUploads(count => count - 1)
+      inlineUploadsRef.current -= 1
     })
     return stored.map(image => ({
       src: image.url ?? '',
@@ -1237,16 +1309,28 @@ function LoadedComposerForm({
    */
   // As tmail-flutter (`SavingTemplateDialogView`): a dialog while it saves
   const [isSavingTemplate, setIsSavingTemplate] = useState(false)
-  const handleSaveTemplate = (): void => {
+  /** Resolves whether the template is saved */
+  const saveAsTemplate = (): Promise<boolean> => {
     setMoreAnchor(null)
+    const blocker = currentTemplateSaveBlocker()
+    if (blocker !== null) {
+      notify({ message: blocker, severity: 'error' })
+      return Promise.resolve(false)
+    }
     cancelAutosave()
-    const run = savingRef.current.then(async (): Promise<void> => {
+    const run = savingRef.current.then(async (): Promise<boolean> => {
       const editor = editorRef.current
-      if (!editor) return
+      if (!editor) return false
       const previous = templateIdRef.current
       try {
         const draftFate = await askAboutDraft()
-        if (draftFate === 'cancel') return
+        if (draftFate === 'cancel') return false
+        // Again once the saves before it are done: a file may have come meanwhile
+        const blocker = currentTemplateSaveBlocker()
+        if (blocker !== null) {
+          notify({ message: blocker, severity: 'error' })
+          return false
+        }
         setIsSavingTemplate(true)
         const sent = files.currentAttachments()
         const email = await buildEmail(
@@ -1291,14 +1375,29 @@ function LoadedComposerForm({
           ),
           severity: 'success'
         })
+        return true
       } catch (error: unknown) {
         console.error(error)
         notify({ message: t('composer.template.failed'), severity: 'error' })
+        return false
       } finally {
         setIsSavingTemplate(false)
       }
     })
-    savingRef.current = run
+    savingRef.current = run.then(() => undefined)
+    return run
+  }
+  useEffect(() => {
+    saveAsTemplateRef.current = saveAsTemplate
+  })
+  const handleSaveTemplate = (): void => {
+    void saveAsTemplate()
+  }
+  /** "Save" of a template being edited: saved, the window goes */
+  const handleSaveEditedTemplate = (): void => {
+    void saveAsTemplate().then(isSaved => {
+      if (isSaved) onDone('saved')
+    })
   }
 
   const handleOpenTemplatePicker = (): void => {
@@ -1354,12 +1453,13 @@ function LoadedComposerForm({
 
   /**
    * "Insert template" into a new message brings the whole template:
-   * recipients, subject, body and files. Into an empty message, the body
+   * recipients, subject, body, files and options (read receipt, important,
+   * restricted distribution). Into an empty message, the body
    * goes where the cursor is, above the signature. Into a message with
    * something written, the user says: at the cursor (the subject is kept
    * unless it is empty, the recipients and files of the template are added
-   * to the ones there), or the whole message replaced by the template (its
-   * recipients and files too), the one choice that loses nothing by
+   * to the ones there, its options switched on), or the whole message
+   * replaced by the template (its recipients, files and options too), the one choice that loses nothing by
    * default. The signature is the identity's, not the template's: the one
    * of the template is dropped and the message keeps (or gets back) the
    * signature of its current identity, never two, and its automatic Bcc.
@@ -1367,7 +1467,8 @@ function LoadedComposerForm({
    * An answer (reply, reply all, forward) only gets text: the body goes at
    * the cursor (at the top, above the signature, when the body never had
    * it), without asking and without replacing a selection; its recipients,
-   * identity, subject (so the thread holds), signature and quote stay. The
+   * identity, subject (so the thread holds), signature, quote and options
+   * (read receipt, important, restricted distribution) stay. The
    * files of the template are added to the ones already attached. One
    * transaction: Ctrl/⌘+Z undoes the inserted text (the files stay).
    *
@@ -1380,6 +1481,8 @@ function LoadedComposerForm({
     const editor = editorRef.current
     if (!editor) return
     setIsPickerOpen(false)
+    setTemplateInsertions(count => count + 1)
+    templateInsertionsRef.current += 1
     try {
       const loaded = await loadDraftContent(
         client,
@@ -1445,6 +1548,11 @@ function LoadedComposerForm({
             ...(bcc.length > 0 ? ['bcc' as const] : [])
           ])
         )
+        // Sending anonymously belongs to the identity, which stays
+        setOptions(current => ({
+          ...loaded.options,
+          isAnonymous: current.isAnonymous
+        }))
         for (const file of files.currentAttachments()) files.remove(file.id)
         for (const file of toAdd) files.addUploaded(file)
       } else {
@@ -1457,6 +1565,14 @@ function LoadedComposerForm({
           replyTo: mergeRecipients(lists.replyTo, loaded.recipients.replyTo)
         }))
         setShown(kinds => new Set([...kinds, ...loaded.shown]))
+        // The options the template has go on, the message's stay
+        setOptions(current => ({
+          ...current,
+          requestReadReceipt:
+            current.requestReadReceipt || loaded.options.requestReadReceipt,
+          isImportant: current.isImportant || loaded.options.isImportant,
+          isRestricted: current.isRestricted || loaded.options.isRestricted
+        }))
         for (const file of toAdd) files.addUploaded(file)
       }
       if (loaded.hasBlockedImages) setHasBlockedImages(true)
@@ -1468,6 +1584,9 @@ function LoadedComposerForm({
         message: t('composer.template.insertFailed'),
         severity: 'error'
       })
+    } finally {
+      setTemplateInsertions(count => count - 1)
+      templateInsertionsRef.current -= 1
     }
   }
 
@@ -1813,7 +1932,8 @@ function LoadedComposerForm({
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
       event.preventDefault()
-      void handleSend()
+      if (isTemplateEditor) handleSaveEditedTemplate()
+      else void handleSend()
     }
   }
 
@@ -1975,6 +2095,37 @@ function LoadedComposerForm({
       data-testid="composer-send-button"
     />
   )
+  // A template being edited is saved, not sent
+  const saveBlocker = templateSaveBlockerOf(
+    files.attachments,
+    inlineUploads > 0,
+    templateInsertions > 0
+  )
+  const saveTemplateButton = isPhone ? (
+    <ActionIconButton
+      label={saveBlocker ?? t('composer.template.saveButton')}
+      disabled={saveBlocker !== null}
+      onClick={handleSaveEditedTemplate}
+      data-testid="composer-save-template-button"
+    >
+      <ActionIcon icon={Archive} />
+    </ActionIconButton>
+  ) : (
+    // A disabled button gets no pointer events: its wrapper shows the tooltip
+    <Tooltip title={saveBlocker ?? ''}>
+      <span className="u-flex">
+        <PillButton
+          label={t('composer.template.saveButton')}
+          icon={Archive}
+          width={128}
+          disabled={saveBlocker !== null}
+          onClick={handleSaveEditedTemplate}
+          data-testid="composer-save-template-button"
+        />
+      </span>
+    </Tooltip>
+  )
+  const primaryButton = isTemplateEditor ? saveTemplateButton : sendButton
   const sendingDialog = (
     <SendingDialog
       open={isSending && !isSendingDialogClosed}
@@ -2027,7 +2178,7 @@ function LoadedComposerForm({
           <MenuItemLabel label={labels.link} />
         </MenuItem>
       ) : null}
-      {isPhone ? (
+      {isPhone && !isTemplateEditor ? (
         <MenuItem
           onClick={handleSaveDraft}
           data-testid="composer-save-draft-item"
@@ -2079,7 +2230,7 @@ function LoadedComposerForm({
       </MenuItem>
       {/* The answer to a restricted email quotes it: no copy of it in
           Templates, from where it could go to anyone, and no print */}
-      {isRestrictedLocked ? null : (
+      {isRestrictedLocked || isTemplateEditor ? null : (
         <MenuItem
           onClick={handleSaveTemplate}
           data-testid="composer-save-template-item"
@@ -2199,7 +2350,7 @@ function LoadedComposerForm({
           ) : null}
         </MenuItem>
       ) : null}
-      {isPhone ? (
+      {isPhone && !isTemplateEditor ? (
         <MenuItem
           onClick={() => {
             setMoreAnchor(null)
@@ -2249,7 +2400,7 @@ function LoadedComposerForm({
             {attachButton}
             {imageButton}
             {driveButton}
-            {sendButton}
+            {primaryButton}
             {moreButton}
             {fileInput}
             {saveStatus}
@@ -2529,15 +2680,21 @@ function LoadedComposerForm({
             {moreButton}
             {fileInput}
             {saveStatus}
-            <ActionIconButton
-              label={t('composer.draft.delete')}
-              onClick={handleDeleteDraft}
-              data-testid="composer-delete-draft-button"
-            >
-              <ActionIcon icon={Trash} />
-            </ActionIconButton>
-            {saveDraftButton}
-            <span className="u-ml-1">{sendButton}</span>
+            {/* A template being edited has no draft to delete: closing
+                the window drops its changes */}
+            {isTemplateEditor ? null : (
+              <>
+                <ActionIconButton
+                  label={t('composer.draft.delete')}
+                  onClick={handleDeleteDraft}
+                  data-testid="composer-delete-draft-button"
+                >
+                  <ActionIcon icon={Trash} />
+                </ActionIconButton>
+                {saveDraftButton}
+              </>
+            )}
+            <span className="u-ml-1">{primaryButton}</span>
           </Box>
         )}
         {moreMenu}

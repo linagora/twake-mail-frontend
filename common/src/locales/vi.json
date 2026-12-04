@@ -547,7 +547,17 @@
         "delete": "Lưu và xóa thư nháp",
         "keep": "Lưu và giữ thư nháp"
       },
-      "saving": "Đang lưu thư mẫu"
+      "saving": "Đang lưu thư mẫu",
+      "untitled": "Mẫu mới",
+      "saveButton": "Lưu",
+      "waitForUploads": "Hãy đợi tệp đính kèm tải lên xong",
+      "waitForInsertion": "Hãy đợi mẫu được chèn xong",
+      "close": {
+        "title": "Lưu các thay đổi của mẫu này?",
+        "message": "Các thay đổi của mẫu này chưa được lưu.",
+        "save": "Lưu",
+        "discard": "Huỷ bỏ thay đổi"
+      }
     },
     "drive": {
       "attach": "Đính kèm từ Drive",
@@ -1679,5 +1689,18 @@
     "required": "Bắt buộc theo thư gốc",
     "chipRequired": "Phân phối hạn chế, bắt buộc theo thư gốc",
     "bannerDescription": "Thư này không thể chuyển tiếp hay in. Thư trả lời cũng được gửi ở chế độ phân phối hạn chế, chỉ tới những người tham gia cuộc hội thoại."
+  },
+  "templates": {
+    "create": "Tạo",
+    "createTooltip": "Tạo mẫu",
+    "empty": {
+      "title": "Chưa có mẫu nào",
+      "text": "Lưu làm mẫu trong trình soạn thảo. Các mẫu của bạn sẽ hiển thị ở đây."
+    },
+    "row": {
+      "use": "Dùng mẫu",
+      "edit": "Sửa mẫu",
+      "name": "Mẫu"
+    }
   }
 }

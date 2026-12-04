@@ -10,7 +10,11 @@ import {
 } from '@common/testing/composerHarness'
 import {
   FAKE_ACCOUNT_ID,
+  makeBodyPart,
+  makeDefaultMailboxes,
+  makeEmailWithBody,
   makeFakeJmapServer,
+  makeMailbox,
   type FakeJmapServer
 } from '@common/testing/fakeJmapServer'
 import {
@@ -541,6 +545,140 @@ describe('ComposerForm', () => {
       await waitFor(() => {
         expect(jmapServer.submitted).toHaveLength(1)
       })
+    })
+
+    it('keeps "Save" of a template disabled while a file uploads, and saves nothing meanwhile', async () => {
+      const jmapServer = makeFakeJmapServer()
+      uploads = installFakeUploads(jmapServer)
+      uploads.hold()
+      renderComposer(jmapServer)
+      const composer = await openComposer('New template')
+      const emailCount = jmapServer.emails.length
+      await userEvent.upload(
+        within(composer).getByTestId('composer-file-input'),
+        new File(['pdf'], 'a.pdf', { type: 'application/pdf' })
+      )
+      await within(composer).findByRole('progressbar', {
+        name: 'Uploading a.pdf'
+      })
+      const save = within(composer).getByRole('button', { name: 'Save' })
+      expect(save).toBeDisabled()
+
+      // Ctrl/⌘+Enter saves too: refused, said in a toast
+      await userEvent.click(
+        within(composer).getByRole('textbox', { name: 'Message body' })
+      )
+      await userEvent.keyboard('{Control>}{Enter}{/Control}')
+      expect(
+        await screen.findAllByText(
+          'Wait for the attachments to finish uploading'
+        )
+      ).not.toHaveLength(0)
+      expect(jmapServer.emails).toHaveLength(emailCount)
+
+      act(() => {
+        uploads?.held[0]?.finish()
+      })
+      await waitFor(() => {
+        expect(save).toBeEnabled()
+      })
+    })
+
+    it('asks before closing a template whose only change is a file still uploading', async () => {
+      const jmapServer = makeFakeJmapServer()
+      uploads = installFakeUploads(jmapServer)
+      uploads.hold()
+      renderComposer(jmapServer)
+      const composer = await openComposer('New template')
+      await userEvent.upload(
+        within(composer).getByTestId('composer-file-input'),
+        new File(['pdf'], 'a.pdf', { type: 'application/pdf' })
+      )
+      await within(composer).findByRole('progressbar', {
+        name: 'Uploading a.pdf'
+      })
+
+      await userEvent.click(
+        within(composer).getByRole('button', { name: 'Close' })
+      )
+
+      expect(
+        await screen.findByRole('dialog', {
+          name: 'Save the changes to this template?'
+        })
+      ).toBeInTheDocument()
+    })
+
+    it('attaches the file of a template whose namesake failed to upload', async () => {
+      const jmapServer = makeFakeJmapServer({
+        mailboxes: [
+          ...makeDefaultMailboxes(),
+          makeMailbox({ id: 'mailbox-templates', name: 'Templates' })
+        ],
+        emails: [
+          makeEmailWithBody(
+            {
+              id: 'template-1',
+              mailboxIds: { 'mailbox-templates': true },
+              keywords: { $seen: true },
+              subject: 'Weekly report',
+              attachments: [
+                makeBodyPart({
+                  partId: '2',
+                  blobId: 'blob-big',
+                  type: 'application/zip',
+                  name: 'big.zip',
+                  size: 3,
+                  disposition: 'attachment'
+                })
+              ]
+            },
+            { html: '<div>Done this week:</div>' }
+          )
+        ]
+      })
+      uploads = installFakeUploads(jmapServer)
+      renderComposer(jmapServer)
+      const composer = await openComposer()
+      await failUpload(composer, uploads)
+
+      await userEvent.click(
+        within(composer).getByRole('button', { name: 'More' })
+      )
+      await userEvent.click(
+        screen.getByRole('menuitem', { name: 'Insert template' })
+      )
+      const picker = await screen.findByRole('dialog', {
+        name: 'Insert a template'
+      })
+      await userEvent.click(
+        await within(picker).findByRole('option', { name: /Weekly report/ })
+      )
+
+      await waitFor(() => {
+        expect(
+          within(composer)
+            .getAllByTestId('composer-attachment-item')
+            .map(item => item.getAttribute('data-status'))
+        ).toEqual(['failed', 'done'])
+      })
+    })
+
+    it('keeps "Save" of a template disabled with a failed file, and says why', async () => {
+      const jmapServer = makeFakeJmapServer()
+      uploads = installFakeUploads(jmapServer)
+      renderComposer(jmapServer)
+      const composer = await openComposer('New template')
+      await failUpload(composer, uploads)
+
+      const save = within(composer).getByRole('button', { name: 'Save' })
+      expect(save).toBeDisabled()
+      const wrapper = save.parentElement
+      if (wrapper === null) throw new Error('No tooltip wrapper')
+      await userEvent.hover(wrapper)
+      expect(await screen.findByRole('tooltip')).toHaveTextContent(
+        'Attachment not uploaded'
+      )
     })
 
     it('uploads the failed files again instead of sending', async () => {

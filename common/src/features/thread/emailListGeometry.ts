@@ -42,6 +42,12 @@ export function getCompactRowLayout(
 export const ACTION_SIZE = 32
 
 /**
+ * The mark of a template in the state slot of a wide row, in px: 4 px
+ * around it in the 32 px slot of the star and the unread dot
+ */
+export const TEMPLATE_MARK_SIZE = 24
+
+/**
  * The attachment (20 px and its 8 px margin), the longest list date ("Dec
  * 30, 2025", 12 px) with its 8 px margin, shown beside the actions on a screen
  * without hover

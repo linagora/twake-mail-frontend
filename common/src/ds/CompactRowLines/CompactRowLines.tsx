@@ -51,6 +51,11 @@ export interface CompactRowLinesProps {
   subject: ReactNode
   /** After the subject: the folder, the star */
   subjectEnd?: ReactNode
+  /**
+   * Room left free at the end of the subject line, in px, when it is the
+   * last one (no preview) and `CompactRowAside` ends it
+   */
+  subjectEndRoom?: number
   preview: ReactNode
   /** After the preview: the labels */
   previewEnd?: ReactNode
@@ -78,6 +83,7 @@ export function CompactRowLines({
   end,
   subject,
   subjectEnd,
+  subjectEndRoom = 0,
   preview,
   previewEnd,
   previewEndRoom = 0,
@@ -124,7 +130,7 @@ export function CompactRowLines({
           {end}
         </Box>
       </Box>
-      <Box component="span" sx={LINE_SX}>
+      <Box component="span" sx={{ ...LINE_SX, pr: `${subjectEndRoom}px` }}>
         <Box
           component="span"
           sx={{ ...rowTextSx(isStrong), ...CUT_SX, ...SUBJECT_SX }}
