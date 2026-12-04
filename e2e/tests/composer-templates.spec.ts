@@ -72,6 +72,18 @@ async function saveAsTemplate(
   )
 }
 
+/** "Save" of a template being edited: saved as updated, the window goes */
+async function saveEditedTemplate(
+  composer: ComposerPage,
+  mailbox: MailboxPage
+): Promise<void> {
+  await composer.root.getByTestId('composer-save-template-button').click()
+  await expect(mailbox.toast).toContainText(
+    'Update message to template folder successfully'
+  )
+  await expect(composer.root).toBeHidden()
+}
+
 /** Opens a template of the Templates folder in the composer */
 async function openTemplate(
   mailbox: MailboxPage,
@@ -104,9 +116,7 @@ test.describe('CMP composer: templates and mailto links', () => {
 
     composer = await openTemplate(mailbox, 'test subject')
     await composer.subjectInput.fill('test subject updated')
-    await saveAsTemplate(composer, mailbox, 'updated')
-    await composer.close()
-    await expect(composer.root).toBeHidden()
+    await saveEditedTemplate(composer, mailbox)
 
     await expect(mailbox.emailRow('test subject updated')).toBeVisible()
     await expect(mailbox.emailRow('test subject')).toBeHidden()
@@ -149,11 +159,13 @@ test.describe('CMP composer: templates and mailto links', () => {
       await composer.close()
       await expect(composer.root).toBeHidden()
 
-      composer = await openTemplate(mailbox, subject)
+      let saved = subject
       for (const added of [' edited', ' again']) {
+        composer = await openTemplate(mailbox, saved)
         await composer.subjectInput.press('End')
         await composer.subjectInput.pressSequentially(added)
-        await saveAsTemplate(composer, mailbox, 'updated')
+        await saveEditedTemplate(composer, mailbox)
+        saved += added
       }
 
       const [template] = await readTemplatesSettled(jmap, 1)

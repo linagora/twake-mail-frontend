@@ -54,6 +54,22 @@ function Opener(): ReactElement {
       <button
         type="button"
         onClick={() => {
+          openComposer({ templateId: 'template-1', asTemplate: true })
+        }}
+      >
+        Edit template
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          openComposer({ asTemplate: true })
+        }}
+      >
+        New template
+      </button>
+      <button
+        type="button"
+        onClick={() => {
           openComposer({
             mailto: {
               to: MAILTO_RECIPIENTS,
