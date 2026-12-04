@@ -60,4 +60,32 @@ describe('PickerSheet', () => {
     await userEvent.keyboard('{Escape}')
     expect(onClose).toHaveBeenCalledTimes(1)
   })
+
+  it('is a card named by its hidden title above its anchor, on a desktop', async () => {
+    mockViewport({ width: 1280 })
+    const onClose = jest.fn()
+    const anchor = document.createElement('button')
+    document.body.append(anchor)
+    renderDs(
+      <PickerSheet
+        open
+        onClose={onClose}
+        title="Insert a template"
+        closeLabel="Close"
+        anchorEl={anchor}
+      >
+        <input aria-label="Filter" />
+      </PickerSheet>
+    )
+
+    const card = screen.getByRole('dialog', { name: 'Insert a template' })
+    expect(card).toHaveAttribute('aria-modal', 'true')
+    expect(
+      within(card).getByRole('heading', { name: 'Insert a template' })
+    ).toHaveClass('u-visuallyhidden')
+    expect(within(card).queryByRole('button', { name: 'Close' })).toBe(null)
+    await userEvent.keyboard('{Escape}')
+    expect(onClose).toHaveBeenCalledTimes(1)
+    anchor.remove()
+  })
 })
