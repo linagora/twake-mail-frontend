@@ -520,7 +520,7 @@ test.describe('CMP composer: templates follow-ups', () => {
   })
 
   test(
-    'CMP-97 the Insert template picker opens as a sheet on a phone and a dialog elsewhere, and works by touch',
+    'CMP-97 the Insert template picker opens as a sheet on a phone and a card above More elsewhere, and works by touch',
     { tag: '@mobile' },
     async ({ page, user, jmap }) => {
       await seedTemplates(jmap, await ownTemplatesFolder(jmap), {
@@ -544,9 +544,17 @@ test.describe('CMP composer: templates follow-ups', () => {
           })
           .toBe(size.height)
       } else {
-        // A dialog, centred
-        const middle = (box?.x ?? 0) + (box?.width ?? 0) / 2
-        expect(Math.abs(middle - size.width / 2)).toBeLessThan(2)
+        // A card above the More button it opens from
+        const more = await composer.moreButton.boundingBox()
+        expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(
+          (more?.y ?? 0) + 1
+        )
+        expect(box?.x ?? 0).toBeLessThanOrEqual(
+          (more?.x ?? 0) + (more?.width ?? 0)
+        )
+        expect((box?.x ?? 0) + (box?.width ?? 0)).toBeGreaterThanOrEqual(
+          more?.x ?? 0
+        )
       }
       await expectNoA11yViolations(page)
       await composer.templatePickerInput.fill('welc')
