@@ -917,7 +917,7 @@ Spec: `tests/email-actions.spec.ts`. The reading view is the single email one (`
   - Spec: `tests/composer-templates.spec.ts`.
 - [x] `CMP-96` Inserting a template into a message that has text asks to insert it at the cursor (the subject and the text stay) or to replace the message; Escape closes the picker and gives the focus back to "More". — web app only, no Patrol test (issue #54)
   - Spec: `tests/composer-templates.spec.ts`.
-- [x] `CMP-97` The picker is a sheet from the bottom edge, as wide as the screen, on a phone, and a centred dialog on a tablet and a desktop; it filters and inserts by touch. — web app only, no Patrol test (issue #54, `@mobile`)
+- [x] `CMP-97` The picker is a sheet from the bottom edge, as wide as the screen, on a phone, and a card above the More button on a tablet and a desktop; it filters and inserts by touch. — web app only, no Patrol test (issue #54, `@mobile`)
   - Spec: `tests/composer-templates.spec.ts`.
 - [x] `CMP-98` A template found by a search opens in the composer (a new message linked to the template), not in the reading view; the search stays behind. — web app only, no Patrol test (issue #54)
   - Spec: `tests/composer-templates.spec.ts`.
