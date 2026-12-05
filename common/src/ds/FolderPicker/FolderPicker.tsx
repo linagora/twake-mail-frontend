@@ -1,6 +1,6 @@
 // Upstream to twake-ui: yes. A destination picker in twake-mui's `FixedDialog`:
 // a `SearchBar`, then the folders by blocks (the system ones, "Personal
-// folders", "Team-mailboxes", the last two folding), 36 px rows with a 16 px
+// folders", "Team mailboxes", the last two folding), 36 px rows with a 16 px
 // icon and the subfolders folded behind a chevron after the name. twake-mui
 // has no such tree.
 //

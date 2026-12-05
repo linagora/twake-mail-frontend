@@ -43,7 +43,7 @@
     "mailboxes": "Boîtes aux lettres",
     "newMessage": "Rédiger",
     "folders": "Dossiers",
-    "teamMailboxes": "Team-mailboxes",
+    "teamMailboxes": "Boîtes d'équipe",
     "otherUsers": "Autres utilisateurs",
     "version": "version %{version}",
     "personalFolders": "Dossiers personnels"
@@ -1044,7 +1044,7 @@
     },
     "visibility": {
       "personal": "Dossiers personnels",
-      "team": "Team-mailboxes",
+      "team": "Boîtes d'équipe",
       "hideOf": "Masquer %{name}",
       "showOf": "Afficher %{name}",
       "visible": "Visible",

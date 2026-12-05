@@ -43,7 +43,8 @@ describe('I18nProvider', () => {
   it('shows the texts of the product without overrides', () => {
     renderIn('en')
 
-    expect(screen.getByText('Team-mailboxes')).toBeInTheDocument()
+    // The category of the sidebar and the label of the mailbox switcher
+    expect(screen.getAllByText('Team mailboxes')).toHaveLength(2)
     expect(screen.getByText('Leave the team mailbox Sales')).toBeInTheDocument()
   })
 

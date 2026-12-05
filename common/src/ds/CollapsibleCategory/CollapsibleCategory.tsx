@@ -1,5 +1,5 @@
 // Upstream to twake-ui: no. The folder groups of Settings > Folder
-// visibility ("Folders", "Personal folders", "Team-mailboxes"): a heading in
+// visibility ("Folders", "Personal folders", "Team mailboxes"): a heading in
 // the small grey caption of the Figma, the chevron right after it, and what
 // it holds below, shown while expanded. twake-mui's `NavDesktopDropdown` is
 // a sidebar row, not a heading.

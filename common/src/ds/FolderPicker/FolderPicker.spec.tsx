@@ -125,7 +125,7 @@ describe('FolderPicker', () => {
         sections={[
           {
             id: 'team',
-            label: 'Team-mailboxes',
+            label: 'Team mailboxes',
             options: [
               {
                 id: 'team-root',

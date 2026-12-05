@@ -43,7 +43,7 @@
     "mailboxes": "Mailboxes",
     "newMessage": "Compose",
     "folders": "Folders",
-    "teamMailboxes": "Team-mailboxes",
+    "teamMailboxes": "Team mailboxes",
     "otherUsers": "Other users",
     "version": "version %{version}",
     "personalFolders": "Personal folders"
@@ -1044,7 +1044,7 @@
     },
     "visibility": {
       "personal": "Personal folders",
-      "team": "Team-mailboxes",
+      "team": "Team mailboxes",
       "hideOf": "Hide %{name}",
       "showOf": "Show %{name}",
       "visible": "Visible",
