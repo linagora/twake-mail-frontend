@@ -84,11 +84,12 @@ describe('NavTreeItem', () => {
     expect(onToggle).toHaveBeenCalledTimes(2)
   })
 
-  it('is a container without `to`: no link, and a click on it toggles', async () => {
+  it('is a container without `to`: no link, its arrow, and a click on the row or the arrow toggles', async () => {
     const onToggle = jest.fn()
     renderItem({
       linkComponent: undefined,
       to: undefined,
+      secondary: 'team@example.com',
       toggle: { label: 'Expand', isExpanded: false, onToggle }
     })
 
@@ -98,6 +99,23 @@ describe('NavTreeItem', () => {
     ])
     await userEvent.click(screen.getByText('Inbox'))
     expect(onToggle).toHaveBeenCalledTimes(1)
+    await userEvent.click(screen.getByRole('button', { name: 'Expand' }))
+    expect(onToggle).toHaveBeenCalledTimes(2)
+  })
+
+  it('writes the second line of a container in Regular, under its name', () => {
+    renderItem({
+      linkComponent: undefined,
+      to: undefined,
+      nameTestId: 'name',
+      secondary: <span data-testid="address">team@example.com</span>
+    })
+
+    expect(screen.getByTestId('name')).toHaveStyle({ fontWeight: 500 })
+    // The line that holds the address, not the address of the caller
+    expect(screen.getByTestId('address').parentElement).toHaveStyle({
+      fontWeight: 400
+    })
   })
 
   it('keeps the actions reachable by keyboard', async () => {
