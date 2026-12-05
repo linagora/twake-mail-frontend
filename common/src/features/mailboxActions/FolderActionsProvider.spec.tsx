@@ -681,10 +681,10 @@ describe('Folder actions', () => {
 
     const section = screen.getByTestId('team-mailboxes-section')
     expect(
-      within(section).getByRole('heading', { name: 'Team-mailboxes' })
+      within(section).getByRole('heading', { name: 'Team mailboxes' })
     ).toBeVisible()
     expect(
-      within(section).getByRole('tree', { name: 'Team-mailboxes' })
+      within(section).getByRole('tree', { name: 'Team mailboxes' })
     ).toBeVisible()
     const menu = await openMenu('team')
     expect(

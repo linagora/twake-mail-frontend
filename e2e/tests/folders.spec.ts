@@ -203,7 +203,7 @@ test.describe('MBX folders', () => {
     })
 
     const mailbox = await new LoginPage(page).loginAs(user)
-    await expect(mailbox.teamMailboxesSection).toContainText('Team-mailboxes')
+    await expect(mailbox.teamMailboxesSection).toContainText('Team mailboxes')
     await mailbox.toggleFolder({ name: team.name })
     // By its id: it is named Inbox, as the Inbox of the user
     await mailbox.openFolder({ id: teamInbox.id })

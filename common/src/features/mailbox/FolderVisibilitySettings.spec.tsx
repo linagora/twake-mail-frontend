@@ -90,8 +90,8 @@ describe('FolderVisibilitySettings', () => {
       )
     ).toBeVisible()
 
-    // "Personal folders" and "Team-mailboxes" fold on their own
-    const team = screen.getByRole('button', { name: 'Team-mailboxes' })
+    // "Personal folders" and "Team mailboxes" fold on their own
+    const team = screen.getByRole('button', { name: 'Team mailboxes' })
     await userEvent.click(team)
     expect(team).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByTestId('folder-visibility-team')).toBe(null)

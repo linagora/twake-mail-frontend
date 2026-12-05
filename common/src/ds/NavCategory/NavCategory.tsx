@@ -1,5 +1,5 @@
 // Upstream to twake-ui: no, the sidebar categories
-// ("Personal folders", "Team-mailboxes" under "Folders"): a 36 px row like a
+// ("Personal folders", "Team mailboxes" under "Folders"): a 36 px row like a
 // folder (a 16 px icon, the name, the chevron right after it) that expands
 // and collapses the tree under it, its rows one level deeper (16 px in).
 import { Icon, type IconProps, Dropdown, Right } from '@linagora/twake-icons'

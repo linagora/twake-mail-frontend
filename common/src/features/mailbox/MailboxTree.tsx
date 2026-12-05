@@ -139,7 +139,7 @@ export interface MailboxTreeProps {
 /**
  * The folder trees of the sidebar: the folders of the user (with the
  * Starred virtual folder after the Inbox), then, when the user belongs to
- * team mailboxes, a "Team-mailboxes" section, and, when other users share
+ * team mailboxes, a "Team mailboxes" section, and, when other users share
  * folders with the user, an "Other users" section. Folders are collapsed, except
  * the ones leading to the selected folder, until the user toggles them.
  * Hidden folders show on demand, in the folder search and in Settings >
