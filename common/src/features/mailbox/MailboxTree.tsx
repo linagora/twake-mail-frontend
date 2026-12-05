@@ -22,6 +22,7 @@ import { NavCategory } from '@/ds/NavCategory/NavCategory'
 import { NavSectionAction } from '@/ds/NavSectionAction/NavSectionAction'
 import { NavSectionHeader } from '@/ds/NavSectionHeader/NavSectionHeader'
 import { NavTree } from '@/ds/NavTree/NavTree'
+import { NavTreeDepth } from '@/ds/NavTreeItem/NavTreeItem'
 import { NavTreeSkeleton } from '@/ds/NavTreeSkeleton/NavTreeSkeleton'
 import {
   FolderActionsMenu,
@@ -39,6 +40,7 @@ import {
   splitPersonalTree,
   type VisibleMailbox
 } from './mailboxTree'
+import { countUnreadInTree } from './mailboxDisplay'
 import { MailboxSearch } from './MailboxSearch'
 import { MailboxTreeItem } from './MailboxTreeItem'
 import { useSidebarSections } from './SidebarSectionsProvider'
@@ -59,6 +61,8 @@ interface TreeRowsProps {
   withStarred?: boolean
   /** Puts the Action required virtual folder after Starred */
   withActionRequired?: boolean
+  /** The unread emails of each team mailbox, by the id of its root */
+  teamUnread?: ReadonlyMap<string, number>
 }
 
 function TreeRows({
@@ -67,7 +71,8 @@ function TreeRows({
   onToggle,
   onOpenMenu,
   withStarred = false,
-  withActionRequired = false
+  withActionRequired = false,
+  teamUnread
 }: TreeRowsProps): ReactElement {
   const inbox = rows.find(
     row => row.level === 1 && row.mailbox.role === 'inbox'
@@ -117,6 +122,7 @@ function TreeRows({
             isSelected={row.mailbox.id === selectedId}
             onToggle={onToggle}
             onOpenMenu={onOpenMenu}
+            teamUnread={teamUnread?.get(row.mailbox.id)}
           />
         </Fragment>
       ))}
@@ -190,6 +196,13 @@ export function MailboxTree({
   const systemRows = listVisibleMailboxes(personal.system, isExpanded)
   const folderRows = listVisibleMailboxes(personal.folders, isExpanded)
   const teamRows = listVisibleMailboxes(sections.team, isExpanded)
+  const teamUnread = useMemo(
+    () =>
+      new Map(
+        sections.team.map(root => [root.mailbox.id, countUnreadInTree(root)])
+      ),
+    [sections.team]
+  )
   const sharedRows = listVisibleMailboxes(sections.shared, isExpanded)
   // Bound to a team mailbox by the mailbox switcher: its folders only, at
   // the top level, without the virtual folders nor the other sections
@@ -409,14 +422,19 @@ export function MailboxTree({
                   toggleTestId="team-mailboxes-section-toggle"
                   data-testid="team-mailboxes-section"
                 >
-                  <NavTree role="tree" aria-labelledby={teamTitleId}>
-                    <TreeRows
-                      rows={teamRows}
-                      selectedId={selectedId}
-                      onToggle={handleToggle}
-                      onOpenMenu={handleOpenMenu}
-                    />
-                  </NavTree>
+                  {/* The roots at the level of the category, their folders
+                      one level in */}
+                  <NavTreeDepth value={0}>
+                    <NavTree role="tree" aria-labelledby={teamTitleId}>
+                      <TreeRows
+                        rows={teamRows}
+                        selectedId={selectedId}
+                        onToggle={handleToggle}
+                        onOpenMenu={handleOpenMenu}
+                        teamUnread={teamUnread}
+                      />
+                    </NavTree>
+                  </NavTreeDepth>
                 </NavCategory>
               ) : null}
               {sharedRows.length > 0 ? (

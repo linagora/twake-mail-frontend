@@ -3,6 +3,7 @@ import { FolderOutlined, Paperplane, Trash } from '@linagora/twake-icons'
 import { makeMailbox, makeTeamMailboxes } from '@common/testing/fakeJmapServer'
 
 import {
+  countUnreadInTree,
   getMailboxIcon,
   getRoleNameKey,
   showsTotalCount,
@@ -122,6 +123,38 @@ describe('showsUnreadCount', () => {
       if (mailbox === undefined) continue
       expect(showsUnreadCount(withCounts(mailbox))).toBe(false)
     }
+  })
+})
+
+describe('countUnreadInTree', () => {
+  it('adds the unread emails of the folders that show them, at every depth', () => {
+    const team = makeTeamMailboxes()
+    const named = (name: string): (typeof team)[number] => {
+      const mailbox = team.find(candidate => candidate.name === name)
+      if (mailbox === undefined) throw new Error(name)
+      return mailbox
+    }
+    const tree = {
+      mailbox: named('team'),
+      children: [
+        { mailbox: { ...named('INBOX'), unreadEmails: 2 }, children: [] },
+        {
+          mailbox: { ...named('Trash'), unreadEmails: 5 },
+          children: [
+            {
+              mailbox: makeMailbox({
+                id: 'deep',
+                name: 'Deep',
+                unreadEmails: 1
+              }),
+              children: []
+            }
+          ]
+        }
+      ]
+    }
+
+    expect(countUnreadInTree(tree)).toBe(3)
   })
 })
 
