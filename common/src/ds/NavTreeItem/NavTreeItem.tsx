@@ -193,6 +193,7 @@ export function NavTreeItem({
       component="span"
       ref={nameRef}
       className="u-ellipsis"
+      data-nav-name=""
       data-testid={nameTestId}
       sx={{
         minWidth: 0,

@@ -69,12 +69,16 @@ function applyTabStops(
   }
 }
 
+/** The name of a row, which typeahead matches (`NavTreeItem` marks it) */
+const ROW_NAME = '[data-nav-name]'
+
 function toRow(item: HTMLElement): NavTreeRow {
   const expanded = item.getAttribute('aria-expanded')
   return {
     level: Number(item.getAttribute('aria-level') ?? 1),
     isExpanded: expanded === null ? null : expanded === 'true',
-    label: item.textContent.trim()
+    // The name of the row, not the text of its icon (an avatar's initial)
+    label: (item.querySelector(ROW_NAME) ?? item).textContent.trim()
   }
 }
 

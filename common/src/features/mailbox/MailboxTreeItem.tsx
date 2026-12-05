@@ -11,6 +11,10 @@ import { Link } from 'react-router'
 
 import { MoreVerticalIcon } from '@/ds/ListIcons/ListIcons'
 import { CountBadge } from '@/ds/CountBadge/CountBadge'
+import {
+  firstLetterOf,
+  GradientAvatar
+} from '@/ds/GradientAvatar/GradientAvatar'
 import { NavTreeItem } from '@/ds/NavTreeItem/NavTreeItem'
 import { RowTextAction } from '@/ds/RowTextAction/RowTextAction'
 import { useScreenSize } from '@/ds/useScreenSize/useScreenSize'
@@ -50,6 +54,8 @@ export interface MailboxTreeItemProps {
   onOpenMenu: (mailbox: MailboxSummary, anchor: FolderMenuAnchor) => void
   /** A second line under the name: where a search result is */
   secondary?: string | null
+  /** The unread emails of the whole team mailbox, for its root */
+  teamUnread?: number
 }
 
 /** The menu key, or Shift+F10: the keyboard way to a context menu */
@@ -67,14 +73,15 @@ export function isMenuKey(event: KeyboardEvent<HTMLElement>): boolean {
  * press opens the menu, its "Empty" included. A hidden folder, shown on demand,
  * has the icon of hidden folders and says so. The root of a team mailbox is
  * a container, as tmail-flutter: no link, no drop, a click opens or closes
- * it.
+ * it; it shows the avatar of the team mailbox and its unread emails.
  */
 export function MailboxTreeItem({
   row,
   isSelected,
   onToggle,
   onOpenMenu,
-  secondary
+  secondary,
+  teamUnread
 }: MailboxTreeItemProps): ReactElement {
   const { t } = useI18n()
   const getName = useMailboxName()
@@ -97,11 +104,14 @@ export function MailboxTreeItem({
     : isSharedRoot(mailbox)
       ? sharedMailboxOwner(mailbox)
       : null
-  const shownCount = showsUnreadCount(mailbox)
-    ? { count: mailbox.unreadEmails, testId: 'mailbox-unread-count' }
-    : showsTotalCount(mailbox)
-      ? { count: mailbox.totalEmails, testId: 'mailbox-total-count' }
-      : null
+  const shownCount =
+    teamUnread !== undefined && teamUnread > 0
+      ? { count: teamUnread, testId: 'mailbox-unread-count' }
+      : showsUnreadCount(mailbox)
+        ? { count: mailbox.unreadEmails, testId: 'mailbox-unread-count' }
+        : showsTotalCount(mailbox)
+          ? { count: mailbox.totalEmails, testId: 'mailbox-total-count' }
+          : null
   // "Clean" empties the Spam, as the menu item does
   const canEmptySpam = mailbox.role === 'junk' && mailbox.totalEmails > 0
   const menuLabel = t('folders.menu.button', { name })
@@ -153,9 +163,14 @@ export function MailboxTreeItem({
     <NavTreeItem
       level={row.level}
       icon={
-        // As tmail-flutter, the root of a team mailbox has no icon, its
-        // address under its name
-        isContainer && address !== null ? null : isHidden ? (
+        isContainer && address !== null ? (
+          <GradientAvatar
+            text={firstLetterOf(name)}
+            colorKey={address}
+            size={16}
+            data-testid="team-mailbox-avatar"
+          />
+        ) : isHidden ? (
           // As tmail-flutter, a hidden folder takes the icon of the hidden
           // folders, with the word for who does not see it
           <Tooltip title={t('folders.hidden.label')}>

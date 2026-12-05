@@ -19,7 +19,8 @@ import {
   isTeamFolder,
   isTeamTemplates,
   isTemplatesMailbox,
-  isTrashMailbox
+  isTrashMailbox,
+  type MailboxNode
 } from './mailboxTree'
 import type { MailboxSummary } from './queries'
 
@@ -116,6 +117,18 @@ export function showsUnreadCount(mailbox: MailboxSummary): boolean {
       isTeamTemplates(mailbox) ||
       mailbox.role === 'sent'
     )
+  )
+}
+
+/**
+ * The unread emails of a folder and of the folders under it that show
+ * their unread count: what the root of a team mailbox shows
+ */
+export function countUnreadInTree(node: MailboxNode): number {
+  const own = showsUnreadCount(node.mailbox) ? node.mailbox.unreadEmails : 0
+  return node.children.reduce(
+    (total, child) => total + countUnreadInTree(child),
+    own
   )
 }
 

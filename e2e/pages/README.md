@@ -70,7 +70,7 @@ Conventions:
 | `mailbox-item-hidden` | "hidden" beside a hidden folder found by the folder search or listed on demand (the row has `data-hidden="true"`) | — |
 | `mailbox-name-dialog` / `mailbox-name-input` / `mailbox-name-location-button` / `mailbox-name-submit-button` / `mailbox-name-cancel-button` | the dialog naming a folder to create or rename it, and where it goes | `create_new_mailbox_*` |
 | `mailbox-search-button` | magnifier in the "Folders" header | `UiKeys.mailboxSearchButton` |
-| `team-mailboxes-section` | "Team-mailboxes" category of the Folders section and its tree, after the folders of the user; its roots have no icon and their address on a second line | — |
+| `team-mailboxes-section` | "Team-mailboxes" category of the Folders section and its tree, after the folders of the user; its roots, at the level of the category, show the avatar of the team mailbox (`team-mailbox-avatar`), their address on a second line and the unread emails of the whole team mailbox | — |
 | `team-mailbox-unavailable` / `team-mailbox-session-expired` | the facade of a team mailbox (`/embed/team-mailboxes/<id of its root>`, TwakeSpace, no sidebar: `compose-email-button` ends the list toolbar): the screen of a mailbox the user is not a member of, the screen of a silent login refused by the SSO (`-action` retries) | — |
 | `mailbox-item` with `data-mailbox-role="favorite"` | the Starred virtual folder (`/starred`), after the Inbox | `favorite` folder |
 | `quota-indicator` (`data-used`) + `quota-refresh-button`, `quota-text` / `quota-banner` / `storage-settings` | the storage used at the bottom of the sidebar, the banner past the warning limit, Settings > Storage | `MailboxSidebarFooter`, `QuotasBannerWidget` |

@@ -431,6 +431,13 @@ Decisions taken on Mail, oldest first. The log starts on 2026-11-20 with the rec
 - Why: in its folder a template is an object to manage rather than a message to read; a draft of a template would land in Drafts, among the messages.
 - Scope: desktop and mobile, the personal Templates folder and the composer. Not yet: "Move" (nothing to move a personal template to), the folder filter and the Organization and team mailbox templates of the design; a template found by a search still opens as a new message.
 
+## 2026-12-05, [Design] A team mailbox is one row of the sidebar, with its avatar and its unread emails
+
+- Decision: in the "Team mailboxes" category of the sidebar (no longer "Team-mailboxes"), the root of a team mailbox sits at the level of the category, its folders one level in. Its row shows the 16 px avatar of the team mailbox (the first letter of its name, the colour of its address, as in the mailbox switcher), the name in the text colour, the address under it in `text.secondary`, both cut with an ellipsis, and at the end the unread emails of the whole team mailbox (its folders that show an unread count). The row keeps the arrow of the other rows, right after the name; a click on the row, or Right and Left, opens and closes it too. The arrow departs from the mockup of #1243, which has none, decided by Crash-- (CTO): each team mailbox now has its folders under it, which was not the case when the mockup was drawn, so its root behaves like any other folder and the sidebar stays consistent.
+- Decided by: Swann Maillard (design), [#1243](https://github.com/Crash--/twake-mail-frontend/issues/1243); the arrow, Crash-- (CTO), [#1272](https://github.com/Crash--/twake-mail-frontend/pull/1272)
+- Why: the name and the address had the same weight and nothing told a team mailbox from a folder; the list was hard to scan.
+- Scope: desktop and mobile, the sidebar and the folder drawer.
+
 ## 2026-12-09, [Product] The app hides the team mailboxes the user sees only part of
 
 - Decision: the folder list, the pickers, the search of folders and the links to a folder leave out a team mailbox unless the user sees both its root and at least one of its folders (`withoutPartialTeamMailboxes`, applied by `useMailboxes`). Folders whose root the user cannot see (James gives them without parent) and a root seen without any folder (an extra sender: Lookup and Post on the root) are hidden. Whether an identity writes as a team mailbox, which names the user in `Sender`, still looks at every mailbox (`useAllMailboxes`), so an extra sender keeps `Sender`.

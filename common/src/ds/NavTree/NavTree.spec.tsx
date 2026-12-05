@@ -1,7 +1,7 @@
 import { Icon, Email } from '@linagora/twake-icons'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { useState, type ReactElement } from 'react'
+import { useState, type ReactElement, type ReactNode } from 'react'
 
 import { renderDs } from '@/ds/testing/renderDs'
 
@@ -27,10 +27,12 @@ const FOLDERS: Folder[] = [
 
 function Tree({
   folders,
-  onOpen
+  onOpen,
+  iconOf = () => <Icon icon={Email} />
 }: {
   folders: Folder[]
   onOpen?: (id: string) => void
+  iconOf?: (folder: Folder) => ReactNode
 }): ReactElement {
   return (
     <>
@@ -40,7 +42,7 @@ function Tree({
           <NavTreeItem
             key={folder.id}
             level={folder.level}
-            icon={<Icon icon={Email} />}
+            icon={iconOf(folder)}
             label={folder.name}
             linkComponent="a"
             to={`#${folder.id}`}
@@ -213,6 +215,24 @@ describe('NavTree', () => {
     document.removeEventListener('keydown', onKeyDown)
 
     expect(prevented).toEqual([true, false])
+  })
+
+  it('matches the name of a row, not the text of its icon', async () => {
+    renderDs(
+      <Tree
+        folders={[
+          { id: 'sales', name: 'sales', level: 1 },
+          { id: 'service', name: 'service', level: 1 },
+          { id: 'support', name: 'support', level: 1 }
+        ]}
+        // As the avatar of a team mailbox: its initial, hidden from readers
+        iconOf={folder => <span aria-hidden="true">{folder.name[0]}</span>}
+      />
+    )
+    item('sales').focus()
+
+    await userEvent.keyboard('su')
+    expect(item('support')).toHaveFocus()
   })
 
   it('cycles through the rows starting with a letter typed again', async () => {
