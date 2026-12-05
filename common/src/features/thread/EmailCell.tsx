@@ -630,8 +630,13 @@ export function EmailCell({
       })
     })
   }
-  const wideDateOf = (): ReactElement => (
-    <RowDate isStrong={isUnread} data-testid="email-list-item-date">
+  // A compact row spaces its marks and its date itself
+  const wideDateOf = (isSpaced = true): ReactElement => (
+    <RowDate
+      isStrong={isUnread}
+      isSpaced={isSpaced}
+      data-testid="email-list-item-date"
+    >
       <time
         dateTime={email.receivedAt}
         title={formatFullDate(email.receivedAt, lang)}
@@ -657,19 +662,6 @@ export function EmailCell({
   )
   const mailboxNamesOf = (): string | null => getMailboxNames?.(email) ?? null
   const threadSize = thread !== null && thread.count > 1 ? thread.count : null
-  const threadCount =
-    threadSize === null ? null : (
-      <SecondaryText
-        component="span"
-        className="u-flex-shrink-0 u-ml-half"
-        data-testid="email-list-item-thread-count"
-      >
-        <span aria-hidden="true">{`(${threadSize})`}</span>
-        <span className="u-visuallyhidden">
-          {t('thread.messageCount', { smart_count: threadSize })}
-        </span>
-      </SecondaryText>
-    )
   // As tmail-flutter: the folder of a search result in a pill
   const mailboxLabelOf = (): ReactElement | null => {
     const mailboxNames = mailboxNamesOf()
@@ -707,7 +699,10 @@ export function EmailCell({
   // 16 px in the line of a compact row, as the answered state
   const attachmentMark = (size: 16 | 20): ReactElement | null =>
     hasAttachment ? (
-      <span className="u-flex u-flex-shrink-0 u-ml-half">
+      // A compact row (16 px) spaces its marks itself, with its gap
+      <span
+        className={`u-flex u-flex-shrink-0${size === 20 ? ' u-ml-half' : ''}`}
+      >
         <Icon
           icon={AttachmentIcon}
           size={size}
@@ -911,12 +906,21 @@ export function EmailCell({
               )
             }
             sender={correspondentsOf()}
+            senderCount={
+              threadSize === null ? null : (
+                <>
+                  <span aria-hidden="true">{`(${threadSize})`}</span>
+                  <span className="u-visuallyhidden">
+                    {` ${t('thread.messageCount', { smart_count: threadSize })}`}
+                  </span>
+                </>
+              )
+            }
             senderEnd={
               // Words apart in the name of the link, which the flex row of
               // the marks does not draw
               <>
-                {threadCount} {answeredState} {attachmentMark(16)}{' '}
-                {wideDateOf()}
+                {answeredState} {attachmentMark(16)} {wideDateOf(false)}
               </>
             }
             end={
@@ -956,6 +960,7 @@ export function EmailCell({
             previewEndRoom={isPhone ? COMPACT_ROW_ASIDE_ROOM : 0}
             testIds={{
               sender: 'email-list-item-sender',
+              senderCount: 'email-list-item-thread-count',
               subject: 'email-list-item-subject',
               preview: 'email-list-item-preview'
             }}

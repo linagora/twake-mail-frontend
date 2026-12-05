@@ -569,6 +569,26 @@ Decisions taken on Mail, oldest first. The log starts on 2026-11-20 with the rec
 - Decision: on the compact rows (phones, tablets, the split view), once a row is selected every other row shows an empty box in place of its avatar (a circle with the round check of phones and touch tablets, a square with the checked box elsewhere), until the selection is empty again. This follows tmail-flutter, whose tiles all show their selection icon in selection mode.
 - Decided by: Crash-- (CTO), [#1355](https://github.com/Crash--/twake-mail-frontend/issues/1355)
 - Why: a single checked avatar did not tell that the other rows can be selected too, nor that Shift+click selects a range.
+
+## 2026-12-07, [Design] The preview of an unread compact mail row is Regular
+
+- Decision: on phones, tablets and the desktop split view, the preview line of an unread mail row is Regular (`body3`), in `text.primary` as before; its sender and its subject stay Semi Bold. A read row does not change.
+- Decided by: Swann Maillard (design), [#1245](https://github.com/Crash--/twake-mail-frontend/issues/1245) and [#1273](https://github.com/Crash--/twake-mail-frontend/pull/1273)
+- Why: a Semi Bold subject over a Semi Bold preview made a block of bold text, harder to scan.
+- Scope: mobile, tablet and the desktop split view, the email lists.
+
+## 2026-12-15, [Design] A compact mail row writes its sender in 16 px, its message count right after it
+
+- Decision: on phones, tablets and the desktop split view, the sender of a mail row is 16 px, Semi Bold when the email is unread (`h5`) and Regular when it is read (`body1`), in the colours of the row as before. The number of messages of a conversation, "(2)", follows the name right away, never cut, in 14 px Regular (`body3`), in the colour of the sender (`text.primary` unread, `text.secondary` read, where the table of the design says `text.primary` for both); the marks and the date stay at the end of the line. A read row keeps its sender, subject and date in `text.secondary` (2026-12-01 entry), where the table of the design draws them in `text.primary`.
+- Decided by: Crash-- (CTO), 2026-12-15, from the table of Swann Maillard (design) on [#1273](https://github.com/Crash--/twake-mail-frontend/pull/1273) (2026-12-08); the colour of the count: Crash-- (CTO), 2026-12-16
+- Why: the sender reads as the title of the row, and the count belongs to the name, not to the date; in its colour, it keeps the difference between a read and an unread row.
+- Scope: mobile, tablet and the desktop split view, the email lists.
+
+## 2026-12-15, [Design] The marks at the end of a compact mail row are one spacing step apart
+
+- Decision: on phones, tablets and the desktop split view, the marks at the end of the first line of a mail row (answered or forwarded, attachment, then the date and the chevron) are one step of the spacing scale of twake-mui apart (8 px), the attachment included: it no longer keeps 16 px before the date, so the paper clip sits about 11 px from the date, ink to ink, as in the mockup. The wide desktop rows do not change.
+- Decided by: Crash-- (CTO), 2026-12-15, from the mockup of Swann Maillard (design) on [#1273](https://github.com/Crash--/twake-mail-frontend/pull/1273)
+- Why: the paper clip read as apart from the date it belongs to.
 - Scope: mobile, tablet and the desktop split view, the email lists.
 
 ## 2026-12-16, [UX] Keyboard shortcuts can act on the row under the mouse pointer
