@@ -131,7 +131,14 @@ type ShownQuickAction =
  * on a narrow one (phone, tablet)
  */
 export type EmailColumnId =
-  'lead' | 'select' | 'sender' | 'subject' | 'trailing' | 'message'
+  | 'lead'
+  | 'select'
+  | 'sender'
+  | 'subject'
+  | 'trailing'
+  | 'message'
+  | 'check'
+  | 'avatar'
 
 /**
  * A row of the table: an email, its snippet in search results, and in a
@@ -352,13 +359,21 @@ export function EmailCell({
   const avatarOf = (): ReactElement =>
     templateActions !== null ? (
       <TemplateAvatar
-        size={column.id === 'select' ? COMPACT_AVATAR_SIZE : TEMPLATE_MARK_SIZE}
+        size={
+          column.id === 'select' || column.id === 'avatar'
+            ? COMPACT_AVATAR_SIZE
+            : TEMPLATE_MARK_SIZE
+        }
         data-testid="email-list-item-avatar"
       />
     ) : (
       <GradientAvatar
         {...addressAvatar(avatarAddress)}
-        size={column.id === 'select' ? COMPACT_AVATAR_SIZE : ROW_AVATAR_SIZE}
+        size={
+          column.id === 'select' || column.id === 'avatar'
+            ? COMPACT_AVATAR_SIZE
+            : ROW_AVATAR_SIZE
+        }
         data-testid="email-list-item-avatar"
       />
     )
@@ -803,6 +818,12 @@ export function EmailCell({
           data-testid="email-list-item-checkbox"
         />
       )
+    // A compact row in a list wide enough for the checkbox of the wide rows:
+    // the checkbox selects, the avatar is only an avatar
+    case 'check':
+      return checkbox
+    case 'avatar':
+      return <span className="u-flex u-flex-justify-center">{avatarOf()}</span>
     case 'lead':
       return templateActions !== null ? (
         // A template is neither starred nor unread: its mark instead

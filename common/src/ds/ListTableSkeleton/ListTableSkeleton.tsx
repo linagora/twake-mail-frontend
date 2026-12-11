@@ -6,6 +6,7 @@ import { useEffect, useState, type ReactElement, type ReactNode } from 'react'
 
 import { SkeletonRegion } from '@/ds/SkeletonRegion/SkeletonRegion'
 import {
+  CHECKABLE_COMPACT_FROM,
   COMPACT_BELOW,
   makeRowLayoutSx,
   type RowLayout
@@ -27,6 +28,8 @@ export interface ListTableSkeletonProps {
   compactColumns: readonly ListTableSkeletonColumn[]
   /** Forces the compact columns, whatever the width */
   compact?: boolean
+  /** The compact columns with a checkbox first, as `VirtualizedListTable`'s */
+  checkableCompactColumns?: readonly ListTableSkeletonColumn[]
   /** More rows than the screen holds: the extra ones are cut */
   rowCount: number
   /** The padding and gap of the real rows (the wide columns only) */
@@ -41,21 +44,30 @@ export interface ListTableSkeletonProps {
 
 const TABLE_SX = { tableLayout: 'fixed' } as const
 
-/** Whether the node is narrower than the width of the compact columns */
-function useIsNarrow(node: HTMLElement | null): boolean {
+/**
+ * Whether the node is narrower than the width of the compact columns, and
+ * wide enough for their checkbox
+ */
+function useNarrowness(node: HTMLElement | null): {
+  isNarrow: boolean
+  isCheckable: boolean
+} {
   const [isNarrow, setIsNarrow] = useState(false)
+  const [isCheckable, setIsCheckable] = useState(false)
   useEffect(() => {
     if (node === null) return
     const observer = new ResizeObserver(entries => {
       const width = entries[0]?.contentRect.width
-      if (width !== undefined && width > 0) setIsNarrow(width < COMPACT_BELOW)
+      if (width === undefined || width <= 0) return
+      setIsNarrow(width < COMPACT_BELOW)
+      setIsCheckable(width >= CHECKABLE_COMPACT_FROM)
     })
     observer.observe(node)
     return () => {
       observer.disconnect()
     }
   }, [node])
-  return isNarrow
+  return { isNarrow, isCheckable }
 }
 
 /**
@@ -67,6 +79,7 @@ export function ListTableSkeleton({
   columns: wideColumns,
   compactColumns,
   compact = false,
+  checkableCompactColumns,
   rowCount,
   rowLayout,
   cellHeight,
@@ -75,9 +88,13 @@ export function ListTableSkeleton({
   'data-testid': testId
 }: ListTableSkeletonProps): ReactElement {
   const [node, setNode] = useState<HTMLElement | null>(null)
-  const isNarrow = useIsNarrow(node)
+  const { isNarrow, isCheckable } = useNarrowness(node)
   const isCompact = compact || isNarrow
-  const columns = isCompact ? compactColumns : wideColumns
+  const columns = !isCompact
+    ? wideColumns
+    : !compact && isCheckable && checkableCompactColumns !== undefined
+      ? checkableCompactColumns
+      : compactColumns
   const layout = isCompact ? compactRowLayout : rowLayout
   const rowSx = layout === undefined ? undefined : makeRowLayoutSx(layout)
   const rows = Array.from({ length: rowCount }, (_, index) => index)

@@ -34,6 +34,7 @@ import { EmptyListView } from '@/ds/EmptyListView/EmptyListView'
 import { ErrorScreen } from '@/ds/ErrorScreen/ErrorScreen'
 import { ListPane } from '@/ds/ListPane/ListPane'
 import { SENDER_WIDTH } from '@/ds/RowSender/RowSender'
+import { COMPACT_AVATAR_SIZE } from '@/ds/SelectableAvatar/SelectableAvatar'
 import { ThinProgressBar } from '@/ds/ThinProgressBar/ThinProgressBar'
 import { useFloatingActionInset } from '@/ds/FloatingActionButton/FloatingActionButton'
 import { IconAction } from '@/ds/IconAction/IconAction'
@@ -702,6 +703,37 @@ export function EmailList(props: EmailListProps): ReactElement {
     ],
     [t, compactRowLayout]
   )
+  // In a list beside an open email wide enough for it (`CHECKABLE_COMPACT_FROM`),
+  // the checkbox of the wide rows before the avatar (issue #1356)
+  const checkableCompactColumns = useMemo<
+    (VirtualizedTableColumn & { id: EmailColumnId })[]
+  >(
+    () => [
+      {
+        id: 'check',
+        label: t('thread.columns.select'),
+        width: compactRowLayout.paddingX + 32,
+        sortable: false,
+        disablePadding: true
+      },
+      {
+        id: 'avatar',
+        label: t('thread.columns.sender'),
+        // The gap of the cell, the avatar, and the 4 px after it of an avatar
+        // in the 48 px select column
+        width: compactRowLayout.gap + COMPACT_AVATAR_SIZE + 4,
+        sortable: false,
+        disablePadding: true
+      },
+      {
+        id: 'message',
+        label: t('thread.columns.message'),
+        sortable: false,
+        disablePadding: true
+      }
+    ],
+    [t, compactRowLayout]
+  )
 
   const { refetch } = query
   const queryClient = useQueryClient()
@@ -939,6 +971,7 @@ export function EmailList(props: EmailListProps): ReactElement {
           rowLayout={ROW_LAYOUT}
           compactRowLayout={compactRowLayout}
           compact={isCompact}
+          checkableCompactColumns={checkableCompactColumns}
           bottomInset={bottomInset}
           computeItemKey={computeRowKey}
           getRowProps={getRowProps}

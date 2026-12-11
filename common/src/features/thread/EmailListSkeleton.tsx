@@ -9,6 +9,7 @@ import {
   ListTableSkeleton,
   type ListTableSkeletonColumn
 } from '@/ds/ListTableSkeleton/ListTableSkeleton'
+import { COMPACT_AVATAR_SIZE } from '@/ds/SelectableAvatar/SelectableAvatar'
 import { useScreenSize } from '@/ds/useScreenSize/useScreenSize'
 import { ROW_AVATAR_SIZE, SENDER_WIDTH } from '@/ds/RowSender/RowSender'
 import { AfterDelay } from '@common/features/loading/AfterDelay'
@@ -96,6 +97,34 @@ function compactColumns(
   ]
 }
 
+/**
+ * The compact columns with the checkbox of the wide rows first, as the list
+ * beside an open email from `CHECKABLE_COMPACT_FROM` px
+ */
+function checkableCompactColumns(
+  sides: number,
+  gap: number,
+  isTagged: boolean
+): ListTableSkeletonColumn[] {
+  return [
+    { id: 'check', width: sides + 32, cell: CHECKBOX },
+    {
+      id: 'avatar',
+      width: gap + COMPACT_AVATAR_SIZE + 4,
+      cell: (
+        <span className="u-flex u-flex-justify-center">
+          <Skeleton
+            variant="circular"
+            width={COMPACT_AVATAR_SIZE}
+            height={COMPACT_AVATAR_SIZE}
+          />
+        </span>
+      )
+    },
+    { id: 'message', cell: <CompactLinesSkeleton isTagged={isTagged} /> }
+  ]
+}
+
 export interface EmailListSkeletonProps {
   /** Below the desktop size the rows are the narrow ones, as in the list */
   isCompact: boolean
@@ -132,6 +161,15 @@ function EmailListRowsSkeleton({
     () => compactColumns(compactLayout.paddingX, isSearch),
     [compactLayout, isSearch]
   )
+  const checkableColumns = useMemo(
+    () =>
+      checkableCompactColumns(
+        compactLayout.paddingX,
+        compactLayout.gap,
+        isSearch
+      ),
+    [compactLayout, isSearch]
+  )
   const columns = useMemo(
     () => wideColumns({ canHover, isTouch }),
     [canHover, isTouch]
@@ -140,6 +178,7 @@ function EmailListRowsSkeleton({
     <ListTableSkeleton
       columns={columns}
       compactColumns={narrowColumns}
+      checkableCompactColumns={checkableColumns}
       compactRowLayout={compactLayout}
       compact={isCompact}
       rowCount={ROW_COUNT}

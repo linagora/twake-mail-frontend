@@ -149,6 +149,14 @@ const ListTableContext = createContext<ListTableSettings>({
 /** Width below which `compactColumns` replace `columns`, in pixels */
 export const COMPACT_BELOW = 600
 
+/**
+ * Width from which a table narrower than `COMPACT_BELOW` by its width only
+ * takes `checkableCompactColumns`, in pixels: the default 375 px of a list
+ * beside an open item, plus a checkbox column, with room left for the sender
+ * and the date on one line
+ */
+export const CHECKABLE_COMPACT_FROM = 480
+
 /** Marks the focusable element of a row that the arrow keys move between */
 export const ROW_FOCUS_ATTRIBUTE = 'data-row-focus'
 
@@ -478,6 +486,12 @@ export interface VirtualizedListTableProps extends Omit<
   /** Forces the compact columns, whatever the width */
   compact?: boolean
   /**
+   * The compact columns with a checkbox column first, used instead of them
+   * from `CHECKABLE_COMPACT_FROM` px when the table is compact by its width
+   * only (not `compact`)
+   */
+  checkableCompactColumns?: VirtualizedTableColumn[]
+  /**
    * The padding of the rows and the gap between their cells, with the wide
    * columns only (the compact ones keep the theme's cell padding)
    */
@@ -651,6 +665,7 @@ export function VirtualizedListTable({
   columns: wideColumns,
   compactColumns,
   compact = false,
+  checkableCompactColumns,
   bottomInset = 0,
   footer = null,
   rowLayout,
@@ -678,12 +693,19 @@ export function VirtualizedListTable({
     [trackRange, rangeChanged]
   )
   const [isNarrow, setIsNarrow] = useState(false)
+  const [isCheckable, setIsCheckable] = useState(false)
   const handleWidthChange = useCallback((width: number): void => {
     // A hidden table measures 0: keep its columns until it shows again
-    if (width > 0) setIsNarrow(width < COMPACT_BELOW)
+    if (width <= 0) return
+    setIsNarrow(width < COMPACT_BELOW)
+    setIsCheckable(width >= CHECKABLE_COMPACT_FROM)
   }, [])
   const isCompact = compactColumns !== undefined && (compact || isNarrow)
-  const columns = isCompact ? compactColumns : wideColumns
+  const columns = !isCompact
+    ? wideColumns
+    : !compact && isCheckable && checkableCompactColumns !== undefined
+      ? checkableCompactColumns
+      : compactColumns
   const settings = useMemo<ListTableSettings>(
     () => ({
       label,

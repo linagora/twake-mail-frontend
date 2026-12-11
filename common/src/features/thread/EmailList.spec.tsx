@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { Link, Route, useParams } from 'react-router'
 import { useState, type ReactElement } from 'react'
 
+import { mockElementWidth } from '@/ds/testing/mockElementWidth'
 import { mockViewport, resetViewport } from '@/ds/testing/mockViewport'
 import { writeMailboxView } from '@common/jmap/mailboxView'
 import { JMAP_REQUEST_TIMEOUT_MS } from '@common/jmap/requestDeadline'
@@ -1262,6 +1263,44 @@ describe('EmailList', () => {
       expect(container.querySelector('tfoot tr')).toHaveAttribute(
         'aria-hidden',
         'true'
+      )
+    })
+  })
+
+  describe('beside an open email on a desktop', () => {
+    afterEach(resetViewport)
+
+    it('puts the checkbox before the avatar from 480 px, and selects with it', async () => {
+      mockViewport({ width: 1440, touch: false })
+      const { reportWidth, restore } = mockElementWidth(target =>
+        target.classList.contains('MuiTableContainer-root')
+      )
+      renderList(
+        makeFakeJmapServer({
+          emails: [makeEmail({ id: 'first', subject: 'Fresh news' })]
+        })
+      )
+      await screen.findByTestId('email-list-item')
+      restore()
+
+      act(() => {
+        reportWidth(520)
+      })
+      const row = await screen.findByTestId('email-list-item')
+      const checkbox = await within(row).findByRole('checkbox', {
+        name: 'Select Fresh news'
+      })
+      // The checkbox of the wide rows, beside the avatar, not the avatar
+      // that selects a compact row
+      expect(checkbox.tagName).toBe('INPUT')
+      expect(checkbox).not.toContainElement(
+        within(row).getByTestId('email-list-item-avatar')
+      )
+
+      await userEvent.click(checkbox)
+
+      expect(screen.getByTestId('selection-toolbar-count')).toHaveTextContent(
+        '1 selected'
       )
     })
   })

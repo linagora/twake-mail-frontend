@@ -67,14 +67,16 @@ describe('EmailCell', () => {
   })
 
   // A table renders the cell once per column: 4 times for a wide row, 2 for
-  // a compact one
+  // a compact one, 3 with its checkbox
   it.each<[EmailColumnId, boolean, boolean]>([
     ['lead', false, false],
     ['sender', true, true],
     ['subject', false, true],
     ['trailing', false, false],
     ['select', true, false],
-    ['message', false, true]
+    ['message', false, true],
+    // The avatar of a compact row with a checkbox, in a list wide enough
+    ['avatar', true, false]
   ])(
     'builds in the %s column only what it shows (avatar %s, names %s)',
     async (column, hasAvatar, hasNames) => {
