@@ -9,9 +9,12 @@ import type { ReactElement } from 'react'
 
 import type { VirtualizedListTableProps } from './VirtualizedListTable'
 
+import { mockElementWidth } from '@/ds/testing/mockElementWidth'
 import { renderDs } from '@/ds/testing/renderDs'
 
 import {
+  CHECKABLE_COMPACT_FROM,
+  COMPACT_BELOW,
   moveRowFocus,
   ROW_FOCUS_ATTRIBUTE,
   VirtualizedListTable
@@ -48,6 +51,27 @@ function NameCell({
 const COMPACT_COLUMNS: VirtualizedTableColumn[] = [
   { id: 'name', label: 'File', sortable: false }
 ]
+
+const CHECKABLE_COMPACT_COLUMNS: VirtualizedTableColumn[] = [
+  { id: 'select', label: 'Select', width: 40, sortable: false },
+  ...COMPACT_COLUMNS
+]
+
+function headers(): (string | null)[] {
+  return screen.getAllByRole('columnheader').map(header => header.textContent)
+}
+
+/** Renders the table, its scroller measured 1024 px wide first */
+function renderMeasured(
+  props: Partial<VirtualizedListTableProps>
+): (width: number) => void {
+  const { reportWidth, restore } = mockElementWidth(target =>
+    target.classList.contains('MuiTableContainer-root')
+  )
+  renderTable(jest.fn(), props)
+  restore()
+  return reportWidth
+}
 
 function renderTable(
   onEndReached = jest.fn(),
@@ -199,36 +223,7 @@ describe('VirtualizedListTable', () => {
   })
 
   it('switches to the compact columns when it is narrow', async () => {
-    // Reports widths for the scroller only: virtuoso observes its rows too
-    let reportWidth: (width: number) => void = () => undefined
-    class ResizeObserverMock implements ResizeObserver {
-      readonly #callback: ResizeObserverCallback
-      constructor(callback: ResizeObserverCallback) {
-        this.#callback = callback
-      }
-      observe(target: Element): void {
-        if (!target.classList.contains('MuiTableContainer-root')) return
-        reportWidth = width => {
-          this.#callback(
-            [{ target, contentRect: { width } } as ResizeObserverEntry],
-            this
-          )
-        }
-        reportWidth(1024)
-      }
-      unobserve(): void {
-        // nothing to stop
-      }
-      disconnect(): void {
-        // nothing to stop
-      }
-    }
-    const stub = globalThis.ResizeObserver
-    globalThis.ResizeObserver = ResizeObserverMock
-    renderTable(jest.fn(), { compactColumns: COMPACT_COLUMNS })
-    globalThis.ResizeObserver = stub
-    const headers = (): (string | null)[] =>
-      screen.getAllByRole('columnheader').map(header => header.textContent)
+    const reportWidth = renderMeasured({ compactColumns: COMPACT_COLUMNS })
     expect(headers()).toEqual(['Name', 'Size'])
 
     act(() => {
@@ -244,6 +239,42 @@ describe('VirtualizedListTable', () => {
     await waitFor(() => {
       expect(headers()).toEqual(['Name', 'Size'])
     })
+  })
+
+  it('adds the checkbox column to the compact ones from 480 px, unless they are forced', async () => {
+    const reportWidth = renderMeasured({
+      compactColumns: COMPACT_COLUMNS,
+      checkableCompactColumns: CHECKABLE_COMPACT_COLUMNS
+    })
+
+    act(() => {
+      reportWidth(CHECKABLE_COMPACT_FROM)
+    })
+    await waitFor(() => {
+      expect(headers()).toEqual(['Select', 'File'])
+    })
+    act(() => {
+      reportWidth(CHECKABLE_COMPACT_FROM - 1)
+    })
+    await waitFor(() => {
+      expect(headers()).toEqual(['File'])
+    })
+    act(() => {
+      reportWidth(COMPACT_BELOW)
+    })
+    await waitFor(() => {
+      expect(headers()).toEqual(['Name', 'Size'])
+    })
+  })
+
+  it('keeps the forced compact columns without the checkbox, whatever the width', () => {
+    renderMeasured({
+      compactColumns: COMPACT_COLUMNS,
+      checkableCompactColumns: CHECKABLE_COMPACT_COLUMNS,
+      compact: true
+    })
+
+    expect(headers()).toEqual(['File'])
   })
 
   it('uses the compact columns when asked to, whatever the width', () => {

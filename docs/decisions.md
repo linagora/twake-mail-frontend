@@ -627,6 +627,13 @@ Decisions taken on Mail, oldest first. The log starts on 2026-11-20 with the rec
 - Why: the choice follows the user in every browser.
 - Scope: Settings > Keyboard shortcuts and the `?` dialog.
 
+## 2026-12-11, [Design] A list beside an open email shows the checkbox from 480 px
+
+- Decision: on a desktop, the email list beside an open email keeps its compact rows below 600 px wide, as before, and from 480 px puts the checkbox of the wide rows before the avatar, which then no longer selects. Below 480 px the avatar selects the row, as on tablets and phones, whose lists never take this checkbox. The checkbox column (56 px) and the avatar column (56 px) take 40 px more than the avatar column that selects (72 px), out of the message; from 480 px the sender and the date keep their line. The width is the one of the scroller of the list, as for the wide rows: with classic scroll bars the checkbox shows once the separator is about 15 px further (some 495 px). The wide rows still start at 600 px, the tablet breakpoint.
+- Decided by: Crash-- (CTO), [#1356](https://github.com/Crash--/twake-mail-frontend/issues/1356)
+- Why: a list resized wide enough for the subject and the sender had room for a visible checkbox, the way to select it on a computer.
+- Scope: desktop, the split view.
+
 ## 2026-12-15, [Design] The important mark of a compact row is drawn as the calendar mark
 
 - Decision: on the compact rows (phones, tablets, the split view), the "i" of an email its sender set important stays before the subject and takes the look of the calendar mark: same size, same grey, same space before the subject, centred on the line of the subject. On a phone it goes from 20 to 18 px and from 8 to 4 px before the subject; on a tablet and in the split view it stays 20 px with 8 px. In the split view the calendar mark goes from 12 to 8 px before the subject, as on a tablet; it keeps its size, and its 4 px on a phone, 8 px on a tablet. Both marks are one line high, the icon overflowing it into 1 px of room the subject keeps above and below, so a row with a mark is 75 px high, as a row without one.
