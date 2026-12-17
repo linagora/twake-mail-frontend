@@ -653,3 +653,10 @@ Decisions taken on Mail, oldest first. The log starts on 2026-11-20 with the rec
 - Decided by: Crash-- (CTO), 2026-12-20.
 - Why: jsdom 31 has its own CSS engine; the audit of 2026-12-11 measured 19 % less CPU on ComposerForm and `getByRole` ten times faster than jsdom 30.
 - Scope: the unit tests.
+
+## 2026-12-17, [UX] Previous / Next follow search results, Starred and labels
+
+- Decision: an email opened from search results, Starred or a label opens the next and previous rows of that list with `j` / `k`, → / ← and the toolbar buttons, as one opened from a folder. The list shown out of a folder is kept (its query source and the path of its emails, `EmailSelectionMemoryProvider`) and read again from its cache entry; it is used only while the path of the email open is the one this list gives it. An email opened from a link, with no list shown, has neither.
+- Decided by: agent (thread view benchmark session), to be confirmed
+- Why: the keys did nothing out of a folder, where Gmail moves through any list.
+- Scope: `EmailList`, `EmailSelectionMemoryProvider`, `useEmailViewShortcuts`.

@@ -120,7 +120,11 @@ import {
   useReportSelecting,
   useSelectionBarSlot
 } from './ListFilterProvider'
-import { useEmailListScrollMemory } from './EmailSelectionMemoryProvider'
+import {
+  useEmailListScrollMemory,
+  useSetOpenedEmailList,
+  type OpenedEmailList
+} from './EmailSelectionMemoryProvider'
 import { EmailSelectionContext, useEmailSelection } from './useEmailSelection'
 import { EmailListSkeleton } from './EmailListSkeleton'
 import { useNewEmailCount } from './useNewEmailCount'
@@ -254,6 +258,7 @@ interface ListQuery {
    * its query key, which tells the selection of one list from another's
    */
   listKey: string
+  source: EmailListSource
 }
 
 function useListQuery(props: EmailListProps, filter: ListFilter): ListQuery {
@@ -279,7 +284,8 @@ function useListQuery(props: EmailListProps, filter: ListFilter): ListQuery {
           }
         : options
     ),
-    listKey: JSON.stringify(options.queryKey)
+    listKey: JSON.stringify(options.queryKey),
+    source
   }
 }
 
@@ -323,7 +329,7 @@ export function EmailList(props: EmailListProps): ReactElement {
   const isDesktopSize = screenSize === 'desktop'
   const filter: ListFilter =
     isEmptyTrashOrSpam || !isDesktopSize ? 'all' : listFilter.filter
-  const { query, listKey } = useListQuery(props, filter)
+  const { query, listKey, source } = useListQuery(props, filter)
   const role = mailbox?.role ?? null
   const getMailboxName = useMailboxName()
   useDocumentTitle(
@@ -353,6 +359,27 @@ export function EmailList(props: EmailListProps): ReactElement {
   // A result of a search opens on the message that matched; the rows of a
   // folder, a label or Starred on the first unread one
   const openState = search?.opensAtMatch === true ? undefined : OPENED_FROM_LIST
+  // Out of a folder, its emails open the next and previous ones of this list
+  const setOpenedList = useSetOpenedEmailList()
+  const emailPathOutOfFolder = search?.emailPath ?? null
+  const isTransientList = search?.isTransient === true
+  const openedList = useMemo(
+    (): OpenedEmailList | null =>
+      emailPathOutOfFolder === null
+        ? null
+        : {
+            source,
+            isTransient: isTransientList,
+            emailPath: emailPathOutOfFolder,
+            openState
+          },
+    // The key tells one source from another, a new object at each render
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [listKey, emailPathOutOfFolder, isTransientList, openState]
+  )
+  useEffect(() => {
+    setOpenedList(openedList)
+  }, [setOpenedList, openedList])
   const getEmailPath = useCallback(
     (emailId: string): string =>
       search === null
