@@ -1,5 +1,5 @@
 import { VirtuosoMockContext } from '@linagora/twake-mui'
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import {
@@ -27,7 +27,13 @@ function renderStarred(server: FakeJmapServer): void {
   )
 }
 
+const THREAD_PREFERENCE = 'twake-mail.preferences.thread'
+
 describe('StarredList', () => {
+  afterEach(() => {
+    window.localStorage.clear()
+  })
+
   it('names the view in a level-1 heading', async () => {
     renderStarred(makeFakeJmapServer({ emails: [] }))
 
@@ -36,7 +42,8 @@ describe('StarredList', () => {
     ).toBeInTheDocument()
   })
 
-  it('lists the starred emails of every folder', async () => {
+  it('lists the starred emails of every folder, one per row without conversations', async () => {
+    window.localStorage.setItem(THREAD_PREFERENCE, 'false')
     const server = makeFakeJmapServer({
       emails: [
         makeEmail({
@@ -60,6 +67,82 @@ describe('StarredList', () => {
     expect(screen.queryByText('Not starred')).toBe(null)
     expect(screen.getByRole('table', { name: 'Starred' })).toBeVisible()
     expect(document.title).toBe('Starred - Twake Mail')
+  })
+
+  it('lists one row per conversation with a starred email, out of the Trash and the Spam', async () => {
+    const server = makeFakeJmapServer({
+      emails: [
+        makeEmail({
+          id: 'first',
+          threadId: 'plan',
+          subject: 'Plan',
+          keywords: { $flagged: true },
+          receivedAt: '2026-10-01T08:00:00Z'
+        }),
+        makeEmail({
+          id: 'reply',
+          threadId: 'plan',
+          subject: 'Re: Plan',
+          receivedAt: '2026-10-02T08:00:00Z'
+        }),
+        makeEmail({
+          id: 'trashed',
+          subject: 'Starred in Trash',
+          mailboxIds: { 'mailbox-trash': true },
+          keywords: { $flagged: true }
+        }),
+        makeEmail({
+          id: 'spam',
+          subject: 'Starred in Spam',
+          mailboxIds: { 'mailbox-spam': true },
+          keywords: { $flagged: true }
+        })
+      ]
+    })
+    renderStarred(server)
+
+    const row = await screen.findByTestId('email-list-item')
+    // The most recent starred email stands for the conversation
+    expect(row).toHaveAttribute('data-email-id', 'first')
+    expect(screen.getAllByTestId('email-list-item')).toHaveLength(1)
+    expect(within(row).getByRole('link')).toHaveAccessibleName(/2 messages/)
+    expect(screen.queryByText('Starred in Trash')).toBe(null)
+    expect(screen.queryByText('Starred in Spam')).toBe(null)
+    const query = server.requests
+      .flatMap(request => request.methodCalls)
+      .find(([name]) => name === 'Email/query')
+    expect(query?.[1].collapseThreads).toBe(true)
+  })
+
+  it('takes the star off every email of a conversation, which leaves the view', async () => {
+    const server = makeFakeJmapServer({
+      emails: [
+        makeEmail({
+          id: 'first',
+          threadId: 'plan',
+          subject: 'Plan',
+          keywords: { $flagged: true },
+          receivedAt: '2026-10-01T08:00:00Z'
+        }),
+        makeEmail({
+          id: 'reply',
+          threadId: 'plan',
+          subject: 'Re: Plan',
+          keywords: { $flagged: true },
+          receivedAt: '2026-10-02T08:00:00Z'
+        })
+      ]
+    })
+    renderStarred(server)
+    const row = await screen.findByTestId('email-list-item')
+    expect(row).toHaveAttribute('data-email-id', 'reply')
+
+    await userEvent.click(within(row).getByTestId('email-list-item-star'))
+
+    await waitFor(() => {
+      expect(screen.queryByTestId('email-list-item')).toBe(null)
+    })
+    expect(server.emails.map(email => email.keywords)).toEqual([{}, {}])
   })
 
   it('drops an email once it is unstarred from the list', async () => {

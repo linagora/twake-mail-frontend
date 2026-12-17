@@ -4,10 +4,8 @@ import { useMatch } from 'react-router'
 
 import { EmptyListView } from '@/ds/EmptyListView/EmptyListView'
 
-import {
-  EmailList,
-  type EmailListSearch
-} from '@common/features/thread/EmailList'
+import type { EmailListSearch } from '@common/features/thread/EmailList'
+import { VirtualViewList } from '@common/features/thread/VirtualViewList'
 import { useI18n } from '@common/i18n/useI18n'
 
 import { labelDisplayName } from './labelDisplayName'
@@ -47,5 +45,5 @@ export function LabelList({ label }: LabelListProps): ReactElement {
     }),
     [label, openEmailId, t]
   )
-  return <EmailList search={search} />
+  return <VirtualViewList search={search} />
 }

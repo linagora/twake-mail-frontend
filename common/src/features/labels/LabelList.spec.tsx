@@ -1,5 +1,5 @@
 import { VirtuosoMockContext } from '@linagora/twake-mui'
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { makeEmail, makeFakeJmapServer } from '@common/testing/fakeJmapServer'
@@ -21,6 +21,48 @@ const WORK = {
 }
 
 describe('LabelList', () => {
+  it('lists one row per conversation with a labelled email', async () => {
+    const server = makeFakeJmapServer({
+      emails: [
+        makeEmail({
+          id: 'first',
+          threadId: 'plan',
+          subject: 'Plan',
+          keywords: { work: true },
+          receivedAt: '2026-10-01T08:00:00Z'
+        }),
+        makeEmail({
+          id: 'reply',
+          threadId: 'plan',
+          subject: 'Re: Plan',
+          receivedAt: '2026-10-02T08:00:00Z'
+        }),
+        makeEmail({ id: 'other', subject: 'Not labelled' })
+      ],
+      capabilities: FAKE_LINAGORA_CAPABILITIES
+    })
+    installFakeLabels(server, [WORK])
+    renderWithProviders(
+      <VirtuosoMockContext.Provider
+        value={{ viewportHeight: 10_000, itemHeight: 56 }}
+      >
+        <LabelList label={WORK} />
+      </VirtuosoMockContext.Provider>,
+      {
+        route: '/label/l1',
+        path: '/label/:labelId/*',
+        withJmapSession: true,
+        jmapServer: server
+      }
+    )
+
+    const row = await screen.findByTestId('email-list-item')
+    expect(row).toHaveAttribute('data-email-id', 'first')
+    expect(screen.getAllByTestId('email-list-item')).toHaveLength(1)
+    expect(within(row).getByRole('link')).toHaveAccessibleName(/2 messages/)
+    expect(screen.queryByText('Not labelled')).toBe(null)
+  })
+
   it('drops an email once the label is taken off it', async () => {
     const tagged = makeEmail({
       id: 'a',
