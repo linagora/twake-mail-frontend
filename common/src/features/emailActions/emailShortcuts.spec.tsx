@@ -625,4 +625,18 @@ describe('Shortcuts of an open conversation', () => {
     // As an email left unread, it closes
     expect(await screen.findByText('Third')).toBeVisible()
   })
+
+  it('archives the email opened with e while its conversation failed to load', async () => {
+    const server = makeConversationServer()
+    server.methodErrors.set('Thread/get', 'serverFail')
+    renderMailScreen(server, '/mailbox/mailbox-inbox/email/e1')
+    await screen.findByTestId('email-view-error')
+
+    await userEvent.keyboard('e')
+
+    await waitFor(() => {
+      expect(mailboxesOf(server, 'e1')).toEqual({ 'mailbox-archive': true })
+    })
+    expect(mailboxesOf(server, 'e2')).toEqual({ 'mailbox-inbox': true })
+  })
 })

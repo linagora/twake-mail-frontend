@@ -297,6 +297,8 @@ export function EmailView({
     setLastThreadId(loadedThreadId)
   }
   const threadId = loadedThreadId ?? lastThreadId
+  // Until the conversation shows, the keys act on the email opened
+  const [isConversationShown, setIsConversationShown] = useState(false)
   const navigation = useEmailViewShortcuts({
     emailId,
     email: query.data,
@@ -304,7 +306,7 @@ export function EmailView({
     backPath,
     // A conversation leaves once none of its messages is in the folder
     leavesWhenMoved: !threadPreference.isEnabled,
-    isConversation: threadPreference.isEnabled && threadId !== null
+    isConversation: isConversationShown
   })
 
   const handleBack = (): void => {
@@ -340,6 +342,7 @@ export function EmailView({
         fromList={isOpenedFromList(location.state)}
         onBack={handleBack}
         navigation={navigation}
+        onShortcutsShown={setIsConversationShown}
       />
     )
   }

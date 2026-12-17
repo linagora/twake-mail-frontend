@@ -99,6 +99,7 @@ interface ConversationContentProps {
   isTeam: boolean
   onBack: () => void
   navigation?: EmailViewNavigation
+  onShortcutsShown?: (isShown: boolean) => void
 }
 
 function ConversationContent({
@@ -113,7 +114,8 @@ function ConversationContent({
   ownAddress,
   isTeam,
   onBack,
-  navigation = NO_NAVIGATION
+  navigation = NO_NAVIGATION,
+  onShortcutsShown
 }: ConversationContentProps): ReactElement {
   const { t } = useI18n()
   const spaceScrollRef = useSpaceScrollRef()
@@ -243,6 +245,12 @@ function ConversationContent({
   // As the menu, on the whole conversation, unless the focus is in the list
   // beside it; reply and forward stay on the message (useEmailViewShortcuts)
   useShortcuts(shortcuts, () => focusedEmailId() === null)
+  useEffect(() => {
+    onShortcutsShown?.(true)
+    return () => {
+      onShortcutsShown?.(false)
+    }
+  }, [onShortcutsShown])
 
   const lastSender = lastArrived?.from?.[0] ?? null
 
@@ -343,6 +351,11 @@ export interface ConversationViewProps {
   onBack: () => void
   /** The previous and next email of the folder, for the toolbar */
   navigation?: EmailViewNavigation
+  /**
+   * Its shortcuts on the whole conversation are shown, or no longer (while
+   * it loads or failed to, those of the email opened stay)
+   */
+  onShortcutsShown?: (isShown: boolean) => void
 }
 
 /**
@@ -360,7 +373,8 @@ export function ConversationView({
   mailboxId = null,
   fromList = false,
   onBack,
-  navigation = NO_NAVIGATION
+  navigation = NO_NAVIGATION,
+  onShortcutsShown
 }: ConversationViewProps): ReactElement {
   const { t } = useI18n()
   const client = useJmapClient()
@@ -489,6 +503,7 @@ export function ConversationView({
       isTeam={emails.some(email => findTeamHomeId(mailboxList, email) !== null)}
       onBack={onBack}
       navigation={navigation}
+      onShortcutsShown={onShortcutsShown}
     />
   )
 }
