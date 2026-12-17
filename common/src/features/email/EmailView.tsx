@@ -303,7 +303,8 @@ export function EmailView({
     mailboxId: mailboxId ?? null,
     backPath,
     // A conversation leaves once none of its messages is in the folder
-    leavesWhenMoved: !threadPreference.isEnabled
+    leavesWhenMoved: !threadPreference.isEnabled,
+    isConversation: threadPreference.isEnabled && threadId !== null
   })
 
   const handleBack = (): void => {

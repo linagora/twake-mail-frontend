@@ -403,6 +403,65 @@ test.describe('THR thread detail', () => {
       .toEqual([archive.id, archive.id, sent.id].sort())
   })
 
+  test('THR-24 the shortcuts of an open conversation act on all of it, as its menu', async ({
+    page,
+    user,
+    jmap
+  }) => {
+    const original = await importOriginal(jmap)
+    // A message in Sent too: the updates of more than 3 emails need two
+    // mailboxes on the memory backend (linagora/tmail-backend#2684)
+    await addReply(jmap, original, {
+      from: user.email,
+      to: 'emma@example.com',
+      text: 'my answer',
+      mailbox: 'sent',
+      seen: true,
+      receivedAt: '2024-12-18T10:00:00Z'
+    })
+    await addReply(jmap, original, {
+      from: 'carol@example.com',
+      to: user.email,
+      text: 'carol joins',
+      mailbox: 'inbox',
+      seen: true,
+      receivedAt: '2024-12-19T10:00:00Z'
+    })
+    const threadEmails = async (): Promise<Email[]> =>
+      (await jmap.queryEmails({ text: 'thread' })).filter(email =>
+        (email.subject ?? '').includes(SUBJECT)
+      )
+    await expect.poll(async () => (await threadEmails()).length).toBe(3)
+
+    const mailbox = await new LoginPage(page).loginAs(user)
+    const subject = `Re: ${SUBJECT}`
+    await mailbox.emailRow(subject).click()
+    await new ConversationPage(page).expectLoaded(subject)
+
+    // s stars every message, not only the one open
+    await page.keyboard.press('s')
+    await expect
+      .poll(async () =>
+        (await threadEmails()).every(email => email.keywords.$flagged === true)
+      )
+      .toBe(true)
+
+    // e archives its messages of the Inbox, the copy in Sent stays there,
+    // and goes back to the list
+    await page.keyboard.press('e')
+    await expect(mailbox.emailList).toBeVisible()
+    await expect(mailbox.emailRow(subject)).toBeHidden()
+    const archive = await jmap.findMailboxByRole('archive')
+    const sent = await jmap.findMailboxByRole('sent')
+    await expect
+      .poll(async () =>
+        (await threadEmails())
+          .map(email => Object.keys(email.mailboxIds).join())
+          .sort()
+      )
+      .toEqual([archive.id, archive.id, sent.id].sort())
+  })
+
   test('THR-06 an email sent to oneself counts once; the menu of a conversation answers its newest email', async ({
     page,
     user,

@@ -653,3 +653,10 @@ Decisions taken on Mail, oldest first. The log starts on 2026-11-20 with the rec
 - Decided by: Crash-- (CTO), 2026-12-20.
 - Why: jsdom 31 has its own CSS engine; the audit of 2026-12-11 measured 19 % less CPU on ComposerForm and `getByRole` ten times faster than jsdom 30.
 - Scope: the unit tests.
+
+## 2026-12-17, [UX] The shortcuts of an open conversation act on all of it, as its menu
+
+- Decision: with conversations on, `e`, `#` (Delete, Backspace), `s`, `q` and `u` in an open conversation act on the same messages as the matching item of its "More" menu: archive, Trash (or delete forever in Trash, Spam and Drafts) on its messages of the folder (`inStartFolder`), out of a folder without the sent ones and the drafts (`withoutSentAndDrafts`); star, read and unread on every message of the side shown. `u` still goes back to the list. `r`, `R` and `f` still answer the message opened. With conversations off, nothing changes: one email. The menu and the shortcuts take their actions from one hook, `useConversationActions`.
+- Decided by: agent (thread view benchmark session), to be confirmed
+- Why: the shortcuts acted on the opened message only, while the menu of the same view and the same keys on a row of the list act on the whole conversation, as in Gmail, Outlook and Fastmail.
+- Scope: `useConversationActions`, `ConversationView`, `useEmailViewShortcuts` (`isConversation`).

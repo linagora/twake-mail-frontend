@@ -554,3 +554,75 @@ describe('Email keyboard shortcuts on the hovered row', () => {
     })
   })
 })
+
+describe('Shortcuts of an open conversation', () => {
+  /** "Second" is a reply in the conversation of "First" */
+  function makeConversationServer(): FakeJmapServer {
+    const server = makeServer()
+    server.emails.forEach(email => {
+      if (email.id === 'e2') email.threadId = 'thread-e1'
+    })
+    return server
+  }
+
+  const mailboxesOf = (
+    server: FakeJmapServer,
+    id: string
+  ): Record<string, true> | undefined =>
+    server.emails.find(email => email.id === id)?.mailboxIds
+
+  it('archives the whole conversation with e, as its menu, and goes back to the list', async () => {
+    const server = makeConversationServer()
+    renderMailScreen(server, '/mailbox/mailbox-inbox/email/e1')
+    await screen.findByTestId('conversation-subject')
+
+    await userEvent.keyboard('e')
+
+    await waitFor(() => {
+      expect(mailboxesOf(server, 'e2')).toEqual({ 'mailbox-archive': true })
+    })
+    expect(mailboxesOf(server, 'e1')).toEqual({ 'mailbox-archive': true })
+    expect(mailboxesOf(server, 'e3')).toEqual({ 'mailbox-inbox': true })
+    expect(await screen.findByText('Third')).toBeVisible()
+    expect(screen.queryByTestId('conversation-view')).toBe(null)
+  })
+
+  it('moves only its messages of the folder: the reply sent stays in Sent', async () => {
+    const server = makeConversationServer()
+    server.updateEmail('e2', { mailboxIds: { 'mailbox-sent': true } })
+    renderMailScreen(server, '/mailbox/mailbox-inbox/email/e1')
+    await screen.findByTestId('conversation-subject')
+
+    await userEvent.keyboard('#')
+
+    await waitFor(() => {
+      expect(mailboxesOf(server, 'e1')).toEqual({ 'mailbox-trash': true })
+    })
+    expect(mailboxesOf(server, 'e2')).toEqual({ 'mailbox-sent': true })
+  })
+
+  it('stars every message with s, and marks them unread with u', async () => {
+    const server = makeConversationServer()
+    renderMailScreen(server, '/mailbox/mailbox-inbox/email/e1')
+    await screen.findByTestId('conversation-subject')
+    const keywordsOf = (id: string): Record<string, true> | undefined =>
+      server.emails.find(email => email.id === id)?.keywords
+
+    await userEvent.keyboard('s')
+
+    await waitFor(() => {
+      expect(keywordsOf('e2')).toEqual({ $seen: true, $flagged: true })
+    })
+    expect(keywordsOf('e1')).toEqual({ $seen: true, $flagged: true })
+
+    await userEvent.keyboard('u')
+
+    await waitFor(() => {
+      expect(keywordsOf('e2')).toEqual({ $flagged: true })
+    })
+    expect(keywordsOf('e1')).toEqual({ $flagged: true })
+    expect(keywordsOf('e3')).toEqual({ $seen: true })
+    // As an email left unread, it closes
+    expect(await screen.findByText('Third')).toBeVisible()
+  })
+})
