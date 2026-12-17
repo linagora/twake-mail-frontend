@@ -107,6 +107,29 @@ function stillMatches(
 }
 
 /**
+ * Whether a row of a filtered list of conversations no longer stands for
+ * its thread: its email stopped matching while another one of the thread
+ * still does, or a more recent email of the thread now matches (starred,
+ * labelled). `Email/query` with `collapseThreads` would pick another email,
+ * and place the thread elsewhere.
+ */
+function hasOtherStanding(
+  row: EmailListItemData,
+  members: readonly ThreadMember[],
+  filter: Filter<EmailFilterCondition> | undefined
+): boolean {
+  return (
+    filterVerdict(filter, row) === 'no' ||
+    members.some(
+      member =>
+        member.id !== row.id &&
+        member.receivedAt > row.receivedAt &&
+        filterVerdict(filter, member) === 'yes'
+    )
+  )
+}
+
+/**
  * Applies `changes` to a list the client cannot sort or filter by itself
  * (search results):
  *
@@ -121,9 +144,10 @@ function stillMatches(
  *   up to date, a new reply included: the conversation stays where it is,
  *   in its new state;
  * - when an email the list does not know changed and may match its filter
- *   (`filterVerdict`), or a conversation lost the email standing for it,
- *   the caller queries the loaded window again (James has no
- *   `Email/queryChanges`).
+ *   (`filterVerdict`), or a conversation lost the email standing for it
+ *   (removed, or on a filtered list another email of it stands for it now:
+ *   `hasOtherStanding`), the caller queries the loaded window again (James
+ *   has no `Email/queryChanges`).
  *
  * Positions and counts follow, pages take the new state of their state.
  */
@@ -151,6 +175,7 @@ export function patchQueryList(
   }
   let position = data.pages[0]?.position ?? 0
   let removed = 0
+  let isStandingChanged = false
 
   const pages = data.pages.map((page): EmailListPage => {
     const emails = page.emails.flatMap(email => {
@@ -205,7 +230,18 @@ export function patchQueryList(
             const member = newMember(update, email.threadId)
             if (member !== null) list.push(member)
           }
-          return [email.threadId, list.sort(byReceivedAt)]
+          list.sort(byReceivedAt)
+          // Only a change of the thread moves it: a row a stale index
+          // returned stays until then
+          if (
+            dropsNonMatching &&
+            isCollapsed &&
+            list.some(member => changedById.has(member.id)) &&
+            hasOtherStanding(email, list, filter)
+          ) {
+            isStandingChanged = true
+          }
+          return [email.threadId, list]
         })
       )
     }
@@ -231,6 +267,7 @@ export function patchQueryList(
       changed.some(
         email => !isKnown(email) && filterVerdict(filter, email) !== 'no'
       ) ||
-      (isCollapsed && removed > 0)
+      (isCollapsed && removed > 0) ||
+      isStandingChanged
   }
 }
