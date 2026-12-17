@@ -11,6 +11,10 @@ import {
 import { NotSpam } from '@/ds/FlutterIcons/FlutterIcons'
 import { FLAGGED, hasKeyword, SEEN } from '@common/features/email/keywords'
 import {
+  availableEmailActions,
+  emailActionItem
+} from '@common/features/emailActions/emailActionItems'
+import {
   useEmailActions,
   type EmailActionName
 } from '@common/features/emailActions/useEmailActions'
@@ -18,6 +22,8 @@ import {
   deletesForever,
   useRemoveEmails
 } from '@common/features/emailActions/useRemoveEmails'
+import { useRunEmailAction } from '@common/features/emailActions/useRunEmailAction'
+import { useLabelsAvailable } from '@common/features/labels/queries'
 import type { MailboxSummary } from '@common/features/mailbox/queries'
 import type { ShortcutBindings } from '@common/features/shortcuts/ShortcutsProvider'
 import { useI18n } from '@common/i18n/useI18n'
@@ -37,6 +43,7 @@ export interface ConversationActionsOptions {
   mailboxId: string | null
   /** That folder, null out of a folder or before the folders load */
   mailbox: MailboxSummary | null
+  mailboxes: readonly MailboxSummary[]
   /** Some of its messages are in a team mailbox: no Archive nor Spam */
   isTeam: boolean
   /**
@@ -44,6 +51,8 @@ export interface ConversationActionsOptions {
    * folder
    */
   onLeave: () => void
+  /** The same, unless its messages leaving the folder already took it back */
+  onLeaveUnlessGone: () => void
   onBack: () => void
   /** Collapses every message (marked unread, they are left to read again) */
   onCollapseAll: () => void
@@ -58,9 +67,9 @@ export interface ConversationActions {
 
 /**
  * The actions on an open conversation, for its menu and its shortcuts, so
- * that both act on the same messages: read and star on every message of
- * its side (tmail-flutter ADR 0068); the moves (archive, trash,
- * spam) on `movedEmails`, those of the folder (`inStartFolder`), out
+ * that both act on the same messages: read, star and labels on every
+ * message of its side (tmail-flutter ADR 0068); the moves (archive, trash,
+ * move, spam) on `movedEmails`, those of the folder (`inStartFolder`), out
  * of a folder without the sent ones and the drafts (`withoutSentAndDrafts`).
  * With the toasts, undo and retry of the email actions.
  */
@@ -69,14 +78,18 @@ export function useConversationActions({
   movedEmails,
   mailboxId,
   mailbox,
+  mailboxes,
   isTeam,
   onLeave,
+  onLeaveUnlessGone,
   onBack,
   onCollapseAll
 }: ConversationActionsOptions): ConversationActions {
   const { t } = useI18n()
   const { run } = useEmailActions()
+  const runAction = useRunEmailAction()
   const removeEmails = useRemoveEmails()
+  const canLabel = useLabelsAvailable()
   const isRead = emails.every(email => hasKeyword(email, SEEN))
   const isStarred = emails.every(email => hasKeyword(email, FLAGGED))
 
@@ -106,6 +119,15 @@ export function useConversationActions({
     void run({ action, emails: movedEmails, mailboxId })
     onLeave()
   }
+  // Once a folder is picked: the picker closed without one, it stays
+  const handleMoveTo = (): void => {
+    void runAction('move', movedEmails, mailboxId).then(isMoved => {
+      if (isMoved) onLeaveUnlessGone()
+    })
+  }
+  const handleLabels = (): void => {
+    void runAction('label-as', emails, null)
+  }
   // Once deleted, the conversation is gone: ConversationView goes back
   const handleDeleteForever = (): void => {
     void removeEmails(emails, mailboxId)
@@ -115,9 +137,13 @@ export function useConversationActions({
   // there, deleted forever in Trash, Spam and Drafts (with a confirmation),
   // to Spam from neither Spam nor Drafts. Team mailboxes have neither
   // Archive nor Spam: a shared email does not go to the personal folders of
-  // a member. Their Trash is the one of their team mailbox (useEmailActions)
+  // a member. Their Trash is the one of their team mailbox (useEmailActions).
+  // Move and labels when the rights of the folders allow them
   const role = mailbox?.role ?? null
   const isSpam = role === 'junk'
+  const allowed = availableEmailActions(movedEmails, mailbox, mailboxes, {
+    canLabel
+  }).map(item => item.id)
   const archive: ConversationMenuItem | null = isTeam
     ? null
     : {
@@ -173,6 +199,28 @@ export function useConversationActions({
       : []),
     ...(archive === null ? [] : [archive]),
     trash,
+    ...(allowed.includes('move')
+      ? [
+          {
+            id: 'move',
+            label: t('thread.moveTo'),
+            icon: emailActionItem('move').icon,
+            onSelect: handleMoveTo,
+            'data-testid': 'conversation-move'
+          }
+        ]
+      : []),
+    ...(allowed.includes('label-as')
+      ? [
+          {
+            id: 'label-as',
+            label: t('labels.labelAs'),
+            icon: emailActionItem('label-as').icon,
+            onSelect: handleLabels,
+            'data-testid': 'conversation-label-as'
+          }
+        ]
+      : []),
     ...(isTeam || isSpam || role === 'drafts'
       ? []
       : [

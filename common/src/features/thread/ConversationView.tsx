@@ -89,6 +89,7 @@ interface ConversationContentProps {
   mailboxId: string | null
   /** That folder, null from search results or before the folders load */
   mailbox: MailboxSummary | null
+  mailboxes: readonly MailboxSummary[]
   /** Opened from the row of a list, not from a result or a link */
   fromList: boolean
   /** The Sent mailbox and the address of the user: their own are not news */
@@ -106,6 +107,7 @@ function ConversationContent({
   openedId,
   mailboxId,
   mailbox,
+  mailboxes,
   fromList,
   sentId,
   ownAddress,
@@ -227,8 +229,12 @@ function ConversationContent({
     movedEmails,
     mailboxId,
     mailbox,
+    mailboxes,
     isTeam,
     onLeave: leave,
+    onLeaveUnlessGone: () => {
+      if (wasInMailboxRef.current) leave()
+    },
     onBack,
     onCollapseAll: () => {
       setExpanded(new Set())
@@ -476,6 +482,7 @@ export function ConversationView({
       mailbox={
         mailboxList.find(candidate => candidate.id === mailboxId) ?? null
       }
+      mailboxes={mailboxList}
       fromList={fromList}
       sentId={sentId}
       ownAddress={mailAddress}

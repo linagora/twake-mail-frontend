@@ -660,3 +660,10 @@ Decisions taken on Mail, oldest first. The log starts on 2026-11-20 with the rec
 - Decided by: agent (thread view benchmark session), to be confirmed
 - Why: the shortcuts acted on the opened message only, while the menu of the same view and the same keys on a row of the list act on the whole conversation, as in Gmail, Outlook and Fastmail.
 - Scope: `useConversationActions`, `ConversationView`, `useEmailViewShortcuts` (`isConversation`).
+
+## 2026-12-17, [UX] The menu of an open conversation moves it and labels it
+
+- Decision: the "More" menu of an open conversation adds "Move the conversation", which opens the folder picker and moves its messages of the folder (`inStartFolder`, as Archive; out of a folder without the sent ones and the drafts), then goes back to the list; and "Label as", the label dialog of the email menus, which adds and takes off labels on every message of the side shown. Both only where the email menus offer them (rights of the folders, labels available).
+- Decided by: agent (thread view benchmark session), to be confirmed
+- Why: moving and labelling a conversation was possible from its row in the list, and message by message, but not from the conversation itself.
+- Scope: `useConversationActions`, key `thread.moveTo` in every locale, test ids `conversation-move` and `conversation-label-as`.
