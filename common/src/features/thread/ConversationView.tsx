@@ -221,6 +221,15 @@ function ConversationContent({
     if (id === 'delete-permanently') handleFocusSubject()
   }
 
+  // A move answered once the user opened another email: it stays open
+  const isMountedRef = useRef(false)
+  useEffect(() => {
+    isMountedRef.current = true
+    return () => {
+      isMountedRef.current = false
+    }
+  }, [])
+
   // Leaves once, not again when the messages leave the folder
   const leave = (): void => {
     wasInMailboxRef.current = false
@@ -235,7 +244,7 @@ function ConversationContent({
     isTeam,
     onLeave: leave,
     onLeaveUnlessGone: () => {
-      if (wasInMailboxRef.current) leave()
+      if (isMountedRef.current && wasInMailboxRef.current) leave()
     },
     onBack,
     onCollapseAll: () => {

@@ -470,7 +470,12 @@ describe('ConversationView', () => {
 
   it('moves its messages of the folder to the folder picked, and goes back', async () => {
     const server = makeServer()
-    server.mailboxes.push(makeMailbox({ id: 'work', name: 'Work' }))
+    server.mailboxes.push(
+      makeMailbox({ id: 'work', name: 'Work' }),
+      makeMailbox({ id: 'projects', name: 'Projects' })
+    )
+    // A message of the conversation filed in another folder, on its side
+    server.updateEmail('b', { mailboxIds: { projects: true } })
     const onBack = jest.fn()
     renderWithProviders(
       <MailboxPickerProvider>
@@ -496,16 +501,16 @@ describe('ConversationView', () => {
     )
 
     await waitFor(() => {
-      for (const id of ['a', 'b', 'c']) {
+      for (const id of ['a', 'c']) {
         expect(
           server.emails.find(email => email.id === id)?.mailboxIds
         ).toEqual({ work: true })
       }
     })
-    // Its copy in Sent stays there
-    expect(server.emails.find(email => email.id === 'own')?.mailboxIds).toEqual(
-      { 'mailbox-sent': true }
-    )
+    // Its message out of the folder stays where it is
+    expect(server.emails.find(email => email.id === 'b')?.mailboxIds).toEqual({
+      projects: true
+    })
     expect(onBack).toHaveBeenCalledTimes(1)
   })
 
