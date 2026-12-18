@@ -779,7 +779,8 @@
       "label": "Acciones del mensaje",
       "downloadAsEml": "Descargar el mensaje como EML",
       "editAsNew": "Editar como correo nuevo",
-      "print": "Imprimir"
+      "print": "Imprimir",
+      "createTask": "Crear una tarea"
     },
     "drag": "Mover %{smart_count} mensaje |||| Mover %{smart_count} mensajes",
     "reply": {
@@ -1702,5 +1703,13 @@
       "edit": "Editar plantilla",
       "name": "Plantilla"
     }
+  },
+  "tasks": {
+    "dialogTitle": "Crear una tarea en Twake Project",
+    "loading": "Abriendo Twake Project…",
+    "error": "No se pudo abrir Twake Project aquí.",
+    "created": "Tarea creada",
+    "open": "Abrir tarea",
+    "noSubject": "(Sin asunto)"
   }
 }

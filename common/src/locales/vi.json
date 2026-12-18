@@ -779,7 +779,8 @@
       "label": "Thao tác với thư",
       "downloadAsEml": "Tải xuống email dưới dạng EML",
       "editAsNew": "Soạn lại dưới dạng email mới",
-      "print": "In"
+      "print": "In",
+      "createTask": "Tạo công việc"
     },
     "drag": "Di chuyển %{smart_count} thư",
     "reply": {
@@ -1702,5 +1703,13 @@
       "edit": "Sửa mẫu",
       "name": "Mẫu"
     }
+  },
+  "tasks": {
+    "dialogTitle": "Tạo công việc trong Twake Project",
+    "loading": "Đang mở Twake Project…",
+    "error": "Không thể mở Twake Project tại đây.",
+    "created": "Đã tạo công việc",
+    "open": "Mở công việc",
+    "noSubject": "(Không có tiêu đề)"
   }
 }

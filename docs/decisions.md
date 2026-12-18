@@ -653,3 +653,10 @@ Decisions taken on Mail, oldest first. The log starts on 2026-11-20 with the rec
 - Decided by: Crash-- (CTO), 2026-12-20.
 - Why: jsdom 31 has its own CSS engine; the audit of 2026-12-11 measured 19 % less CPU on ComposerForm and `getByRole` ten times faster than jsdom 30.
 - Scope: the unit tests.
+
+## 2026-12-18, [Product] Creating a task from an email leaves no mark on the email
+
+- Decision: "Create a task" in the ··· menu of an email opens the new task form of Twake Project (its `CREATE com.twake.tasks` intent, as "Create a task" on a message of Twake Chat), filled with the subject as title and the email as a quote with its sender and a link to it. Once the task is created, a toast says "Task created" with "Open task"; nothing is added to the email (no keyword, no label, no banner).
+- Decided by: poupotte (design), Claude Code session of 2026-12-18 (Figma Teammail 1.1, page "Extract (itask manual)")
+- Why: Gmail, Outlook and Zoho leave the email as it is too; the task keeps the link to the email, not the other way round.
+- Scope: desktop and mobile, the ··· menu of an open email and of a message of a conversation.

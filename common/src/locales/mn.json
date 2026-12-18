@@ -779,7 +779,8 @@
       "label": "Мессежийн үйлдлүүд",
       "downloadAsEml": "EML форматаар татах",
       "editAsNew": "Шинэ имэйл болгон засах",
-      "print": "Хэвлэх"
+      "print": "Хэвлэх",
+      "createTask": "Даалгавар үүсгэх"
     },
     "drag": "%{smart_count} мессежийг зөөх |||| %{smart_count} мессежийг зөөх",
     "reply": {
@@ -1702,5 +1703,13 @@
       "edit": "Загвар засах",
       "name": "Загвар"
     }
+  },
+  "tasks": {
+    "dialogTitle": "Twake Project-д даалгавар үүсгэх",
+    "loading": "Twake Project-ыг нээж байна…",
+    "error": "Twake Project-ыг энд нээж чадсангүй.",
+    "created": "Даалгавар үүсгэлээ",
+    "open": "Даалгаврыг нээх",
+    "noSubject": "(Гарчиггүй)"
   }
 }
