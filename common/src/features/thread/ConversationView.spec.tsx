@@ -377,6 +377,30 @@ describe('ConversationView', () => {
     })
   })
 
+  it('keeps the unread copy it shows of a mail delivered several times, expanded once read (#1390)', async () => {
+    const server = makeServer()
+    const bob = server.emails.find(email => email.id === 'a')
+    if (bob === undefined) throw new Error('No email a')
+    bob.messageId = ['news@example.com']
+    server.emails.push({
+      ...bob,
+      id: 'a2',
+      mailboxIds: { ...bob.mailboxIds },
+      keywords: {}
+    })
+    const { queryClient } = await renderConversation(server)
+
+    await waitFor(() => {
+      const copy = queryClient
+        .getQueryData<ConversationData>(
+          conversationKeys.detail(FAKE_ACCOUNT_ID, THREAD)
+        )
+        ?.emails.find(email => email.id === 'a2')
+      expect(copy?.keywords).toEqual({ $seen: true })
+    })
+    expect(toggle(/Bob/)).toHaveAttribute('aria-expanded', 'true')
+  })
+
   it('marks the unread message read once expanded', async () => {
     const server = makeServer()
     await renderConversation(server)

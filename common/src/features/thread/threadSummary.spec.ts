@@ -6,8 +6,10 @@ import {
   getFolderSides,
   getTeamMailboxIds,
   isReceivedFromOthers,
+  oneCopyPerMessage,
   onSide,
   summarizeThread,
+  withCopies,
   withoutSentAndDrafts,
   withoutTeamCopies,
   type FolderSides,
@@ -167,6 +169,83 @@ describe('summarizeThread', () => {
 
     expect(summary.count).toBe(1)
     expect(summary.members.map(copy => copy.id)).toEqual(['m2'])
+  })
+
+  it('counts once a mail delivered by several mailing lists, and targets every copy', () => {
+    const news = { email: 'news@example.com' }
+    const members = [
+      member('m1', news, { messageId: ['news@example.com'] }),
+      member('m2', news, { messageId: ['news@example.com'] }),
+      member('m3', news, { messageId: ['news@example.com'] }),
+      member('m4', { email: 'bob@example.com' })
+    ]
+
+    const summary = summarizeThread(members, context('m2'))
+
+    expect(summary.count).toBe(2)
+    expect(summary.members).toHaveLength(4)
+  })
+})
+
+describe('oneCopyPerMessage', () => {
+  const news = { email: 'news@example.com' }
+  const first = member('m1', news, { messageId: ['news@example.com'] })
+  const second = member('m2', news, { messageId: ['news@example.com'] })
+  const reply = member('m3', { email: ME }, { messageId: ['re@example.com'] })
+
+  it('keeps the first copy of each Message-ID', () => {
+    expect(oneCopyPerMessage([first, second, reply], new Set(['m3']))).toEqual([
+      first,
+      reply
+    ])
+  })
+
+  it('keeps the copy opened, in its place', () => {
+    expect(oneCopyPerMessage([first, second, reply], new Set(['m2']))).toEqual([
+      second,
+      reply
+    ])
+  })
+
+  it('keeps an unread copy rather than a read one, when none is opened', () => {
+    const unread = { ...second, keywords: {} }
+
+    expect(oneCopyPerMessage([first, unread, reply], new Set(['m3']))).toEqual([
+      unread,
+      reply
+    ])
+  })
+
+  it('keeps the copy opened rather than another one shown before', () => {
+    expect(
+      oneCopyPerMessage([first, second, reply], new Set(['m2', 'm1']))
+    ).toEqual([second, reply])
+  })
+
+  it('keeps a copy already shown, read since', () => {
+    expect(
+      oneCopyPerMessage([first, second, reply], new Set(['m3', 'm2']))
+    ).toEqual([second, reply])
+  })
+
+  it('keeps the emails without a Message-ID', () => {
+    const copies = [
+      { ...first, messageId: null },
+      { ...second, messageId: null }
+    ]
+
+    expect(oneCopyPerMessage(copies, new Set(['m1']))).toEqual(copies)
+  })
+})
+
+describe('withCopies', () => {
+  const news = { email: 'news@example.com' }
+  const first = member('m1', news, { messageId: ['news@example.com'] })
+  const second = member('m2', news, { messageId: ['news@example.com'] })
+  const reply = member('m3', { email: ME }, { messageId: ['re@example.com'] })
+
+  it('adds the copies with the same Message-ID', () => {
+    expect(withCopies([first], [first, second, reply])).toEqual([first, second])
   })
 })
 

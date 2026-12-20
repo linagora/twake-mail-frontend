@@ -65,8 +65,10 @@ import {
   getTeamMailboxIds,
   isOwnSentCopy,
   isReceivedFromOthers,
+  oneCopyPerMessage,
   onSide,
   sideOfEmail,
+  withCopies,
   withoutSentAndDrafts,
   withoutTeamCopies
 } from './threadSummary'
@@ -91,7 +93,10 @@ const NO_NAVIGATION: EmailViewNavigation = {
 }
 
 interface ConversationContentProps {
+  /** The messages shown: one copy of a mail delivered several times */
   emails: EmailListItemData[]
+  /** The messages and all their copies: what the actions take */
+  copies: EmailListItemData[]
   /**
    * The messages a move of the conversation takes: its messages of the
    * folder (useEmailActions); out of a folder, all but those the user sent
@@ -116,6 +121,7 @@ interface ConversationContentProps {
 
 function ConversationContent({
   emails,
+  copies,
   movedEmails,
   openedId,
   mailboxId,
@@ -155,8 +161,8 @@ function ConversationContent({
       isReceivedFromOthers(email, sentId, ownAddress)
   )
   const lastArrived = arrived[arrived.length - 1] ?? null
-  const isRead = emails.every(email => hasKeyword(email, SEEN))
-  const isStarred = emails.every(email => hasKeyword(email, FLAGGED))
+  const isRead = copies.every(email => hasKeyword(email, SEEN))
+  const isStarred = copies.every(email => hasKeyword(email, FLAGGED))
 
   // The unread messages are expanded, hence read: in one request. The ref
   // keeps the effect, run twice in development, from sending it twice
@@ -164,9 +170,10 @@ function ConversationContent({
   useEffect(() => {
     if (hasMarkedRef.current) return
     hasMarkedRef.current = true
-    const unread = emails.filter(
-      email => expanded.has(email.id) && !hasKeyword(email, SEEN)
-    )
+    const unread = withCopies(
+      emails.filter(email => expanded.has(email.id)),
+      copies
+    ).filter(email => !hasKeyword(email, SEEN))
     if (unread.length > 0) {
       void run({
         action: 'markAsRead',
@@ -184,7 +191,7 @@ function ConversationContent({
   // a folder of the same side stays in the conversation, one moved to
   // another side (Trash, Spam) leaves it
   const isInMailbox =
-    mailboxId === null || emails.some(email => mailboxId in email.mailboxIds)
+    mailboxId === null || copies.some(email => mailboxId in email.mailboxIds)
   const wasInMailboxRef = useRef(isInMailbox)
   useEffect(() => {
     if (isInMailbox) {
@@ -197,11 +204,15 @@ function ConversationContent({
 
   const handleToggle = (emailId: string): void => {
     const email = emails.find(candidate => candidate.id === emailId)
-    // Expanding an unread message reads it
-    if (email && !expanded.has(emailId) && !hasKeyword(email, SEEN)) {
+    // Expanding an unread message reads it, and its copies
+    const unread =
+      email === undefined || expanded.has(emailId)
+        ? []
+        : withCopies([email], copies).filter(copy => !hasKeyword(copy, SEEN))
+    if (unread.length > 0) {
       void run({
         action: 'markAsRead',
-        emails: [email],
+        emails: unread,
         mailboxId: null,
         silent: true
       })
@@ -235,10 +246,10 @@ function ConversationContent({
   }
 
   // The actions apply to every message the conversation shows, its side
-  // (tmail-flutter ADR 0068), with the toasts, undo and retry of the email
-  // actions
+  // (tmail-flutter ADR 0068), and their copies, with the toasts, undo and
+  // retry of the email actions
   const runOnAll = (action: EmailActionName): void => {
-    void run({ action, emails, mailboxId: null })
+    void run({ action, emails: copies, mailboxId: null })
   }
 
   // Marked unread, it collapses, as in tmail-flutter: the messages are left
@@ -269,7 +280,7 @@ function ConversationContent({
   const isSpam = role === 'junk'
   const handleDeleteForever = (): void => {
     // Once deleted, the conversation is gone: ConversationView goes back
-    void removeEmails(emails, mailboxId)
+    void removeEmails(copies, mailboxId)
   }
   const moves: ConversationMenuItem[] = [
     ...(isSpam
@@ -365,7 +376,7 @@ function ConversationContent({
         // expanded messages, as tmail-flutter (issue #668)
         end={
           <EmailLabels
-            emails={emails}
+            emails={copies}
             mailboxId={null}
             size="small"
             className=""
@@ -501,7 +512,7 @@ export function ConversationView({
   // reading them asks again, and the conversation would go back to loading
   const hasNoFolders =
     mailboxes.data === undefined && mailboxes.errorUpdateCount > 0
-  const emails = useMemo(() => {
+  const copies = useMemo(() => {
     const loaded = query.data?.emails ?? []
     // Without the folders, the sides are unknown: the opened message alone
     if (hasNoFolders) return loaded.filter(email => email.id === emailId)
@@ -532,6 +543,16 @@ export function ConversationView({
     sentId,
     mailAddress
   ])
+  // A copy shown stays shown once read: its expansion and the target hold
+  // its id
+  const [shownIds, setShownIds] = useState<ReadonlySet<string>>(() => new Set())
+  const emails = useMemo(
+    () => oneCopyPerMessage(copies, new Set([emailId, ...shownIds])),
+    [copies, emailId, shownIds]
+  )
+  if (emails.some(email => !shownIds.has(email.id))) {
+    setShownIds(new Set([...shownIds, ...emails.map(email => email.id)]))
+  }
 
   // Its last message deleted, the conversation is gone: back to the list
   const hasEmails = emails.length > 0
@@ -569,10 +590,11 @@ export function ConversationView({
   return (
     <ConversationContent
       emails={emails}
+      copies={copies}
       movedEmails={
         mailboxId === null
-          ? withoutSentAndDrafts(emails, emailId, mailboxList)
-          : emails
+          ? withoutSentAndDrafts(copies, emailId, mailboxList)
+          : copies
       }
       openedId={emailId}
       mailboxId={mailboxId}

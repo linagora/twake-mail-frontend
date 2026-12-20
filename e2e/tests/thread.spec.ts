@@ -738,4 +738,58 @@ test.describe('THR thread detail', () => {
     }
     expect(await sizeOf(collapsed)).toEqual(await sizeOf(expanded))
   })
+
+  test('THR-25 a mail delivered by several mailing lists shows once, its actions reach every copy (issue #1390)', async ({
+    page,
+    user,
+    jmap
+  }) => {
+    const messageId = `<lists-${Date.now()}@news.example.com>`
+    const lists = ['dev', 'product', 'all-staff']
+    for (const list of lists) {
+      await jmap.importEmlContent(
+        Buffer.from(
+          [
+            `Message-ID: ${messageId}`,
+            `Delivered-To: ${list}@lists.example.com`,
+            `List-Id: <${list}.lists.example.com>`,
+            'From: Example News <news@example.com>',
+            `To: ${list}@lists.example.com`,
+            'Subject: December newsletter',
+            'Date: Fri, 18 Dec 2026 09:00:00 +0000',
+            'Content-Type: text/plain; charset=utf-8',
+            '',
+            'Hello, here is the December newsletter.'
+          ].join('\r\n')
+        )
+      )
+    }
+
+    const mailbox = await new LoginPage(page).loginAs(user)
+    const row = mailbox.emailRow('December newsletter')
+    await expect(row).toBeVisible()
+    await expect(mailbox.emailRowThreadCount('December newsletter')).toHaveCount(
+      0
+    )
+
+    await row.click()
+    const conversation = await new ConversationPage(page).expectLoaded(
+      'December newsletter'
+    )
+    await expect(conversation.messages).toHaveCount(1)
+    // Opened, every copy is read: none keeps the row unread
+    await expect
+      .poll(
+        async () => (await jmap.queryEmails({ notKeyword: '$seen' })).length
+      )
+      .toBe(0)
+
+    await conversation.runToolbarAction('move-to-trash')
+    const trash = await jmap.findMailboxByRole('trash')
+    await expect
+      .poll(
+        async () => (await jmap.queryEmails({ inMailbox: trash.id })).length
+      )
+      .toBe(lists.length)
+  })
 })
