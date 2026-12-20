@@ -8,8 +8,9 @@ describe('TouchTargets', () => {
     renderDs(<TouchTargets />)
 
     expect(TOUCH_MEDIA).toBe('@media (pointer: coarse), (max-width:599.95px)')
+    // jsdom 31 writes both sizes back as one `min-size`
     expect(injectedCss()).toMatch(
-      /@media\(pointer:coarse\),\(max-width:599\.95px\)\{\.MuiIconButton-root\{min-width:44px;min-height:44px;\}/
+      /@media\(pointer:coarse\),\(max-width:599\.95px\)\{\.MuiIconButton-root\{(min-width:44px;min-height:44px|min-size:44px);\}/
     )
   })
 })
