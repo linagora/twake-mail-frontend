@@ -8,6 +8,7 @@ import {
   type EmailActionId
 } from '@common/features/emailActions/emailActionItems'
 import { useIsRestrictedEmail } from '@common/features/labels/restrictedDistribution'
+import type { TargetEmail } from '@common/features/emailActions/planEmailChanges'
 import { useRunEmailAction } from '@common/features/emailActions/useRunEmailAction'
 import type { NewRuleLocationState } from '@common/features/rules/EmailRulesSettings'
 import { settingsSectionPath } from '@common/features/settings/sections'
@@ -21,13 +22,15 @@ import { useUnsubscribe } from './useUnsubscribe'
 /**
  * The actions that need the whole email, which an open email has (Print,
  * Download as EML, Unsubscribe), the ones that open it in a composer
- * (Edit as new) or the rules (Create a rule), then the common ones. Resolves to whether the email
- * changed.
+ * (Edit as new) or the rules (Create a rule), then the common ones, on
+ * `copies` (the email and, in a conversation, its copies; the email alone by
+ * default). Resolves to whether the email changed.
  */
 export function useRunViewedEmailAction(): (
   id: EmailActionId,
   email: EmailDetail,
-  mailboxId: string | null
+  mailboxId: string | null,
+  copies?: readonly TargetEmail[]
 ) => Promise<boolean> {
   const runAction = useRunEmailAction()
   const { openComposer } = useComposer()
@@ -38,7 +41,7 @@ export function useRunViewedEmailAction(): (
   const isRestrictedEmail = useIsRestrictedEmail()
 
   return useCallback(
-    async (id, email, mailboxId) => {
+    async (id, email, mailboxId, copies = [email]) => {
       // Not offered on a restricted email: never run either
       if (RESTRICTED_ACTIONS.includes(id) && isRestrictedEmail(email)) {
         return false
@@ -67,7 +70,7 @@ export function useRunViewedEmailAction(): (
           openComposer({ editAsNewEmailId: email.id })
           return false
         default:
-          return runAction(id, [email], mailboxId)
+          return runAction(id, copies, mailboxId)
       }
     },
     [

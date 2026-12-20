@@ -101,6 +101,11 @@ export interface EmailActionsMenuProps {
    */
   detail?: EmailDetail
   /**
+   * What the actions and labels take, `emails` by default: in a
+   * conversation, a message and its copies
+   */
+  copies?: readonly TargetEmail[]
+  /**
    * A sheet rising from the bottom edge instead of a popover, as the menus
    * of tmail-flutter on phones and tablets
    */
@@ -125,6 +130,7 @@ export function EmailActionsMenu({
   replies,
   answerEmailId,
   detail,
+  copies = emails,
   asSheet = false,
   'data-testid': testId = 'email-actions-menu'
 }: EmailActionsMenuProps): ReactElement {
@@ -169,7 +175,8 @@ export function EmailActionsMenu({
           canLabel,
           extras:
             detail !== undefined ? viewedEmailExtras(detail) : ['edit-as-new'],
-          isRestricted
+          isRestricted,
+          readStateOf: copies
         }).filter(item => !exclude.includes(item.id))
 
   const handleReply = (action: ReplyAction): void => {
@@ -214,8 +221,8 @@ export function EmailActionsMenu({
       {[
         ...labels.map(label => {
           const isOn =
-            emails.length > 0 &&
-            emails.every(email => email.keywords[label.keyword] === true)
+            copies.length > 0 &&
+            copies.every(email => email.keywords[label.keyword] === true)
           return (
             <MenuItem
               key={label.id}
@@ -224,7 +231,7 @@ export function EmailActionsMenu({
               onClick={() => {
                 onClose()
                 void labelActions
-                  .toggle(label, !isOn, emails, mailboxId)
+                  .toggle(label, !isOn, copies, mailboxId)
                   .then(done => {
                     if (done) onAction?.(item.id)
                   })
@@ -252,7 +259,7 @@ export function EmailActionsMenu({
           onClick={() => {
             onClose()
             // As tmail-flutter: the label created goes on the emails
-            labelActions.create({ emails, mailboxId })
+            labelActions.create({ emails: copies, mailboxId })
           }}
           data-testid="email-action-create-label"
         >
@@ -266,12 +273,12 @@ export function EmailActionsMenu({
     onClose()
     let running: Promise<boolean>
     if (detail !== undefined) {
-      running = runViewedAction(item.id, detail, mailboxId)
+      running = runViewedAction(item.id, detail, mailboxId, copies)
     } else if (item.id === 'edit-as-new') {
       if (answered !== null) openComposer({ editAsNewEmailId: answered })
       running = Promise.resolve(false)
     } else {
-      running = runAction(item.id, emails, mailboxId)
+      running = runAction(item.id, copies, mailboxId)
     }
     void running.then(done => {
       if (done) onAction?.(item.id)

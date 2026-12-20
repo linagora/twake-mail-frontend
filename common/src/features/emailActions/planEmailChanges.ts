@@ -1,9 +1,37 @@
 import type { Email } from '@linagora/jmap-client-ts'
 
 import { SEEN, type EmailKeyword } from '@common/features/email/keywords'
+import { readThreadPreference } from '@common/features/settings/threadPreference'
 
-/** What an action needs to know of an email: where it is, its keywords */
-export type TargetEmail = Pick<Email, 'id' | 'mailboxIds' | 'keywords'>
+/**
+ * What an action needs to know of an email: where it is, its keywords, and
+ * its Message-ID when known, which its copies share
+ */
+export type TargetEmail = Pick<Email, 'id' | 'mailboxIds' | 'keywords'> &
+  Partial<Pick<Email, 'messageId'>>
+
+/**
+ * The number of mails among `emails` as the user sees them: the copies of a
+ * mail delivered several times (one Message-ID) count once
+ */
+export function countMails(emails: readonly TargetEmail[]): number {
+  const seen = new Set<string>()
+  return emails.filter(email => {
+    const messageIds = email.messageId ?? []
+    if (messageIds.some(id => seen.has(id))) return false
+    for (const id of messageIds) seen.add(id)
+    return true
+  }).length
+}
+
+/**
+ * The number of emails a toast or a confirmation tells about: with
+ * conversations, the copies of a mail count once, as they are shown; else
+ * each email, which is a row of its own
+ */
+export function countShownMails(emails: readonly TargetEmail[]): number {
+  return readThreadPreference() ? countMails(emails) : emails.length
+}
 
 /** What an action does to each email */
 export type EmailOperation =

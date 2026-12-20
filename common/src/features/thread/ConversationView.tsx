@@ -442,6 +442,7 @@ function ConversationContent({
             <ConversationMessage
               key={slot.email.id}
               email={slot.email}
+              copies={withCopies([slot.email], copies)}
               // Alone, a message stays expanded, even marked unread
               isExpanded={isSingle || expanded.has(slot.email.id)}
               onToggle={handleToggle}
