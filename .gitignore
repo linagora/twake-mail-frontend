@@ -3,6 +3,8 @@
 
 # testing
 /coverage
+.vitest/
+__screenshots__/
 
 # production
 /dist

@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route } from 'react-router'
@@ -120,7 +121,7 @@ describe('BasicLoginPage', () => {
 
   it('signs in and goes back to the page asked for', async () => {
     const service = makeFakeBasicAuthService({ status: 'anonymous' })
-    service.login = jest.fn(() => {
+    service.login = vi.fn(() => {
       service.store.setState({
         status: 'authenticated',
         user: { email: 'alice@example.com', name: null, workplaceFqdn: null }
@@ -142,7 +143,7 @@ describe('BasicLoginPage', () => {
 
   it('shows an error when the server refuses the credentials', async () => {
     const service = makeFakeBasicAuthService({ status: 'anonymous' })
-    service.login = jest.fn(() =>
+    service.login = vi.fn(() =>
       Promise.resolve({
         ok: false as const,
         error: 'invalid-credentials' as const
@@ -166,7 +167,7 @@ describe('BasicLoginPage', () => {
 
   it('puts the focus back on the password after a refused sign-in', async () => {
     const service = makeFakeBasicAuthService({ status: 'anonymous' })
-    service.login = jest.fn(() =>
+    service.login = vi.fn(() =>
       Promise.resolve({
         ok: false as const,
         error: 'invalid-credentials' as const
@@ -187,7 +188,7 @@ describe('BasicLoginPage', () => {
 
   it('shows a connection error when the server is unreachable', async () => {
     const service = makeFakeBasicAuthService({ status: 'anonymous' })
-    service.login = jest.fn(() =>
+    service.login = vi.fn(() =>
       Promise.resolve({ ok: false as const, error: 'network-error' as const })
     )
     renderLoginPage(service)

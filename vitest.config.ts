@@ -1,0 +1,97 @@
+import path from 'node:path'
+
+import { playwright } from '@vitest/browser-playwright'
+import { configDefaults, defineConfig } from 'vitest/config'
+
+import { injectedAliases } from './apps/private/injectedAliases.ts'
+import { getInjectedAliases } from './common/injectedAliases.ts'
+import { VITEST_DIRS } from './vitest.migrated.ts'
+
+// Dates are rendered and compared in UTC whatever the machine timezone
+process.env.TZ = 'UTC'
+
+const appDir = path.resolve(import.meta.dirname, 'apps/private')
+
+// Specs that still need jsdom, each with its reason. Every other `.spec.tsx`
+// runs in Chromium.
+const JSDOM_SPECS: string[] = []
+
+const outsideVitest = JSDOM_SPECS.filter(
+  spec => !VITEST_DIRS.some(dir => spec.startsWith(`${dir}/`))
+)
+if (outsideVitest.length > 0) {
+  // Jest would run them too
+  throw new Error(`Not in vitest.migrated.ts: ${outsideVitest.join(', ')}`)
+}
+
+const exclude = [...configDefaults.exclude, ...JSDOM_SPECS]
+
+const specs = (extension: string): string[] =>
+  VITEST_DIRS.map(dir => `${dir}/**/*.spec.${extension}`)
+
+export default defineConfig({
+  resolve: {
+    // The aliases of the app build, in the same order: the first match wins
+    alias: {
+      '@/ds': path.resolve(appDir, '../../common/src/ds'),
+      ...getInjectedAliases(appDir, injectedAliases),
+      '@': path.resolve(appDir, 'src'),
+      '@common': path.resolve(appDir, '../../common/src')
+    }
+  },
+  define: { 'process.env.BUILD_VERSION': JSON.stringify('dev') },
+  test: {
+    // Testing Library cleans up and sets up act() through the global test
+    // functions, and the helpers shared with Jest use them
+    globals: true,
+    clearMocks: true,
+    restoreMocks: true,
+    setupFiles: ['./common/src/testing/setupVitest.ts'],
+    // Some publish ES modules with extensionless imports, which Node refuses
+    server: { deps: { inline: [/@linagora\//] } },
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'node',
+          environment: 'node',
+          include: specs('ts'),
+          exclude
+        }
+      },
+      {
+        extends: true,
+        test: {
+          name: 'jsdom',
+          environment: 'jsdom',
+          include: JSDOM_SPECS,
+          setupFiles: [
+            './common/src/testing/setupVitestDom.ts',
+            './common/src/testing/jsdomScreen.ts',
+            './common/src/testing/layoutStubs.ts'
+          ]
+        }
+      },
+      {
+        extends: true,
+        // Vite would serve index.html, an rsbuild template it cannot parse
+        appType: 'custom',
+        test: {
+          name: 'browser',
+          include: specs('tsx'),
+          exclude,
+          setupFiles: ['./common/src/testing/setupVitestDom.ts'],
+          browser: {
+            enabled: true,
+            provider: playwright({
+              contextOptions: { timezoneId: 'UTC', locale: 'en-US' }
+            }),
+            headless: true,
+            instances: [{ browser: 'chromium' }],
+            viewport: { width: 1280, height: 800 }
+          }
+        }
+      }
+    ]
+  }
+})
