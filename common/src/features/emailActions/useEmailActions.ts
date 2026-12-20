@@ -35,6 +35,7 @@ import {
   findListRows
 } from './optimisticEmailChanges'
 import {
+  countShownMails,
   planEmailChanges,
   undoEmailChanges,
   type EmailChange,
@@ -627,7 +628,11 @@ export function useEmailActions(): EmailActions {
       if (request.silent !== true) {
         const to = operation.kind === 'move' ? operation.to : null
         notify({
-          message: successMessage(request, result.done.length, to),
+          message: successMessage(
+            request,
+            countShownMails(result.done.map(({ before }) => before)),
+            to
+          ),
           severity: 'success',
           action:
             operation.kind === 'destroy'

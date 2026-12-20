@@ -401,6 +401,43 @@ describe('ConversationView', () => {
     expect(toggle(/Bob/)).toHaveAttribute('aria-expanded', 'true')
   })
 
+  it('shows a message unread while a hidden copy of it is (#1390)', async () => {
+    const server = makeServer()
+    const bob = server.emails.find(email => email.id === 'a')
+    if (bob === undefined) throw new Error('No email a')
+    bob.messageId = ['news@example.com']
+    const copy = {
+      ...bob,
+      id: 'a2',
+      mailboxIds: { ...bob.mailboxIds },
+      keywords: { ...bob.keywords }
+    }
+    server.emails.push(copy)
+    const { queryClient } = await renderConversation(server)
+    expect(
+      within(messageOf(/Bob/)).queryByTestId('conversation-message-unread')
+    ).toBe(null)
+
+    // Another client marks the hidden copy unread
+    act(() => {
+      queryClient.setQueryData<ConversationData>(
+        conversationKeys.detail(FAKE_ACCOUNT_ID, THREAD),
+        data =>
+          data
+            ? patchConversation(data, THREAD, {
+                changed: [{ ...copy, keywords: {} }],
+                destroyed: [],
+                newStates: new Map()
+              })
+            : data
+      )
+    })
+
+    expect(
+      await within(messageOf(/Bob/)).findByTestId('conversation-message-unread')
+    ).toBeVisible()
+  })
+
   it('marks the unread message read once expanded', async () => {
     const server = makeServer()
     await renderConversation(server)
@@ -930,6 +967,35 @@ describe('ConversationView, an expanded message', () => {
         name: 'Mark as starred'
       })
     ).toBeVisible()
+  })
+
+  it('stars a message delivered by several mailing lists with its copies, in one toast (#1390)', async () => {
+    const server = makeServer()
+    const dan = server.emails.find(email => email.id === 'c')
+    if (dan === undefined) throw new Error('No email c')
+    dan.messageId = ['news@example.com']
+    server.emails.push({
+      ...dan,
+      id: 'c2',
+      mailboxIds: { ...dan.mailboxIds },
+      keywords: { ...dan.keywords }
+    })
+    await renderRead(server)
+    const before = server.requests.length
+
+    await userEvent.click(
+      within(messageActions(/Dan/)).getByRole('button', { name: 'Starred' })
+    )
+
+    await waitFor(() => {
+      expect(setsSince(server, before)).toHaveLength(1)
+    })
+    expect(
+      Object.keys(setsSince(server, before)[0]?.update ?? {}).sort()
+    ).toEqual(['c', 'c2'])
+    expect(await screen.findByTestId('toast')).toHaveTextContent(
+      'Mail has been starred'
+    )
   })
 
   it('collapses once marked unread, its header keeping the focus', async () => {

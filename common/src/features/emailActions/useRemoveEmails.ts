@@ -15,7 +15,7 @@ import { useI18n } from '@common/i18n/useI18n'
 import { useJmapClient } from '@common/jmap/JmapClientProvider'
 import { useJmapSession } from '@common/jmap/JmapSessionProvider'
 
-import type { TargetEmail } from './planEmailChanges'
+import { countShownMails, type TargetEmail } from './planEmailChanges'
 import { useEmailActions } from './useEmailActions'
 
 /** Folders whose emails are deleted forever, besides the Trash and Drafts */
@@ -66,7 +66,8 @@ export function useRemoveEmails(): (
       if (!deletesForever(mailbox)) {
         return run({ action: 'moveToTrash', emails, mailboxId })
       }
-      const isSingle = emails.length === 1
+      const count = countShownMails(emails)
+      const isSingle = count === 1
       const confirmed = await confirm({
         title: t(
           isSingle
@@ -76,7 +77,7 @@ export function useRemoveEmails(): (
         message: isSingle
           ? t('emailActions.deleteForever.message')
           : t('emailActions.deleteForever.messageMany', {
-              count: emails.length,
+              count,
               mailboxName: mailbox === null ? '' : getMailboxName(mailbox)
             }),
         confirmLabel: t('common.delete'),
