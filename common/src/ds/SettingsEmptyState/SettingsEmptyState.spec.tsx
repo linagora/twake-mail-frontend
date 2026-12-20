@@ -3,6 +3,7 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { renderDs } from '@/ds/testing/renderDs'
+import { declaredStyle } from '@common/testing/declaredStyle'
 
 import { SettingsEmptyState } from './SettingsEmptyState'
 
@@ -42,7 +43,7 @@ describe('SettingsEmptyState', () => {
     if (tile === null) throw new Error('No tile')
     expect(tile).toHaveAttribute('aria-hidden', 'true')
     // common.white, not background.paper, which is dark in dark mode
-    expect(getComputedStyle(tile).color).toBe(
+    expect(declaredStyle(tile, 'color')).toBe(
       'var(--twake-palette-common-white)'
     )
   })
@@ -61,6 +62,9 @@ describe('SettingsEmptyState', () => {
     const glyph = screen.getByTestId('empty').querySelector('svg')
     expect(glyph).toHaveAttribute('height', '60')
     expect(glyph).toHaveAttribute('aria-hidden', 'true')
-    expect(glyph).toHaveStyle({ fill: 'var(--twake-palette-primary-light)' })
+    if (glyph === null) throw new Error('No glyph')
+    expect(declaredStyle(glyph, 'fill')).toBe(
+      'var(--twake-palette-primary-light)'
+    )
   })
 })

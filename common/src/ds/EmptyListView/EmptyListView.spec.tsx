@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react'
 
 import { renderDs } from '@/ds/testing/renderDs'
+import { declaredStyle } from '@common/testing/declaredStyle'
 
 import { EmptyListView } from './EmptyListView'
 
@@ -29,7 +30,7 @@ describe('EmptyListView', () => {
     const tile = screen.getByTestId('empty').querySelector('.Empty-iconTile')
     if (tile === null) throw new Error('No tile')
     // common.white, not background.paper, which is dark in dark mode
-    expect(getComputedStyle(tile).color).toBe(
+    expect(declaredStyle(tile, 'color')).toBe(
       'var(--twake-palette-common-white)'
     )
   })
