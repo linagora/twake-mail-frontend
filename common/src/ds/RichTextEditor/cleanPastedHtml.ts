@@ -228,10 +228,16 @@ function wrapSemantics(element: HTMLElement): void {
 function cleanStyle(element: HTMLElement): void {
   wrapSemantics(element)
   const declarations: string[] = []
-  for (const name of Array.from(element.style)) {
+  // jsdom lists text-align by its longhands of CSS Text 4 (text-align-all,
+  // text-align-last), where browsers list text-align itself, and gives it no
+  // value when the two differ
+  const names = Array.from(element.style, name =>
+    name === 'text-align-all' ? 'text-align' : name
+  )
+  for (const name of names) {
     if (!KEPT_STYLES.has(name)) continue
     const value = element.style.getPropertyValue(name)
-    if (isNeutral(name, value)) continue
+    if (value === '' || isNeutral(name, value)) continue
     if (name === 'color' && isDefaultTextColor(value)) continue
     if (name === 'background-color' && isDefaultBackground(value)) continue
     declarations.push(`${name}: ${value}`)
