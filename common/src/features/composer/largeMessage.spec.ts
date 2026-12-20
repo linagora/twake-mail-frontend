@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import { LARGE_MESSAGE_SIZE, isLargeMessage } from './largeMessage'
 
 const MB = 1024 * 1024

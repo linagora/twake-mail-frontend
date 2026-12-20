@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import { isAddressFile, parseAddressFile } from './addressFile'
 
 describe('parseAddressFile', () => {

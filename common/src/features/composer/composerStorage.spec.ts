@@ -1,3 +1,4 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import 'fake-indexeddb/auto'
 
 import {
@@ -55,7 +56,7 @@ describe('composerStorage', () => {
   })
 
   afterEach(async () => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
     await clearComposerStorage()
   })
 
@@ -94,10 +95,10 @@ describe('composerStorage', () => {
     await listComposers('a')
     await putComposer(record('a', 'old'))
     const now = Date.now()
-    jest.spyOn(Date, 'now').mockReturnValue(now + COMPOSER_TTL_MS + 1000)
+    vi.spyOn(Date, 'now').mockReturnValue(now + COMPOSER_TTL_MS + 1000)
 
     expect(await listComposers('a')).toEqual([])
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
     expect(await listComposers('a')).toEqual([])
   })
 

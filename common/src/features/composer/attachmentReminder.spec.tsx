@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import { findAttachmentKeywords, writtenText } from './attachmentReminder'
 
 describe('findAttachmentKeywords', () => {

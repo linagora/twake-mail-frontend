@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import { elapsedMs, STRESS_TIME_LIMIT_MS } from '@common/testing/redos'
 
 import {

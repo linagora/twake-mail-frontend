@@ -1,3 +1,4 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -16,11 +17,13 @@ import { makeFakeOidcAuthService } from '@common/testing/makeFakeAuthService'
 
 import { clearComposerStorage } from './composerStorage'
 
-jest.mock('cozy-external-bridge', () => ({
-  CozyBridge: jest.fn(() => ({ isInIframe: () => false }))
+vi.mock('cozy-external-bridge', () => ({
+  CozyBridge: vi.fn(function () {
+    return { isInIframe: () => false }
+  })
 }))
 
-jest.setTimeout(15_000)
+vi.setConfig({ testTimeout: 15_000 })
 
 const WORKPLACE = 'https://alice.twake.example.com'
 const DRIVE = 'https://alice-drive.twake.example.com'
@@ -51,8 +54,9 @@ function json(body: unknown): Response {
   })
 }
 
-const fetchMock = jest.fn<Promise<Response>, Parameters<typeof fetch>>()
-const originalFetch = global.fetch
+const fetchMock =
+  vi.fn<(...args: Parameters<typeof fetch>) => Promise<Response>>()
+const originalFetch = globalThis.fetch
 let intentCount = 0
 /** The ecosystem document of the mail server; none served when null */
 let ecosystem: unknown = null
@@ -113,11 +117,11 @@ beforeEach(() => {
     }
     return Promise.reject(new Error(`Unexpected ${url}`))
   })
-  global.fetch = fetchMock
+  globalThis.fetch = fetchMock
 })
 
 afterAll(() => {
-  global.fetch = originalFetch
+  globalThis.fetch = originalFetch
 })
 
 function intentBodies(): unknown[] {
@@ -210,7 +214,7 @@ describe('ComposerForm, files over the size limit', () => {
     const frame = await frameOf('i1')
     const drive = frame.contentWindow
     if (drive === null) throw new Error('No window in the frame')
-    const postMessage = jest.spyOn(drive, 'postMessage')
+    const postMessage = vi.spyOn(drive, 'postMessage')
 
     send(frame, { type: 'intent-i1:ready' })
     expect(postMessage).toHaveBeenCalledWith(
@@ -509,10 +513,10 @@ describe('ComposerForm, files over the size limit', () => {
 
   describe('a Drive that does not answer', () => {
     beforeEach(() => {
-      jest.useFakeTimers({ advanceTimers: true })
+      vi.useFakeTimers({ shouldAdvanceTime: true })
     })
     afterEach(() => {
-      jest.useRealTimers()
+      vi.useRealTimers()
     })
 
     it.each([
@@ -533,7 +537,7 @@ describe('ComposerForm, files over the size limit', () => {
       if (isReady) send(frame, { type: 'intent-i1:ready' })
 
       act(() => {
-        jest.advanceTimersByTime(delay)
+        vi.advanceTimersByTime(delay)
       })
 
       expect(

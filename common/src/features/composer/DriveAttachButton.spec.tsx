@@ -1,3 +1,4 @@
+import { expect, it, type Mock, vi } from 'vitest'
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactElement } from 'react'
@@ -16,10 +17,12 @@ import { renderWithProviders } from '@common/testing/renderWithProviders'
 
 import { DriveAttachButton } from './DriveAttachButton'
 
-const mockIsInIframe = jest.fn<boolean, []>(() => false)
+const mockIsInIframe = vi.fn<() => boolean>(() => false)
 
-jest.mock('cozy-external-bridge', () => ({
-  CozyBridge: jest.fn(() => ({ isInIframe: mockIsInIframe }))
+vi.mock('cozy-external-bridge', () => ({
+  CozyBridge: vi.fn(function () {
+    return { isInIframe: mockIsInIframe }
+  })
 }))
 
 const DRIVE = 'https://alice.twake.example.com'
@@ -65,13 +68,14 @@ function app(slug: string): Record<string, unknown> {
   }
 }
 
-const fetchMock = jest.fn<Promise<Response>, Parameters<typeof fetch>>()
+const fetchMock =
+  vi.fn<(...args: Parameters<typeof fetch>) => Promise<Response>>()
 let refusesExchange = false
 let refusesIntent = false
 let hasDrive = true
 /** The ecosystem document of the mail server; none served when null */
 let ecosystem: unknown = null
-const originalFetch = global.fetch
+const originalFetch = globalThis.fetch
 
 /** The Workplace of Alice, as the platform client asks it */
 beforeEach(() => {
@@ -133,7 +137,7 @@ beforeEach(() => {
     }
     return Promise.reject(new Error(`Unexpected ${url}`))
   })
-  global.fetch = fetchMock
+  globalThis.fetch = fetchMock
 })
 
 function callsTo(path: string): Parameters<typeof fetch>[] {
@@ -143,7 +147,7 @@ function callsTo(path: string): Parameters<typeof fetch>[] {
 }
 
 afterAll(() => {
-  global.fetch = originalFetch
+  globalThis.fetch = originalFetch
 })
 
 function renderButton({
@@ -158,12 +162,12 @@ function renderButton({
   authService?: AuthService
   isEnabled?: boolean
 } = {}): {
-  onLinks: jest.Mock
-  onAttach: jest.Mock
+  onLinks: Mock
+  onAttach: Mock
   unmount: () => void
 } {
-  const onLinks = jest.fn()
-  const onAttach = jest.fn()
+  const onLinks = vi.fn()
+  const onAttach = vi.fn()
   const { unmount } = renderWithProviders(
     withConfig(
       <DriveAttachButton
@@ -273,7 +277,7 @@ describe('DriveAttachButton', () => {
     )
     const picker = frame.contentWindow
     if (picker === null) throw new Error('No window in the frame')
-    const postMessage = jest.spyOn(picker, 'postMessage')
+    const postMessage = vi.spyOn(picker, 'postMessage')
 
     send(frame, { type: 'intent-i1:ready' }, 'https://evil.example.com')
     expect(postMessage).not.toHaveBeenCalled()
@@ -350,8 +354,8 @@ describe('DriveAttachButton', () => {
   })
 
   it('stops listening and drops the frame on close and on unmount', async () => {
-    const addListener = jest.spyOn(window, 'addEventListener')
-    const removeListener = jest.spyOn(window, 'removeEventListener')
+    const addListener = vi.spyOn(window, 'addEventListener')
+    const removeListener = vi.spyOn(window, 'removeEventListener')
     const { onLinks, unmount } = renderButton()
     const pick = {
       type: 'intent-i1:done',
@@ -575,7 +579,7 @@ describe('DriveAttachButton', () => {
     // SAFETY: found by its title, the iframe of the picker
     const picker = (frame as HTMLIFrameElement).contentWindow
     if (picker === null) throw new Error('No window in the frame')
-    const postMessage = jest.spyOn(picker, 'postMessage')
+    const postMessage = vi.spyOn(picker, 'postMessage')
 
     // The picker posts to its parent: the overlay's window
     act(() => {

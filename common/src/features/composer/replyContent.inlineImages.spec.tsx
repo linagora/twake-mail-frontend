@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { createClient, type JmapClient } from '@linagora/jmap-client-ts'
 import { METHOD_CAPABILITIES } from '@common/jmap/methodCapabilities'
 
@@ -92,7 +93,7 @@ async function forward(
 
 describe('loadReplyContent inline images', () => {
   it('shows a raster image inline, its blob typed as an image', async () => {
-    const createObjectURL = jest.spyOn(URL, 'createObjectURL')
+    const createObjectURL = vi.spyOn(URL, 'createObjectURL')
 
     const { images, attachmentTypes } = await forward(
       serverWithInlinePart('image/png')
@@ -107,7 +108,7 @@ describe('loadReplyContent inline images', () => {
   it.each(['text/html', 'image/svg+xml', 'application/xml'])(
     'keeps a part declared %s as an attachment, never an inline image',
     async type => {
-      const createObjectURL = jest.spyOn(URL, 'createObjectURL')
+      const createObjectURL = vi.spyOn(URL, 'createObjectURL')
 
       const { images, attachmentTypes } = await forward(
         serverWithInlinePart(type)

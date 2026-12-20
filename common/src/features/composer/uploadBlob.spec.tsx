@@ -1,3 +1,12 @@
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type Mock,
+  vi
+} from 'vitest'
 import { makeFakeJmapServer } from '@common/testing/fakeJmapServer'
 import {
   installFakeUploads,
@@ -9,12 +18,12 @@ import { uploadBlob, UploadError, uploadUrlFor } from './uploadBlob'
 const URL_TEMPLATE = 'https://jmap.example.com/upload/{accountId}'
 
 function makeAuth(renewed = true): {
-  getAuthorizationHeader: jest.Mock<Promise<string | null>, []>
-  onUnauthorized: jest.Mock<Promise<boolean>, []>
+  getAuthorizationHeader: Mock<() => Promise<string | null>>
+  onUnauthorized: Mock<() => Promise<boolean>>
 } {
   return {
-    getAuthorizationHeader: jest.fn(() => Promise.resolve('Bearer token')),
-    onUnauthorized: jest.fn(() => Promise.resolve(renewed))
+    getAuthorizationHeader: vi.fn(() => Promise.resolve('Bearer token')),
+    onUnauthorized: vi.fn(() => Promise.resolve(renewed))
   }
 }
 
@@ -36,7 +45,7 @@ describe('uploadBlob', () => {
   })
 
   it('uploads to the account URL and reports the progress', async () => {
-    const onProgress = jest.fn()
+    const onProgress = vi.fn()
     const file = new File(['hello world'], 'hello.txt', { type: 'text/plain' })
 
     const uploaded = await uploadBlob({
@@ -118,12 +127,12 @@ describe('uploadBlob', () => {
     const STALL_TIMEOUT = 1_000
 
     beforeEach(() => {
-      jest.useFakeTimers()
+      vi.useFakeTimers()
       uploads.hold()
     })
 
     afterEach(() => {
-      jest.useRealTimers()
+      vi.useRealTimers()
     })
 
     function start(): Promise<unknown> {
@@ -141,10 +150,10 @@ describe('uploadBlob', () => {
 
     it('fails when the progress does not move', async () => {
       const done = start()
-      await jest.advanceTimersByTimeAsync(0)
+      await vi.advanceTimersByTimeAsync(0)
       uploads.held[0]?.progress()
 
-      await jest.advanceTimersByTimeAsync(STALL_TIMEOUT)
+      await vi.advanceTimersByTimeAsync(STALL_TIMEOUT)
 
       await expect(done).rejects.toEqual(new UploadError(0))
       expect(uploads.held[0]?.isAborted()).toBe(true)
@@ -152,10 +161,10 @@ describe('uploadBlob', () => {
 
     it('fails when the server does not answer once the body is sent', async () => {
       const done = start()
-      await jest.advanceTimersByTimeAsync(0)
+      await vi.advanceTimersByTimeAsync(0)
       uploads.held[0]?.bodySent()
 
-      await jest.advanceTimersByTimeAsync(STALL_TIMEOUT)
+      await vi.advanceTimersByTimeAsync(STALL_TIMEOUT)
 
       await expect(done).rejects.toEqual(new UploadError(0))
       expect(uploads.held[0]?.isAborted()).toBe(true)
@@ -163,15 +172,15 @@ describe('uploadBlob', () => {
 
     it('goes on while the progress moves', async () => {
       const done = start()
-      await jest.advanceTimersByTimeAsync(0)
+      await vi.advanceTimersByTimeAsync(0)
 
-      await jest.advanceTimersByTimeAsync(STALL_TIMEOUT - 1)
+      await vi.advanceTimersByTimeAsync(STALL_TIMEOUT - 1)
       uploads.held[0]?.progress()
-      await jest.advanceTimersByTimeAsync(STALL_TIMEOUT - 1)
+      await vi.advanceTimersByTimeAsync(STALL_TIMEOUT - 1)
       uploads.held[0]?.bodySent()
-      await jest.advanceTimersByTimeAsync(STALL_TIMEOUT - 1)
+      await vi.advanceTimersByTimeAsync(STALL_TIMEOUT - 1)
       uploads.held[0]?.finish()
-      await jest.advanceTimersByTimeAsync(0)
+      await vi.advanceTimersByTimeAsync(0)
 
       await expect(done).resolves.toMatchObject({ blobId: 'uploaded-1' })
       expect(uploads.held[0]?.isAborted()).toBe(false)

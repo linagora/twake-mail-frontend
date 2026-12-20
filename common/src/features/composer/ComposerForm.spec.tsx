@@ -1,3 +1,4 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -43,11 +44,12 @@ import {
   resumeComposerStorage
 } from './composerStorage'
 
-// The real delay, unless a test shortens it
-let mockSendSlowMs = 20_000
-jest.mock('./sendPolicy', () => ({
+// Read by the mocks below, which run before the module body. The real send
+// delay, unless a test shortens it
+const delays = vi.hoisted(() => ({ sendSlowMs: 20_000, draftIdleMs: 150 }))
+vi.mock('./sendPolicy', () => ({
   get SEND_SLOW_MS(): number {
-    return mockSendSlowMs
+    return delays.sendSlowMs
   }
 }))
 
@@ -77,32 +79,31 @@ function itemsWithoutLeadingIcon(menu: HTMLElement): (string | null)[] {
     .map(item => item.textContent)
 }
 
-jest.mock('@common/features/email/printDocument', () => ({
-  ...jest.requireActual<object>('@common/features/email/printDocument'),
-  printHtmlDocument: jest.fn().mockResolvedValue(undefined)
+vi.mock('@common/features/email/printDocument', async () => ({
+  ...(await vi.importActual<object>('@common/features/email/printDocument')),
+  printHtmlDocument: vi.fn().mockResolvedValue(undefined)
 }))
 
 // The saves are tested with the real delay in draftPolicy.spec.tsx. Short
 // here, unless a test types, or must act before the automatic save, for
 // longer than the idle delay
-let mockDraftIdleMs = 150
-jest.mock('./draftPolicy', () => ({
+vi.mock('./draftPolicy', () => ({
   LOCAL_SAVE_DELAY_MS: 80,
   get DRAFT_IDLE_MS(): number {
-    return mockDraftIdleMs
+    return delays.draftIdleMs
   }
 }))
 
 // The composer renders the whole editor and talks to the fake JMAP server
 // through the real client: on a loaded CI runner many of its tests come
 // near the default 5 s, and some went over it
-jest.setTimeout(15_000)
+vi.setConfig({ testTimeout: 15_000 })
 
 describe('ComposerForm', () => {
   afterEach(() => {
     void clearComposerStorage()
     window.sessionStorage.clear()
-    mockDraftIdleMs = 150
+    delays.draftIdleMs = 150
   })
 
   /** A composer the browser kept, as a reload leaves it */
@@ -274,7 +275,7 @@ describe('ComposerForm', () => {
     })
 
     it('lets the user close the dialog of a sending that does not answer, never sending it again', async () => {
-      mockSendSlowMs = 0
+      delays.sendSlowMs = 0
       const { jmapServer } = renderComposer()
       const composer = await openComposer()
       await fill(composer, { to: 'bob@example.com', subject: 'Slow' })
@@ -310,7 +311,7 @@ describe('ComposerForm', () => {
         )
         expect(jmapServer.callsOf('EmailSubmission/set')).toHaveLength(1)
       } finally {
-        mockSendSlowMs = 20_000
+        delays.sendSlowMs = 20_000
         release()
       }
       await waitFor(() => {
@@ -347,10 +348,10 @@ describe('ComposerForm', () => {
       const { jmapServer } = renderComposer()
       const composer = await openComposer()
       await fill(composer, { to: 'bob@example.com', subject: 'Offline' })
-      const error = jest
+      const error = vi
         .spyOn(console, 'error')
         .mockImplementation(() => undefined)
-      const onLine = jest
+      const onLine = vi
         .spyOn(window.navigator, 'onLine', 'get')
         .mockReturnValue(false)
       jmapServer.loseNextResponse('EmailSubmission/set')
@@ -685,7 +686,7 @@ describe('ComposerForm', () => {
       })
 
       it('saves the draft in the Drafts of the team mailbox', async () => {
-        mockDraftIdleMs = 1500
+        delays.draftIdleMs = 1500
         const { jmapServer } = renderComposer(makeTeamServer())
         const composer = await openComposer()
         await chooseTeam(composer)
@@ -1411,7 +1412,7 @@ describe('ComposerForm', () => {
     })
 
     it('says "Draft saved" once when the user saves, in the toast and not in the window', async () => {
-      mockDraftIdleMs = 1500
+      delays.draftIdleMs = 1500
       const { jmapServer } = renderComposer()
       const composer = await openComposer()
       await fill(composer, { to: 'bob@example.com', subject: 'By hand' })
@@ -1454,7 +1455,7 @@ describe('ComposerForm', () => {
         ]
       })
       jmapServer.setErrors.set('draft', 'overQuota')
-      const error = jest
+      const error = vi
         .spyOn(console, 'error')
         .mockImplementation(() => undefined)
       renderComposer(jmapServer)
@@ -1499,9 +1500,7 @@ describe('ComposerForm', () => {
       )
       const [first] = draftsOf(jmapServer)
       jmapServer.setErrors.set(first?.id ?? '', 'forbidden')
-      const warn = jest
-        .spyOn(console, 'warn')
-        .mockImplementation(() => undefined)
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
 
       await fill(composer, { subject: ' two' })
       await waitFor(
@@ -1528,7 +1527,7 @@ describe('ComposerForm', () => {
       const { jmapServer } = renderComposer()
       const composer = await openComposer()
       const status = within(composer).getByTestId('composer-save-status')
-      const error = jest
+      const error = vi
         .spyOn(console, 'error')
         .mockImplementation(() => undefined)
       jmapServer.loseNextResponse('Email/set')
@@ -1559,7 +1558,7 @@ describe('ComposerForm', () => {
     })
 
     it('comes back after a reload, until closed', async () => {
-      mockDraftIdleMs = 1500
+      delays.draftIdleMs = 1500
       const snapshot: ComposerSnapshot = {
         identityId: 'identity-alice',
         recipients: {
@@ -1649,7 +1648,7 @@ describe('ComposerForm', () => {
 
   describe('print', () => {
     beforeEach(() => {
-      jest.mocked(printHtmlDocument).mockClear()
+      vi.mocked(printHtmlDocument).mockClear()
     })
 
     it('prints the message as written: sender, recipients, subject and body', async () => {
@@ -1669,7 +1668,7 @@ describe('ComposerForm', () => {
       await waitFor(() => {
         expect(printHtmlDocument).toHaveBeenCalledTimes(1)
       })
-      const document = jest.mocked(printHtmlDocument).mock.calls[0]?.[0] ?? ''
+      const document = vi.mocked(printHtmlDocument).mock.calls[0]?.[0] ?? ''
       expect(document).toContain('<title>Twake Mail - Printed draft</title>')
       expect(document).toContain('<b>Alice Martin</b> &lt;')
       expect(document).toContain('To: bob@example.com')
@@ -1678,10 +1677,8 @@ describe('ComposerForm', () => {
     })
 
     it('says so when printing failed', async () => {
-      jest
-        .mocked(printHtmlDocument)
-        .mockRejectedValueOnce(new Error('No frame'))
-      jest.spyOn(console, 'error').mockImplementation(() => undefined)
+      vi.mocked(printHtmlDocument).mockRejectedValueOnce(new Error('No frame'))
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
       renderComposer()
       const composer = await openComposer()
 
@@ -1693,7 +1690,7 @@ describe('ComposerForm', () => {
       await waitFor(() => {
         expect(screen.getByTestId('toast')).toHaveTextContent('Printing failed')
       })
-      jest.mocked(console.error).mockRestore()
+      vi.mocked(console.error).mockRestore()
     })
   })
 
@@ -2573,14 +2570,14 @@ describe('ComposerForm', () => {
         })
         // The editor focuses its body a frame later (TipTap); a busy machine
         // gets there before React renders the recipients of the template
-        jest
-          .spyOn(window, 'requestAnimationFrame')
-          .mockImplementation(callback => {
+        vi.spyOn(window, 'requestAnimationFrame').mockImplementation(
+          callback => {
             queueMicrotask(() => {
               callback(performance.now())
             })
             return 0
-          })
+          }
+        )
         await userEvent.click(replace)
 
         await waitFor(() => {
@@ -2601,14 +2598,14 @@ describe('ComposerForm', () => {
         const option = await within(picker).findByRole('option', {
           name: /Weekly report/
         })
-        jest
-          .spyOn(window, 'requestAnimationFrame')
-          .mockImplementation(callback => {
+        vi.spyOn(window, 'requestAnimationFrame').mockImplementation(
+          callback => {
             queueMicrotask(() => {
               callback(performance.now())
             })
             return 0
-          })
+          }
+        )
         await userEvent.click(option)
 
         await waitFor(() => {

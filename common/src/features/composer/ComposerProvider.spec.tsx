@@ -1,3 +1,4 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useEffect, type ReactElement } from 'react'
@@ -378,7 +379,7 @@ describe('ComposerProvider', () => {
           snapshot: null
         })
       }
-      const request = jest.fn(
+      const request = vi.fn(
         (
           name: string,
           _options: unknown,

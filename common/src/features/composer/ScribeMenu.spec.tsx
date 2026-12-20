@@ -1,3 +1,12 @@
+import {
+  afterAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type Mock,
+  vi
+} from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -39,8 +48,9 @@ function sentMessages(): unknown {
   return JSON.parse(typeof init?.body === 'string' ? init.body : '')
 }
 
-const fetchMock = jest.fn<Promise<Response>, Parameters<typeof fetch>>()
-const originalFetch = global.fetch
+const fetchMock =
+  vi.fn<(...args: Parameters<typeof fetch>) => Promise<Response>>()
+const originalFetch = globalThis.fetch
 
 beforeEach(() => {
   fetchMock.mockReset()
@@ -52,11 +62,11 @@ beforeEach(() => {
       { status: 200 }
     )
   )
-  global.fetch = fetchMock
+  globalThis.fetch = fetchMock
 })
 
 afterAll(() => {
-  global.fetch = originalFetch
+  globalThis.fetch = originalFetch
 })
 
 function renderMenu(
@@ -65,9 +75,9 @@ function renderMenu(
     'com:linagora:params:jmap:aibot': { scribeEndpoint: ENDPOINT }
   },
   config?: AppConfig
-): { onInsert: jest.Mock; onReplace: jest.Mock } {
-  const onInsert = jest.fn()
-  const onReplace = jest.fn()
+): { onInsert: Mock; onReplace: Mock } {
+  const onInsert = vi.fn()
+  const onReplace = vi.fn()
   renderWithProviders(
     <ScribeMenu
       getInput={() => input}

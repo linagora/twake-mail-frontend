@@ -1,3 +1,4 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactElement } from 'react'
@@ -17,6 +18,9 @@ import {
 } from './composerStorage'
 import { ComposerProvider, useComposer } from './ComposerProvider'
 import { DRAFT_IDLE_MS } from './draftPolicy'
+// Loaded up front: the provider imports it lazily, and the fake timers would
+// time out the wait for the composer before Vitest has loaded the module
+import './ComposerForm'
 
 /** Benoit's rule (issue #134), written out so that a change of the constant fails here */
 const FIVE_MINUTES = 5 * 60 * 1000
@@ -60,7 +64,7 @@ function draftsOf(server: FakeJmapServer): typeof server.emails {
 /** Lets the clock run by `ms`, the requests of the app answered meanwhile */
 async function pass(ms: number): Promise<void> {
   await act(async () => {
-    await jest.advanceTimersByTimeAsync(ms)
+    await vi.advanceTimersByTimeAsync(ms)
   })
 }
 
@@ -69,15 +73,15 @@ describe('the save policy of a draft', () => {
     expect(DRAFT_IDLE_MS).toBe(FIVE_MINUTES)
   })
 
-  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime })
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
 
   beforeEach(() => {
-    jest.useFakeTimers({ advanceTimers: true })
+    vi.useFakeTimers({ shouldAdvanceTime: true })
     resumeComposerStorage()
   })
 
   afterEach(async () => {
-    jest.useRealTimers()
+    vi.useRealTimers()
     await clearComposerStorage()
   })
 

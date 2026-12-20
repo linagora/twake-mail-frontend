@@ -1,3 +1,4 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -17,12 +18,12 @@ import {
 import { clearComposerStorage } from './composerStorage'
 
 // The saves are tested with the real delay in draftPolicy.spec.tsx
-jest.mock('./draftPolicy', () => ({
+vi.mock('./draftPolicy', () => ({
   LOCAL_SAVE_DELAY_MS: 80,
   DRAFT_IDLE_MS: 150
 }))
 
-jest.setTimeout(15_000)
+vi.setConfig({ testTimeout: 15_000 })
 
 const LABELS_CAPABILITY = { 'com:linagora:params:jmap:labels': { version: 2 } }
 
