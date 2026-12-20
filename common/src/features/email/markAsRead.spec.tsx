@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { VirtuosoMockContext } from '@linagora/twake-mui'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -119,7 +120,7 @@ describe('Marking an email as read when it is opened', () => {
   })
 
   it('rolls the update back when the server refuses it', async () => {
-    jest.spyOn(console, 'error').mockImplementation(() => undefined)
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const server = makeServer()
     server.methodErrors.set('Email/set', 'serverFail')
     renderMailScreen(server)

@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import { isUnsubscribed, pickUnsubscribeMethod } from './unsubscribe'
 
 describe('pickUnsubscribeMethod', () => {

@@ -1,3 +1,4 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState, type ReactElement } from 'react'
@@ -286,8 +287,8 @@ describe('EmailView', () => {
   })
 
   it('downloads the inline images and frees them when closed', async () => {
-    const createObjectURL = jest.spyOn(URL, 'createObjectURL')
-    const revokeObjectURL = jest.spyOn(URL, 'revokeObjectURL')
+    const createObjectURL = vi.spyOn(URL, 'createObjectURL')
+    const revokeObjectURL = vi.spyOn(URL, 'revokeObjectURL')
     // The URL of the image, not of the body frame document
     const imageUrl = (): string | undefined => {
       const index = createObjectURL.mock.calls.findIndex(
@@ -330,8 +331,8 @@ describe('EmailView', () => {
   })
 
   it('lists the attachments and downloads them', async () => {
-    const createObjectURL = jest.spyOn(URL, 'createObjectURL')
-    const click = jest
+    const createObjectURL = vi.spyOn(URL, 'createObjectURL')
+    const click = vi
       .spyOn(HTMLAnchorElement.prototype, 'click')
       .mockImplementation(() => undefined)
     const server = makeFakeJmapServer({

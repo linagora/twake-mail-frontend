@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import { findPdfLinks, type PdfLinkViewport } from './pdfLinks'
 
 // A 200 x 100 page at scale 1: PDF y goes up, the viewport's goes down

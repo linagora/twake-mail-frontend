@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import { makeEmail } from '@common/testing/fakeJmapServer'
 
 import { patchEmailDetail } from './patchEmailDetail'

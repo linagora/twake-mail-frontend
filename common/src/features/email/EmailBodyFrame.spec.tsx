@@ -1,3 +1,4 @@
+import { describe, expect, it, type Mock, vi } from 'vitest'
 import {
   forwardEscapeKey,
   interceptAnchorLinks,
@@ -14,7 +15,7 @@ describe('interceptMailtoLinks', () => {
     const document = frameDocument(
       '<a href=" MAILTO:bob@example.com?subject=Hi">bob</a>'
     )
-    const onMailtoLink = jest.fn()
+    const onMailtoLink = vi.fn()
     interceptMailtoLinks(document, onMailtoLink)
     const event = new MouseEvent('click', { bubbles: true, cancelable: true })
 
@@ -28,7 +29,7 @@ describe('interceptMailtoLinks', () => {
 
   it('lets the other links open in their tab', () => {
     const document = frameDocument('<a href="https://example.com">site</a>')
-    const onMailtoLink = jest.fn()
+    const onMailtoLink = vi.fn()
     interceptMailtoLinks(document, onMailtoLink)
     const event = new MouseEvent('click', { bubbles: true, cancelable: true })
 
@@ -51,11 +52,11 @@ describe('interceptAnchorLinks (tf#4796)', () => {
       '<a id="toc" href="#part-2" target="_blank">Part 2</a><a id="by-name" href="#legacy" target="_blank">Legacy</a><a id="not-a-link" href="#other" target="_blank">Other</a><h2 id="part-2">Part 2</h2><p name="legacy"></p><a name="legacy"></a><span name="other"></span>'
     )
     const scrolled: Element[] = []
-    jest
-      .spyOn(Element.prototype, 'scrollIntoView')
-      .mockImplementation(function (this: Element) {
-        scrolled.push(this)
-      })
+    vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function (
+      this: Element
+    ) {
+      scrolled.push(this)
+    })
     interceptAnchorLinks(document)
 
     expect(click(document, '#toc').defaultPrevented).toBe(true)
@@ -99,10 +100,10 @@ describe('interceptAnchorLinks (tf#4796)', () => {
 })
 
 describe('forwardEscapeKey', () => {
-  function pressIn(document: Document, key: string): jest.Mock {
+  function pressIn(document: Document, key: string): Mock {
     const frame = window.document.createElement('iframe')
     window.document.body.append(frame)
-    const heard = jest.fn()
+    const heard = vi.fn()
     window.document.addEventListener('keydown', heard)
     forwardEscapeKey(document, frame)
 

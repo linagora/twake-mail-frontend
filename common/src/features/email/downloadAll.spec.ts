@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import type { Session } from '@linagora/jmap-client-ts'
 
 import {

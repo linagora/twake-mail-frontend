@@ -1,3 +1,13 @@
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type MockInstance,
+  vi
+} from 'vitest'
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { EmailBodyPart } from '@linagora/jmap-client-ts'
@@ -16,11 +26,13 @@ import { renderWithProviders } from '@common/testing/renderWithProviders'
 
 import { AttachmentList } from './AttachmentList'
 
-jest.mock('cozy-external-bridge', () => ({
-  CozyBridge: jest.fn(() => ({ isInIframe: () => false }))
+vi.mock('cozy-external-bridge', () => ({
+  CozyBridge: vi.fn(function () {
+    return { isInIframe: () => false }
+  })
 }))
 
-jest.setTimeout(15_000)
+vi.setConfig({ testTimeout: 15_000 })
 
 const WORKPLACE = 'https://alice.twake.example.com'
 const DRIVE = 'https://alice-drive.twake.example.com'
@@ -58,8 +70,9 @@ function json(body: unknown): Response {
   })
 }
 
-const fetchMock = jest.fn<Promise<Response>, Parameters<typeof fetch>>()
-const originalFetch = global.fetch
+const fetchMock =
+  vi.fn<(...args: Parameters<typeof fetch>) => Promise<Response>>()
+const originalFetch = globalThis.fetch
 let intentCount = 0
 const intentActions: string[] = []
 /** Drive never answers the creation of an intent */
@@ -135,16 +148,16 @@ beforeEach(() => {
     }
     return Promise.reject(new Error(`Unexpected ${url}`))
   })
-  global.fetch = fetchMock
+  globalThis.fetch = fetchMock
 })
 
 afterEach(() => {
-  jest.useRealTimers()
-  jest.restoreAllMocks()
+  vi.useRealTimers()
+  vi.restoreAllMocks()
 })
 
 afterAll(() => {
-  global.fetch = originalFetch
+  globalThis.fetch = originalFetch
 })
 
 async function frameOf(intentId: string): Promise<HTMLIFrameElement> {
@@ -170,10 +183,10 @@ function send(frame: HTMLIFrameElement, data: unknown): void {
 }
 
 /** Says ready, and returns what Mail sends the frame then */
-function ready(frame: HTMLIFrameElement, intentId: string): jest.SpyInstance {
+function ready(frame: HTMLIFrameElement, intentId: string): MockInstance {
   const drive = frame.contentWindow
   if (drive === null) throw new Error('No window in the frame')
-  const postMessage = jest.spyOn(drive, 'postMessage')
+  const postMessage = vi.spyOn(drive, 'postMessage')
   send(frame, { type: `intent-${intentId}:ready` })
   return postMessage
 }
@@ -493,7 +506,7 @@ describe('AttachmentList, save to Drive', () => {
   })
 
   it('opens a saved file in Drive', async () => {
-    const open = jest.spyOn(window, 'open').mockReturnValue(null)
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
     renderList([REPORT])
     await userEvent.click(await findSaveButton('report.pdf'))
     const upload = await frameOf('i1')
@@ -550,7 +563,7 @@ describe('AttachmentList, save to Drive', () => {
   })
 
   it('gives up on a Drive that never answers, and frees the button', async () => {
-    jest.useFakeTimers({ advanceTimers: true })
+    vi.useFakeTimers({ shouldAdvanceTime: true })
     hangsIntents = true
     renderList([REPORT])
     await userEvent.click(await findSaveButton('report.pdf'))
@@ -562,7 +575,7 @@ describe('AttachmentList, save to Drive', () => {
     ).toBeVisible()
 
     act(() => {
-      jest.advanceTimersByTime(20_000)
+      vi.advanceTimersByTime(20_000)
     })
 
     await expectToast(
@@ -574,7 +587,7 @@ describe('AttachmentList, save to Drive', () => {
   })
 
   it('opens a saved file in the Drive viewer, in Mail, with DRIVE_VIEWER_ENABLED', async () => {
-    const open = jest.spyOn(window, 'open').mockReturnValue(null)
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
     renderList([REPORT], true, false, 'e1', true, true, true)
     const lookup = await frameOf('l1')
     ready(lookup, 'l1')
@@ -665,7 +678,7 @@ describe('AttachmentList, save to Drive', () => {
   })
 
   it('asks Drive in one intent which attachments are saved', async () => {
-    const open = jest.spyOn(window, 'open').mockReturnValue(null)
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
     renderSavedList([REPORT, PHOTO])
 
     const lookup = await frameOf('l1')

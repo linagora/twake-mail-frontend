@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import { makeBodyPart } from '@common/testing/fakeJmapServer'
 
 import { withoutBodyParts } from './bodyParts'

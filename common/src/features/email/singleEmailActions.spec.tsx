@@ -1,3 +1,12 @@
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type MockInstance,
+  vi
+} from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactElement } from 'react'
@@ -25,10 +34,10 @@ import { saveBlob } from '@common/utils/saveBlob'
 import { EmailView } from './EmailView'
 import { printHtmlDocument } from './printDocument'
 
-jest.mock('@common/utils/saveBlob', () => ({ saveBlob: jest.fn() }))
-jest.mock('./printDocument', () => ({
-  ...jest.requireActual<object>('./printDocument'),
-  printHtmlDocument: jest.fn().mockResolvedValue(undefined)
+vi.mock('@common/utils/saveBlob', () => ({ saveBlob: vi.fn() }))
+vi.mock('./printDocument', async () => ({
+  ...(await vi.importActual<object>('./printDocument')),
+  printHtmlDocument: vi.fn().mockResolvedValue(undefined)
 }))
 
 function MailScreen(): ReactElement {
@@ -125,12 +134,12 @@ async function openMoreMenu(): Promise<HTMLElement> {
 describe('actions of an open email', () => {
   listEmailsOneByOne()
 
-  let openSpy: jest.SpyInstance
+  let openSpy: MockInstance
 
   beforeEach(() => {
-    jest.mocked(saveBlob).mockClear()
-    jest.mocked(printHtmlDocument).mockClear()
-    openSpy = jest.spyOn(window, 'open').mockReturnValue(null)
+    vi.mocked(saveBlob).mockClear()
+    vi.mocked(printHtmlDocument).mockClear()
+    openSpy = vi.spyOn(window, 'open').mockReturnValue(null)
   })
 
   afterEach(() => {
@@ -149,7 +158,7 @@ describe('actions of an open email', () => {
       await waitFor(() => {
         expect(printHtmlDocument).toHaveBeenCalledTimes(1)
       })
-      const document = jest.mocked(printHtmlDocument).mock.calls[0]?.[0] ?? ''
+      const document = vi.mocked(printHtmlDocument).mock.calls[0]?.[0] ?? ''
       expect(document).toContain('<title>Twake Mail - Weekly: news / 2</title>')
       expect(document).toContain('News Letter')
       expect(document).toContain('&lt;news@example.com&gt;')
@@ -180,7 +189,7 @@ describe('actions of an open email', () => {
       await waitFor(() => {
         expect(printHtmlDocument).toHaveBeenCalled()
       })
-      expect(jest.mocked(printHtmlDocument).mock.calls[0]?.[0]).toContain(
+      expect(vi.mocked(printHtmlDocument).mock.calls[0]?.[0]).toContain(
         'img-src data: blob:;'
       )
     })
@@ -195,7 +204,7 @@ describe('actions of an open email', () => {
       await waitFor(() => {
         expect(printHtmlDocument).toHaveBeenCalled()
       })
-      expect(jest.mocked(printHtmlDocument).mock.calls[0]?.[0]).toContain(
+      expect(vi.mocked(printHtmlDocument).mock.calls[0]?.[0]).toContain(
         'img-src data: blob: https: http:;'
       )
     })
@@ -210,7 +219,7 @@ describe('actions of an open email', () => {
       await waitFor(() => {
         expect(printHtmlDocument).toHaveBeenCalled()
       })
-      expect(jest.mocked(printHtmlDocument).mock.calls[0]?.[0]).toContain(
+      expect(vi.mocked(printHtmlDocument).mock.calls[0]?.[0]).toContain(
         'img-src data: blob: https: http:;'
       )
     })
@@ -262,7 +271,7 @@ describe('actions of an open email', () => {
 
   describe('download as EML', () => {
     beforeEach(() => {
-      jest.spyOn(console, 'error').mockImplementation(() => undefined)
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
     })
 
     it('saves the blob of the email under the name of its subject', async () => {
@@ -278,7 +287,7 @@ describe('actions of an open email', () => {
       await waitFor(() => {
         expect(saveBlob).toHaveBeenCalledTimes(1)
       })
-      const [blob, name] = jest.mocked(saveBlob).mock.calls[0] ?? []
+      const [blob, name] = vi.mocked(saveBlob).mock.calls[0] ?? []
       expect(name).toBe('Weekly_ news _ 2.eml')
       expect(await blob?.text()).toBe('Subject: Weekly\r\n\r\nHello')
     })

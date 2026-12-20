@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import { foldQuotedHistory } from './quoteToggle'
 import { sanitizeEmailHtml } from './sanitizeEmailHtml'
 

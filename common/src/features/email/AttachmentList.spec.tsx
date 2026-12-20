@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { EmailBodyPart } from '@linagora/jmap-client-ts'
@@ -91,7 +92,7 @@ describe('AttachmentList', () => {
   })
 
   it('previews an image in an img of a known image type, and revokes its URL', async () => {
-    const revoke = jest.spyOn(URL, 'revokeObjectURL')
+    const revoke = vi.spyOn(URL, 'revokeObjectURL')
     renderList(
       [part({ blobId: 'b1', name: 'p.png', type: 'image/png', size: 4 })],
       { b1: 'PNG!' }
@@ -165,7 +166,7 @@ describe('AttachmentList', () => {
   })
 
   it('downloads a file that cannot be previewed, from its card', async () => {
-    const click = jest
+    const click = vi
       .spyOn(HTMLAnchorElement.prototype, 'click')
       .mockImplementation(() => undefined)
     renderList(
@@ -230,10 +231,10 @@ describe('AttachmentList', () => {
     })
 
     it('fetches the archive with the authorization and saves it as a zip', async () => {
-      const click = jest
+      const click = vi
         .spyOn(HTMLAnchorElement.prototype, 'click')
         .mockImplementation(() => undefined)
-      const fetchSpy = jest.fn(
+      const fetchSpy = vi.fn(
         (_url: string, _init?: RequestInit): Promise<Response> =>
           Promise.resolve(new Response(ZIP_BYTES, { status: 200 }))
       )
@@ -253,10 +254,10 @@ describe('AttachmentList', () => {
     })
 
     it('reports an error instead of saving a page that is not an archive', async () => {
-      const click = jest
+      const click = vi
         .spyOn(HTMLAnchorElement.prototype, 'click')
         .mockImplementation(() => undefined)
-      jest.spyOn(console, 'error').mockImplementation(() => undefined)
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
       Object.assign(globalThis, {
         fetch: (): Promise<Response> =>
           Promise.resolve(

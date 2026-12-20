@@ -28,10 +28,16 @@ const JSDOM_SPECS: string[] = [
   // rendered
   'common/src/ds/RecipientField/RecipientField.spec.tsx',
   'common/src/ds/VirtualizedListTable/VirtualizedListTable.spec.tsx',
+  'common/src/features/email/PdfPreview.spec.tsx',
   // They build drag events with a plain object as `dataTransfer`, which a
   // browser refuses
   'common/src/ds/FileDropZone/FileDropZone.spec.tsx',
-  'common/src/ds/RecipientField/RecipientFieldDnd.spec.tsx'
+  'common/src/ds/RecipientField/RecipientFieldDnd.spec.tsx',
+  'common/src/features/email/AttachmentList.spec.tsx',
+  'common/src/features/email/EmailAddressCard.spec.tsx',
+  // They reach into the window of a cross-origin frame, which a browser
+  // forbids once the frame has loaded
+  'common/src/features/email/AttachmentList.drive.spec.tsx'
 ]
 
 const outsideVitest = JSDOM_SPECS.filter(

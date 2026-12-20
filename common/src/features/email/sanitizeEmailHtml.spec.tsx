@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import { sanitizeEmailHtml } from './sanitizeEmailHtml'
 
 const PNG =
