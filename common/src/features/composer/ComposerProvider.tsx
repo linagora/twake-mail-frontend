@@ -286,6 +286,19 @@ export function ComposerProvider({
   useEffect(() => {
     entriesRef.current = entries
   })
+  /**
+   * Focus moves waiting for the closed windows to leave the page: before, the
+   * focus is still in the window, so nothing moves it, and the window then
+   * takes it away with it
+   */
+  const pendingFocus = useRef<(() => void)[]>([])
+  useEffect(() => {
+    const moves = pendingFocus.current
+    pendingFocus.current = []
+    moves.forEach(move => {
+      move()
+    })
+  }, [entries])
   /** What had the focus when each composer opened */
   const openers = useRef(new Map<string, Element | null>())
   const forms = useRef(new Map<string, ComposerFormHandle>())
@@ -594,11 +607,10 @@ export function ComposerProvider({
       // synchronous, the delete may be cut short by a reload
       buryComposer(accountId, id)
       void removeComposer(accountId, id)
-      setEntries(current => current.filter(entry => entry.id !== id))
-      // Once the window is gone
-      requestAnimationFrame(() => {
+      pendingFocus.current.push(() => {
         focusAfterClose(opener, isOpenerLeaving)
       })
+      setEntries(current => current.filter(entry => entry.id !== id))
     },
     [accountId, settleOpening]
   )

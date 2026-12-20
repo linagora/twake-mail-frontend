@@ -810,6 +810,33 @@ describe('ComposerProvider', () => {
     await waitFor(() => {
       expect(screen.queryByRole('dialog', { name: 'New message' })).toBe(null)
     })
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Compose' })).toHaveFocus()
+    })
+  })
+
+  it('gives the focus back to what opened it once the message is sent', async () => {
+    renderComposer()
+    const composer = await openComposer()
+    await userEvent.type(
+      within(composer).getByRole('combobox', { name: 'To' }),
+      'bob@example.com,'
+    )
+    await userEvent.type(
+      within(composer).getByRole('textbox', { name: 'Subject' }),
+      'Sent'
+    )
+
+    await userEvent.click(
+      within(composer).getByRole('button', { name: 'Send' })
+    )
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'New message' })).toBe(null)
+    })
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Compose' })).toHaveFocus()
+    })
   })
 
   describe('without room for every composer', () => {
