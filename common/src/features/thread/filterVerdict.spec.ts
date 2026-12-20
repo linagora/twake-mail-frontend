@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import { filterVerdict, type FilteredEmail } from './filterVerdict'
 
 const INBOX_EMAIL: FilteredEmail = {

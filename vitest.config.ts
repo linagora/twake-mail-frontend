@@ -37,7 +37,17 @@ const JSDOM_SPECS: string[] = [
   'common/src/features/email/EmailAddressCard.spec.tsx',
   // They reach into the window of a cross-origin frame, which a browser
   // forbids once the frame has loaded
-  'common/src/features/email/AttachmentList.drive.spec.tsx'
+  'common/src/features/email/AttachmentList.drive.spec.tsx',
+  // They count on a layout jsdom does not have: the row actions, which a
+  // screen with hover mounts only under a real pointer, scroll positions kept
+  // as set, the rows of the viewport the test gives. Under fake timers the
+  // list may also never draw in a browser, as they stop the animation frames
+  // its measures wait for (a guess, not checked). emailListActions also
+  // builds drag events with a plain object as `dataTransfer`
+  'common/src/features/thread/ConversationView.spec.tsx',
+  'common/src/features/thread/EmailList.spec.tsx',
+  'common/src/features/thread/EmailSelectionMemoryProvider.spec.tsx',
+  'common/src/features/thread/emailListActions.spec.tsx'
 ]
 
 const outsideVitest = JSDOM_SPECS.filter(

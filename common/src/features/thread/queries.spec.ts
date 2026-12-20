@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import { QueryClient } from '@tanstack/react-query'
 import { createClient, type JmapClient } from '@linagora/jmap-client-ts'
 import { METHOD_CAPABILITIES } from '@common/jmap/methodCapabilities'

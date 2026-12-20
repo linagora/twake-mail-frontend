@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import { createClient } from '@linagora/jmap-client-ts'
 import { METHOD_CAPABILITIES } from '@common/jmap/methodCapabilities'
 

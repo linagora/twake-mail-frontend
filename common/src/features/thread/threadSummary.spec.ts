@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import { normalizeMailbox } from '@common/features/mailbox/queries'
 import { makeMailbox } from '@common/testing/fakeJmapServer'
 
