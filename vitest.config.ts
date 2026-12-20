@@ -80,7 +80,10 @@ export default defineConfig({
           name: 'browser',
           include: specs('tsx'),
           exclude,
-          setupFiles: ['./common/src/testing/setupVitestDom.ts'],
+          setupFiles: [
+            './common/src/testing/setupVitestDom.ts',
+            './common/src/testing/setupVitestBrowser.ts'
+          ],
           browser: {
             enabled: true,
             provider: playwright({
