@@ -29,7 +29,6 @@ const JSDOM_SPECS: string[] = [
   'common/src/ds/RecipientField/RecipientField.spec.tsx',
   'common/src/ds/VirtualizedListTable/VirtualizedListTable.spec.tsx',
   'common/src/features/email/PdfPreview.spec.tsx',
-  'common/src/features/composer/ComposerProvider.spec.tsx',
   // They build drag events with a plain object as `dataTransfer`, which a
   // browser refuses
   'common/src/ds/FileDropZone/FileDropZone.spec.tsx',
@@ -56,12 +55,7 @@ const JSDOM_SPECS: string[] = [
   // in Chromium (cause not found), in none of 15 in jsdom
   'common/src/features/composer/draftPolicy.spec.tsx',
   // It reads its fixtures from the disk
-  'common/src/features/composer/inlineHtmlBlocks.spec.tsx',
-  // Two of its tests change a delay per test through a getter in a module
-  // mock, which the browser mode reads once (createManualModuleSource of
-  // @vitest/mocker); one counts on every recipient row being rendered; two
-  // find the composer or its fields hidden in Chromium (cause not found)
-  'common/src/features/composer/ComposerForm.spec.tsx'
+  'common/src/features/composer/inlineHtmlBlocks.spec.tsx'
 ]
 
 const outsideVitest = JSDOM_SPECS.filter(

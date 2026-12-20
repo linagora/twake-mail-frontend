@@ -595,7 +595,9 @@ describe('ComposerProvider', () => {
         expect(within(listbox).getAllByRole('option')).toHaveLength(8)
       })
 
-      fireEvent.scroll(listbox.parentElement ?? listbox)
+      const scroller = listbox.parentElement ?? listbox
+      scroller.scrollTop = scroller.scrollHeight
+      fireEvent.scroll(scroller)
 
       await waitFor(() => {
         expect(within(listbox).getAllByRole('option')).toHaveLength(12)
