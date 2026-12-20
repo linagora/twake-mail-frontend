@@ -612,3 +612,10 @@ Decisions taken on Mail, oldest first. The log starts on 2026-11-20 with the rec
 - Decided by: chibenwa, conversation of 2026-12-18
 - Why: most changes move the counters only; the server no longer has to compute the rest, such as the parent, at each push.
 - Scope: the synchronization of the mailboxes (push, and after our own `Mailbox/set`).
+
+## 2026-12-20, [Tech] The DOM specs run on jsdom 31
+
+- Decision: Jest runs the DOM specs on jsdom ^31.3.0. jsdom 31 applies the media queries of the CSS and of matchMedia for a fixed 1024 × 768 screen: the Jest environment gives it the desktop screen of the specs (1280 × 800), and the setup removes matchMedia, which jsdom 30 did not have, so that the specs keep seeing a desktop without hover and set another screen themselves. A spec that reads a colour token reads it as the style sheets write it (`declaredStyle`), since getComputedStyle now resolves `var(--x)`.
+- Decided by: Crash-- (CTO), 2026-12-20.
+- Why: jsdom 31 has its own CSS engine; the audit of 2026-12-11 measured 19 % less CPU on ComposerForm and `getByRole` ten times faster than jsdom 30.
+- Scope: the unit tests.

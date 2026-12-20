@@ -268,16 +268,16 @@ function downloadUrl(blobId: string): string {
   return `https://jmap.example.com/unauthenticatedDownload/${FAKE_ACCOUNT_ID}/${blobId}?token=tok-${blobId}`
 }
 
-/**
- * At rest a chip shows its save action only to the pointer or the focus
- * (jsdom cannot hover): focus the chip's open button first, as Tab does
- */
+// At rest a chip shows its save action only to the pointer or the focus.
+// jsdom cannot hover, and does not focus an element that only :focus-within
+// shows: the chips show it at all times, as on a screen without hover
+const saveAlwaysShown = document.createElement('style')
+saveAlwaysShown.textContent =
+  '.AttachmentCard-saveIdle { display: inline-flex !important; }'
+document.head.append(saveAlwaysShown)
+
 async function findSaveButton(file: string): Promise<HTMLElement> {
-  const open = await screen.findByTitle(file)
-  act(() => {
-    open.focus()
-  })
-  return screen.getByRole('button', { name: `Save to my Drive ${file}` })
+  return screen.findByRole('button', { name: `Save to my Drive ${file}` })
 }
 
 describe('AttachmentList, save to Drive', () => {
@@ -734,19 +734,9 @@ describe('AttachmentList, save to Drive', () => {
       document: { _id: 'file-1', name: 'report.pdf', dir_id: 'd', size: 1044 }
     })
     await screen.findByRole('button', { name: 'See in Drive report.pdf' })
-    // Drive looked before the file was stored
-    ready(lookup, 'l1')
-    send(lookup, {
-      type: 'intent-l1:done',
-      document: { files: { [`${FAKE_ACCOUNT_ID}:e1:b1`]: null } }
-    })
-
-    // The lookup is over once Drive's frame is gone
-    await waitFor(() => {
-      expect(
-        document.querySelector(`iframe[src="${DRIVE}/#/intents?intent=l1"]`)
-      ).toBe(null)
-    })
+    // Drive looked before the file was stored: the save cut that lookup, so
+    // its answer, which misses the file, never comes
+    expect(lookup.isConnected).toBe(false)
     await act(async () => {
       await new Promise(resolve => setTimeout(resolve, 0))
     })
