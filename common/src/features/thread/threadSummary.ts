@@ -123,6 +123,49 @@ export function withoutTeamCopies<
   )
 }
 
+type CopyIdentity = Pick<ThreadMember, 'id'> & MessageIdentity
+
+/**
+ * A mail delivered several times, through several mailing lists, has a copy
+ * per delivery in the user's folders, all with its Message-ID and in the
+ * same thread. One copy is shown and counted: one of `keptEmailIds` (the
+ * email opened or of the row, the copies already shown) if it is one, else
+ * the first unread, so that the message shows unread, else the first. The
+ * actions still take every copy (`withCopies`).
+ */
+export function oneCopyPerMessage<
+  T extends CopyIdentity & Pick<ThreadMember, 'keywords'>
+>(emails: readonly T[], keptEmailIds: ReadonlySet<string>): T[] {
+  const claimed = new Set<string>()
+  const shown = new Set<string>()
+  // In the order of `keptEmailIds`: the email opened before those shown
+  const kept = [...keptEmailIds].flatMap(id =>
+    emails.filter(email => email.id === id)
+  )
+  const unread = emails.filter(email => !hasKeyword(email, SEEN))
+  for (const email of [...kept, ...unread, ...emails]) {
+    const messageIds = email.messageId ?? []
+    if (messageIds.some(id => claimed.has(id))) continue
+    for (const id of messageIds) claimed.add(id)
+    shown.add(email.id)
+  }
+  return emails.filter(email => shown.has(email.id))
+}
+
+/** `emails` and their copies among `all`: what an action on them takes */
+export function withCopies<T extends CopyIdentity>(
+  emails: readonly T[],
+  all: readonly T[]
+): T[] {
+  const ids = new Set(emails.map(email => email.id))
+  const messageIds = new Set(emails.flatMap(email => email.messageId ?? []))
+  return all.filter(
+    email =>
+      ids.has(email.id) ||
+      (email.messageId ?? []).some(id => messageIds.has(id))
+  )
+}
+
 /**
  * The folders whose emails are deleted forever (Trash, Spam and Drafts,
  * the Trash and Drafts of the team mailboxes, and their subfolders): the
@@ -240,7 +283,8 @@ export interface ThreadContext {
  * The summary of a conversation from its emails (`members`, the oldest
  * first): its participants, as most webmails write them ("Alice, Bob, me"),
  * its state, the state of any of its emails, and the number of messages the
- * conversation shows (not the copy in Sent of an email sent to oneself).
+ * conversation shows (not the copy in Sent of an email sent to oneself, one
+ * copy of a mail delivered several times).
  * The copies of a team mailbox, and the emails of another side than the
  * row (`onSide`), are left out.
  */
@@ -280,9 +324,12 @@ export function summarizeThread(
   }
   return {
     members,
-    count: members.filter(
-      member =>
-        member.id === rowEmailId || !isOwnSentCopy(member, sentId, ownAddress)
+    count: oneCopyPerMessage(
+      members.filter(
+        member =>
+          member.id === rowEmailId || !isOwnSentCopy(member, sentId, ownAddress)
+      ),
+      new Set([rowEmailId])
     ).length,
     participants,
     isUnread: members.some(member => !hasKeyword(member, SEEN)),
