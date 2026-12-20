@@ -66,6 +66,9 @@ jobs:
     needs: gate
     if: needs.gate.outputs.skip != 'true'
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -94,7 +97,7 @@ jobs:
 
       - name: Unit tests
         timeout-minutes: 15
-        run: npm run test:vitest
+        run: npm run test:vitest -- --shard=${{ matrix.shard }}/2
 
   remember:
     needs: [gate, check, vitest]
