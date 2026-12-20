@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { useRef, useState, type KeyboardEvent, type ReactElement } from 'react'
 
 import { renderDs } from '@/ds/testing/renderDs'
+import { declaredStyle } from '@common/testing/declaredStyle'
 
 import {
   RecipientField,
@@ -331,7 +332,7 @@ describe('RecipientField', () => {
       name: 'Suggestions'
     }).parentElement
     if (popup === null) throw new Error('The listbox has no popup')
-    expect(getComputedStyle(popup).backgroundColor).toBe(
+    expect(declaredStyle(popup, 'background-color')).toBe(
       'var(--twake-palette-background-paper)'
     )
   })
