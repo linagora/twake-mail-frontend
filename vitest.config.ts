@@ -44,7 +44,6 @@ const JSDOM_SPECS: string[] = [
   // list may also never draw in a browser, as they stop the animation frames
   // its measures wait for (a guess, not checked). emailListActions also
   // builds drag events with a plain object as `dataTransfer`
-  'common/src/features/thread/ConversationView.spec.tsx',
   'common/src/features/thread/EmailList.spec.tsx',
   'common/src/features/thread/EmailSelectionMemoryProvider.spec.tsx',
   'common/src/features/thread/emailListActions.spec.tsx'

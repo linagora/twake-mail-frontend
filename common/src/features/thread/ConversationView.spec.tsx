@@ -144,6 +144,20 @@ function messageActions(name: RegExp): HTMLElement {
   })
 }
 
+/**
+ * The actions of an expanded message once it is loaded: they take the place
+ * of the same buttons of its row, and a click on those as they go is lost
+ */
+async function loadedMessageActions(name: RegExp): Promise<HTMLElement> {
+  await waitFor(() => {
+    expect(messageActions(name)).toHaveAttribute(
+      'data-testid',
+      'email-view-actions'
+    )
+  })
+  return messageActions(name)
+}
+
 describe('ConversationView', () => {
   it('scrolls its messages between its bars, 16 px inside the sides, in the pane of a team mailbox', async () => {
     renderWithProviders(
@@ -865,6 +879,7 @@ describe('ConversationView, an expanded message', () => {
         $seen: true
       })
     })
+    await loadedMessageActions(/Dan/)
   }
 
   function setsSince(
@@ -1173,7 +1188,7 @@ describe('ConversationView, an expanded message', () => {
         await userEvent.click(toggle(name))
       }
       await userEvent.click(
-        await within(messageActions(name)).findByRole('button', {
+        within(await loadedMessageActions(name)).getByRole('button', {
           name: 'Move to trash'
         })
       )
@@ -1205,7 +1220,7 @@ describe('ConversationView, an expanded message', () => {
     await renderConversation(server)
 
     await userEvent.click(
-      await within(messageActions(/Dan/)).findByRole('button', {
+      within(await loadedMessageActions(/Dan/)).getByRole('button', {
         name: 'Move to trash'
       })
     )
