@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import { Editor } from '@tiptap/core'
 import { TextStyleKit } from '@tiptap/extension-text-style'
 import StarterKit from '@tiptap/starter-kit'

@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -7,7 +8,7 @@ import { RowTextAction } from './RowTextAction'
 
 describe('RowTextAction', () => {
   it('is named by its text and described by what it does', async () => {
-    const onClick = jest.fn()
+    const onClick = vi.fn()
     renderDs(
       <RowTextAction description="Delete all spam emails" onClick={onClick}>
         Clean

@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { Eye } from '@linagora/twake-icons'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -8,7 +9,7 @@ import { VisibilityToggleButton } from './VisibilityToggleButton'
 
 describe('VisibilityToggleButton', () => {
   it('shows its text, is named by its label and reports the clicks', async () => {
-    const onClick = jest.fn()
+    const onClick = vi.fn()
     renderDs(
       <VisibilityToggleButton
         text="Show"

@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import { ROW_MUTED_COLOR, rowDateSx, rowTextSx } from './rowText'
 
 describe('rowTextSx', () => {

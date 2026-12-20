@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { FolderOutlined } from '@linagora/twake-icons'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -8,7 +9,7 @@ import { FolderVisibilityRow } from './FolderVisibilityRow'
 
 describe('FolderVisibilityRow', () => {
   it('shows its name, second line and action, and its subfolders once expanded', async () => {
-    const onToggle = jest.fn()
+    const onToggle = vi.fn()
     const { rerender } = renderDs(
       <ul>
         <FolderVisibilityRow

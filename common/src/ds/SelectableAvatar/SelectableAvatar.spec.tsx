@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState, type ReactElement } from 'react'
@@ -36,7 +37,7 @@ describe('SelectableAvatar', () => {
 
   it('draws the checked box by default, a larger round check when asked', () => {
     const { rerender } = renderDs(
-      <SelectableAvatar avatar="A" checked onClick={jest.fn()} label="Hi" />
+      <SelectableAvatar avatar="A" checked onClick={vi.fn()} label="Hi" />
     )
     const glyph = (): Element | null =>
       screen.getByRole('checkbox').querySelector('svg')
@@ -46,7 +47,7 @@ describe('SelectableAvatar', () => {
       <SelectableAvatar
         avatar="A"
         checked
-        onClick={jest.fn()}
+        onClick={vi.fn()}
         label="Hi"
         checkedLook="round"
       />
@@ -64,7 +65,7 @@ describe('SelectableAvatar', () => {
           avatar={<i>A</i>}
           checked={false}
           isSelecting
-          onClick={jest.fn()}
+          onClick={vi.fn()}
           label="Select Hi"
           checkedLook={look}
           data-testid="avatar"

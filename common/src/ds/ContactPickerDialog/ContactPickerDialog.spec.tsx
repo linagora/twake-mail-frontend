@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -23,16 +24,16 @@ function renderDialog(
     open: true,
     labels: LABELS,
     query: '',
-    onQueryChange: jest.fn(),
+    onQueryChange: vi.fn(),
     items: [
       { address: 'alice@example.com', name: 'Alice Martin' },
       { address: 'bob@example.com', name: null }
     ],
     selected: ['Alice@example.com'],
-    onToggle: jest.fn(),
-    onClearFilter: jest.fn(),
-    onDone: jest.fn(),
-    onClose: jest.fn(),
+    onToggle: vi.fn(),
+    onClearFilter: vi.fn(),
+    onDone: vi.fn(),
+    onClose: vi.fn(),
     ...props
   }
   renderDs(<ContactPickerDialog {...all} />)

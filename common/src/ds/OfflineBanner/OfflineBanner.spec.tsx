@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -11,7 +12,7 @@ describe('OfflineBanner', () => {
       <OfflineBanner
         message="No internet connection"
         dismissLabel="Dismiss"
-        onDismiss={jest.fn()}
+        onDismiss={vi.fn()}
         data-testid="banner"
       />
     )
@@ -24,7 +25,7 @@ describe('OfflineBanner', () => {
   })
 
   it('hides itself through its button', async () => {
-    const onDismiss = jest.fn()
+    const onDismiss = vi.fn()
     renderDs(
       <OfflineBanner
         message="No internet connection"

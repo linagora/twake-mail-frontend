@@ -1,3 +1,4 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState, type ReactElement } from 'react'
@@ -70,7 +71,7 @@ describe('SettingsFields', () => {
 
   it('opens the picker of a date field from a named button', async () => {
     // jsdom has no showPicker
-    const showPicker = jest.fn()
+    const showPicker = vi.fn()
     Object.defineProperty(HTMLInputElement.prototype, 'showPicker', {
       value: showPicker,
       configurable: true
@@ -106,7 +107,7 @@ describe('SettingsFields', () => {
 
   it('labels a select by the text above it', () => {
     renderDs(
-      <SettingsSelect label="Language" value="en" onChange={jest.fn()}>
+      <SettingsSelect label="Language" value="en" onChange={vi.fn()}>
         <option value="en">English</option>
       </SettingsSelect>
     )
@@ -115,7 +116,7 @@ describe('SettingsFields', () => {
   })
 
   it('picks from a menu: the field shows the short name, the menu checks the value', async () => {
-    const onChange = jest.fn()
+    const onChange = vi.fn()
     renderDs(
       <SettingsMenuSelect
         label="Language"

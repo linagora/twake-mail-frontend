@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import { fileFromDataUrl } from './pastedDataImages'
 
 describe('fileFromDataUrl', () => {

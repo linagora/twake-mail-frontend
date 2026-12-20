@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { Icon, Email } from '@linagora/twake-icons'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -147,7 +148,7 @@ describe('NavTree', () => {
   })
 
   it('expands with ArrowRight, then goes to the first child', async () => {
-    const onOpen = jest.fn()
+    const onOpen = vi.fn()
     renderDs(<Tree folders={FOLDERS} onOpen={onOpen} />)
     item('Work').focus()
 
@@ -160,7 +161,7 @@ describe('NavTree', () => {
   })
 
   it('collapses with ArrowLeft, then goes to the parent', async () => {
-    const onOpen = jest.fn()
+    const onOpen = vi.fn()
     renderDs(<Tree folders={FOLDERS} onOpen={onOpen} />)
     item('Inbox').focus()
 
@@ -177,7 +178,7 @@ describe('NavTree', () => {
   it('opens the row with Enter, from the row only', async () => {
     renderDs(<Tree folders={FOLDERS} />)
     const link = screen.getByRole('link', { name: 'Starred' })
-    const onClick = jest.fn((event: MouseEvent) => {
+    const onClick = vi.fn((event: MouseEvent) => {
       event.preventDefault()
     })
     link.addEventListener('click', onClick)

@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { MenuItem } from '@linagora/twake-mui'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -8,9 +9,9 @@ import { ActionSheet } from './ActionSheet'
 
 describe('ActionSheet', () => {
   it('is a named menu, its first item focused, the arrows move', async () => {
-    const onClick = jest.fn()
+    const onClick = vi.fn()
     renderDs(
-      <ActionSheet open onClose={jest.fn()} label="Actions">
+      <ActionSheet open onClose={vi.fn()} label="Actions">
         <MenuItem onClick={onClick}>Archive</MenuItem>
         <MenuItem>Delete</MenuItem>
       </ActionSheet>
@@ -25,7 +26,7 @@ describe('ActionSheet', () => {
   })
 
   it('closes on Escape', async () => {
-    const onClose = jest.fn()
+    const onClose = vi.fn()
     renderDs(
       <ActionSheet open onClose={onClose} label="Actions">
         <MenuItem>Archive</MenuItem>
@@ -38,7 +39,7 @@ describe('ActionSheet', () => {
 
   it('shows nothing while closed', () => {
     renderDs(
-      <ActionSheet open={false} onClose={jest.fn()} label="Actions">
+      <ActionSheet open={false} onClose={vi.fn()} label="Actions">
         <MenuItem>Archive</MenuItem>
       </ActionSheet>
     )

@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import { Button, useColorScheme } from '@linagora/twake-mui'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'

@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { Icon, Email } from '@linagora/twake-icons'
 import { act, fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -66,7 +67,7 @@ describe('NavTreeItem', () => {
   })
 
   it('has a named expand control of its own, operable with the keyboard', async () => {
-    const onToggle = jest.fn()
+    const onToggle = vi.fn()
     renderItem({
       toggle: { label: 'Expand', isExpanded: false, onToggle }
     })
@@ -85,7 +86,7 @@ describe('NavTreeItem', () => {
   })
 
   it('is a container without `to`: no link, its arrow, and a click on the row or the arrow toggles', async () => {
-    const onToggle = jest.fn()
+    const onToggle = vi.fn()
     renderItem({
       linkComponent: undefined,
       to: undefined,
@@ -142,7 +143,7 @@ describe('NavTreeItem', () => {
 
   it('draws the expand arrow as the small icon button of twake-mui', () => {
     renderItem({
-      toggle: { label: 'Expand', isExpanded: false, onToggle: jest.fn() }
+      toggle: { label: 'Expand', isExpanded: false, onToggle: vi.fn() }
     })
 
     expect(screen.getByRole('button', { name: 'Expand' })).toHaveClass(
@@ -161,7 +162,7 @@ describe('NavTreeItem', () => {
 
   it('tells a screen reader of the long press menu on what holds the focus', () => {
     renderItem({
-      onLongPress: jest.fn(),
+      onLongPress: vi.fn(),
       longPressHint: 'Long press for actions'
     })
 
@@ -180,7 +181,7 @@ describe('NavTreeItem', () => {
           label="Work"
           linkComponent="a"
           to="/label/work"
-          onLongPress={jest.fn()}
+          onLongPress={vi.fn()}
           longPressHint="Long press for actions"
         />
       </ul>
@@ -214,57 +215,57 @@ describe('NavTreeItem', () => {
   })
 
   it('opens the menu of a row a finger stays on, without following its link', () => {
-    jest.useFakeTimers()
-    const onLongPress = jest.fn<undefined, [HTMLElement]>()
-    const onClick = jest.fn()
+    vi.useFakeTimers()
+    const onLongPress = vi.fn<(...args: [HTMLElement]) => undefined>()
+    const onClick = vi.fn()
     renderItem({ onLongPress, itemProps: { role: 'treeitem', onClick } })
     const row = screen.getByRole('treeitem')
 
     pointer(row, 'pointerdown', 'touch')
     act(() => {
-      jest.advanceTimersByTime(500)
+      vi.advanceTimersByTime(500)
     })
     fireEvent.pointerUp(row)
     fireEvent.click(screen.getByRole('link', { name: 'Inbox' }))
 
     expect(onLongPress).toHaveBeenCalledWith(row)
     expect(onClick).not.toHaveBeenCalled()
-    jest.useRealTimers()
+    vi.useRealTimers()
   })
 
   it('focuses the row a finger stays on, for the menu to give it back', () => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
     renderItem({
-      onLongPress: jest.fn(),
+      onLongPress: vi.fn(),
       itemProps: { role: 'treeitem', tabIndex: -1 }
     })
     const row = screen.getByRole('treeitem')
 
     pointer(row, 'pointerdown', 'touch')
     act(() => {
-      jest.advanceTimersByTime(500)
+      vi.advanceTimersByTime(500)
     })
 
     expect(row).toHaveFocus()
-    jest.useRealTimers()
+    vi.useRealTimers()
   })
 
   it('focuses the link of a row that cannot take the focus itself', () => {
-    jest.useFakeTimers()
-    renderItem({ onLongPress: jest.fn(), itemProps: {} })
+    vi.useFakeTimers()
+    renderItem({ onLongPress: vi.fn(), itemProps: {} })
 
     pointer(screen.getByRole('listitem'), 'pointerdown', 'touch')
     act(() => {
-      jest.advanceTimersByTime(500)
+      vi.advanceTimersByTime(500)
     })
 
     expect(screen.getByRole('link', { name: 'Inbox' })).toHaveFocus()
-    jest.useRealTimers()
+    vi.useRealTimers()
   })
 
   it('leaves a finger that scrolls, or a mouse, to the link', () => {
-    jest.useFakeTimers()
-    const onLongPress = jest.fn<undefined, [HTMLElement]>()
+    vi.useFakeTimers()
+    const onLongPress = vi.fn<(...args: [HTMLElement]) => undefined>()
     renderItem({ onLongPress })
     const row = screen.getByRole('treeitem')
 
@@ -272,10 +273,10 @@ describe('NavTreeItem', () => {
     pointer(row, 'pointermove', 'touch', 40)
     pointer(row, 'pointerdown', 'mouse')
     act(() => {
-      jest.advanceTimersByTime(1000)
+      vi.advanceTimersByTime(1000)
     })
 
     expect(onLongPress).not.toHaveBeenCalled()
-    jest.useRealTimers()
+    vi.useRealTimers()
   })
 })

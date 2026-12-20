@@ -1,3 +1,4 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Eye } from '@linagora/twake-icons'
 import { radius } from '@linagora/twake-mui'
 import { screen } from '@testing-library/react'
@@ -29,7 +30,7 @@ describe('SettingsOption', () => {
         description="View related emails together"
         toggleLabel="Enable thread"
         isChecked={false}
-        onChange={jest.fn()}
+        onChange={vi.fn()}
         icon={Eye}
       />
     )
@@ -51,7 +52,7 @@ describe('SettingsOption', () => {
         description="View related emails together"
         toggleLabel="Enable thread"
         isChecked={false}
-        onChange={jest.fn()}
+        onChange={vi.fn()}
         icon={Eye}
       />
     )
@@ -65,7 +66,7 @@ describe('SettingsOption', () => {
   })
 
   it('names its switch by its label and describes it by its text', async () => {
-    const onChange = jest.fn()
+    const onChange = vi.fn()
     renderDs(
       <SettingsOptionGroup title="Inbox">
         <SettingsOption
@@ -122,7 +123,7 @@ describe('SettingsOption', () => {
         description="Sent to the AI service"
         toggleLabel="Enable AI"
         isChecked={false}
-        onChange={jest.fn()}
+        onChange={vi.fn()}
         link={{
           href: 'https://example.com/privacy',
           label: 'Privacy notice',
@@ -145,7 +146,7 @@ describe('SettingsOption', () => {
         description="View related emails together"
         toggleLabel="Enable thread"
         isChecked={false}
-        onChange={jest.fn()}
+        onChange={vi.fn()}
       />
     )
 
@@ -153,7 +154,7 @@ describe('SettingsOption', () => {
   })
 
   it('names the switch of a row by its title', async () => {
-    const onChange = jest.fn()
+    const onChange = vi.fn()
     renderDs(
       <SettingsSwitchRow
         title="Keep a copy in Inbox"

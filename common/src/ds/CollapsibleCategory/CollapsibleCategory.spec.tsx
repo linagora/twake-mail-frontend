@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -7,7 +8,7 @@ import { CollapsibleCategory } from './CollapsibleCategory'
 
 describe('CollapsibleCategory', () => {
   it('is a heading whose button folds the list it titles', async () => {
-    const onToggle = jest.fn()
+    const onToggle = vi.fn()
     const { rerender } = renderDs(
       <CollapsibleCategory
         title="Personal folders"

@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import {
   canAnimateViewTransition,
   clearViewTransitionDirection,
@@ -31,7 +32,7 @@ function makeView({
           attributes.delete(name)
         }
       },
-      ...(hasApi ? { startViewTransition: jest.fn() } : {})
+      ...(hasApi ? { startViewTransition: vi.fn() } : {})
     },
     matchMedia: (query: string) => ({
       matches: reducedMotion && query === REDUCED_MOTION_QUERY

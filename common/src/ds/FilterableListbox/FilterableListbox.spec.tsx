@@ -1,3 +1,4 @@
+import { describe, expect, it, type Mock, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState, type ReactElement } from 'react'
@@ -16,7 +17,7 @@ const OPTIONS: FilterableListboxOption[] = [
   { id: 'archive', label: 'Archive', secondary: 'Archive' }
 ]
 
-function renderList(onSelect = jest.fn()): jest.Mock {
+function renderList(onSelect = vi.fn()): Mock {
   renderDs(
     <FilterableListbox
       options={OPTIONS}
@@ -91,7 +92,7 @@ describe('FilterableListbox', () => {
     renderDs(
       <FilterableListbox
         options={OPTIONS}
-        onSelect={jest.fn()}
+        onSelect={vi.fn()}
         filterLabel="Search folders"
         listLabel="Folders"
         emptyLabel="No folder"
@@ -113,7 +114,7 @@ describe('FilterableListbox', () => {
   })
 
   it('filters from a search pill named by its placeholder', async () => {
-    const onSelect = jest.fn()
+    const onSelect = vi.fn()
     renderDs(
       <FilterableListbox
         options={OPTIONS}
@@ -136,7 +137,7 @@ describe('FilterableListbox', () => {
   })
 
   it('leaves the filtering to its parent when it is remote, and waits while busy', async () => {
-    const onFilterChange = jest.fn()
+    const onFilterChange = vi.fn()
     function Remote(): ReactElement {
       const [isBusy, setIsBusy] = useState(true)
       return (
@@ -151,7 +152,7 @@ describe('FilterableListbox', () => {
           </button>
           <FilterableListbox
             options={isBusy ? OPTIONS : []}
-            onSelect={jest.fn()}
+            onSelect={vi.fn()}
             filterLabel="Search folders"
             listLabel="Folders"
             emptyLabel="No folder"

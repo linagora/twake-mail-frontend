@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import { Dialog, Menu, MenuItem } from '@linagora/twake-mui'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { useState, type ReactElement } from 'react'

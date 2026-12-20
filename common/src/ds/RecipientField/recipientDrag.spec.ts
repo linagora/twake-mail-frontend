@@ -1,6 +1,7 @@
 /**
- * @jest-environment <rootDir>/common/src/testing/jsdomEnvironment.ts
+ * @vitest-environment jsdom
  */
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { endRecipientDrag, startRecipientDrag } from './recipientDrag'
 
 describe('startRecipientDrag', () => {
@@ -19,11 +20,11 @@ describe('startRecipientDrag', () => {
     const chip = frameDocument.createElement('span')
     chip.textContent = 'Alice Martin'
     frameDocument.body.append(chip)
-    const setDragImage = jest.fn()
+    const setDragImage = vi.fn()
     const event = {
       currentTarget: chip,
       dataTransfer: {
-        setData: jest.fn(),
+        setData: vi.fn(),
         setDragImage,
         effectAllowed: 'none' as DataTransfer['effectAllowed']
       }

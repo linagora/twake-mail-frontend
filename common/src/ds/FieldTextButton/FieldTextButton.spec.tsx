@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -7,7 +8,7 @@ import { FieldTextButton } from './FieldTextButton'
 
 describe('FieldTextButton', () => {
   it('is a button that calls back on click', async () => {
-    const onClick = jest.fn()
+    const onClick = vi.fn()
     renderDs(<FieldTextButton onClick={onClick}>CC</FieldTextButton>)
     await userEvent.click(screen.getByRole('button', { name: 'CC' }))
     expect(onClick).toHaveBeenCalledTimes(1)

@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import { initialsOf, splitMatches } from './initials'
 
 describe('initialsOf', () => {

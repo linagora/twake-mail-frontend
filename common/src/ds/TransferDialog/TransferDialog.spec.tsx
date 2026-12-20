@@ -1,3 +1,4 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactElement } from 'react'
@@ -67,8 +68,8 @@ describe('TransferDialog', () => {
     'shows each file with its progress and cancels one or all, on %s',
     async (_, viewport) => {
       mockViewport(viewport)
-      const onCancel = jest.fn()
-      const onRemove = jest.fn()
+      const onCancel = vi.fn()
+      const onRemove = vi.fn()
       renderDs(<Dialog onCancel={onCancel} onRemove={onRemove} />)
 
       const dialog = screen.getByRole('dialog', { name: 'Attaching file' })
@@ -104,8 +105,8 @@ describe('TransferDialog', () => {
 
   it('cancels with Escape, not with a click outside', async () => {
     mockViewport({ width: 1280 })
-    const onCancel = jest.fn()
-    renderDs(<Dialog onCancel={onCancel} onRemove={jest.fn()} />)
+    const onCancel = vi.fn()
+    renderDs(<Dialog onCancel={onCancel} onRemove={vi.fn()} />)
 
     await userEvent.keyboard('{Escape}')
     expect(onCancel).toHaveBeenCalledTimes(1)

@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -20,7 +21,7 @@ describe('ColorTag', () => {
   })
 
   it('shortens long names and removes itself with its × button', async () => {
-    const onRemove = jest.fn()
+    const onRemove = vi.fn()
     renderDs(
       <ColorTag
         label="A very long label name"
@@ -62,7 +63,7 @@ describe('ColorTag', () => {
   it('shows a tooltip of its own, above the overlay of a row link', async () => {
     const user = userEvent.setup()
     renderDs(
-      <RowLink href="/email/1" onNavigate={jest.fn()}>
+      <RowLink href="/email/1" onNavigate={vi.fn()}>
         <ColorTag
           label="+2"
           color="#273891"
@@ -91,7 +92,7 @@ describe('ColorTag', () => {
           color="#273891"
           size="small"
           removeLabel="Remove the label"
-          onRemove={jest.fn()}
+          onRemove={vi.fn()}
           data-testid="b"
         />
         <ColorTag label="Work" color="#273891" data-testid="c" />
@@ -109,7 +110,7 @@ describe('ColorTag', () => {
         label="Infrastructure maintenance notices"
         color="#273891"
         removeLabel="Remove the label"
-        onRemove={jest.fn()}
+        onRemove={vi.fn()}
       />
     )
 
@@ -125,7 +126,7 @@ describe('ColorTag', () => {
   it('rises above the overlay of a row link only, not above the bars of a page (#1040)', () => {
     renderDs(
       <>
-        <RowLink href="/email/1" onNavigate={jest.fn()}>
+        <RowLink href="/email/1" onNavigate={vi.fn()}>
           <ColorTag
             label="Design"
             color="#273891"

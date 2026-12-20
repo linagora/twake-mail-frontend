@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import { ListItem } from '@linagora/twake-mui'
 import { screen } from '@testing-library/react'
 

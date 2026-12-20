@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 
 import { renderDs } from '@/ds/testing/renderDs'
@@ -15,7 +16,7 @@ describe('LoginFormFrame', () => {
         isError
         button={<button type="submit">Go</button>}
         version="v.1.0"
-        onSubmit={jest.fn()}
+        onSubmit={vi.fn()}
         data-error-testid="error"
       >
         <input aria-label="Email" />
@@ -39,7 +40,7 @@ describe('LoginFormFrame', () => {
         message="Sign in to continue"
         button={<button type="submit">Go</button>}
         footer={<a href="https://example.com/privacy">Privacy policy</a>}
-        onSubmit={jest.fn()}
+        onSubmit={vi.fn()}
       >
         <input aria-label="Email" />
       </LoginFormFrame>

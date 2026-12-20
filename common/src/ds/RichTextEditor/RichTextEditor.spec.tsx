@@ -1,3 +1,4 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import type { Editor } from '@tiptap/core'
 import { NodeSelection, TextSelection } from '@tiptap/pm/state'
@@ -217,7 +218,7 @@ describe('RichTextEditor', () => {
   })
 
   it('goes to the toolbar with Alt+F10 and leaves Escape in the text to its container', async () => {
-    const handleEscape = jest.fn()
+    const handleEscape = vi.fn()
     // Like the window around the editor, which ignores a handled Escape
     const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
       if (event.key === 'Escape' && !event.defaultPrevented) handleEscape()
@@ -336,12 +337,16 @@ describe('RichTextEditor', () => {
 
   describe('image toolbar', () => {
     beforeEach(() => {
-      jest
-        .spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get')
-        .mockReturnValue(IMAGE_WIDTH)
-      jest
-        .spyOn(HTMLImageElement.prototype, 'naturalHeight', 'get')
-        .mockReturnValue(IMAGE_HEIGHT)
+      vi.spyOn(
+        HTMLImageElement.prototype,
+        'naturalWidth',
+        'get'
+      ).mockReturnValue(IMAGE_WIDTH)
+      vi.spyOn(
+        HTMLImageElement.prototype,
+        'naturalHeight',
+        'get'
+      ).mockReturnValue(IMAGE_HEIGHT)
     })
 
     async function selectImage(): Promise<Editor> {
@@ -456,7 +461,7 @@ describe('RichTextEditor', () => {
       })
 
       it('gives the old text back on Escape, and keeps Escape from the window', async () => {
-        const handleEscape = jest.fn()
+        const handleEscape = vi.fn()
         const editor = await renderEditor(
           '<p>Look <img src="blob:picture" alt="Picture"> here</p>',
           handleEscape
@@ -669,7 +674,7 @@ describe('RichTextEditor', () => {
   })
 
   it('does not submit the form around the editor when a link is applied', async () => {
-    const onSubmit = jest.fn()
+    const onSubmit = vi.fn()
     const created: { editor: Editor | null } = { editor: null }
     renderDs(
       <form

@@ -1,3 +1,4 @@
+import { describe, expect, it, type Mock, vi } from 'vitest'
 import { Menu, MenuItem } from '@linagora/twake-mui'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -6,7 +7,7 @@ import { renderDs } from '@/ds/testing/renderDs'
 
 import { MenuSubmenuItem } from './MenuSubmenu'
 
-function renderMenu(onPick = jest.fn()): jest.Mock {
+function renderMenu(onPick = vi.fn()): Mock {
   renderDs(
     <Menu open anchorEl={document.body} disableEnforceFocus>
       <MenuItem>Star</MenuItem>

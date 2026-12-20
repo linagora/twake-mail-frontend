@@ -1,3 +1,4 @@
+import { describe, expect, it, type Mock, vi } from 'vitest'
 import { fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState, type ReactElement } from 'react'
@@ -24,8 +25,8 @@ function Panes({
   )
 }
 
-function renderPanes(): { onCommit: jest.Mock; separator: HTMLElement } {
-  const onCommit = jest.fn()
+function renderPanes(): { onCommit: Mock; separator: HTMLElement } {
+  const onCommit = vi.fn()
   renderDs(<Panes onCommit={onCommit} />)
   return {
     onCommit,
@@ -50,9 +51,9 @@ describe('PaneSeparator', () => {
   beforeEach(() => {
     // The events of the specs come from no real pointer, which jsdom refuses
     // to capture
-    jest
-      .spyOn(Element.prototype, 'setPointerCapture')
-      .mockImplementation(() => undefined)
+    vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(
+      () => undefined
+    )
   })
 
   it('tells its orientation, value and bounds', () => {
