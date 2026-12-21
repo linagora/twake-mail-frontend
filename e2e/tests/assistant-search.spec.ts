@@ -192,6 +192,26 @@ test.describe('ASSIST the assistant above the results of a search', () => {
       expect(working).not.toBe(null)
       expect.soft(answered?.y).toBeCloseTo(working?.y ?? -1, 0)
 
+      // The reply field fills the card: equal margins, none of 16 px
+      await expect(assistant.replyInput).toBeVisible()
+      const pill = await assistant.replyInput.evaluate(input => {
+        let node: Element | null = input
+        while (
+          node !== null &&
+          parseFloat(getComputedStyle(node).borderTopWidth) === 0
+        ) {
+          node = node.parentElement
+        }
+        const box = node?.getBoundingClientRect()
+        return { left: box?.left ?? 0, right: box?.right ?? 0 }
+      })
+      const around = await assistant.card.boundingBox()
+      const before = pill.left - (around?.x ?? 0)
+      const after = (around?.x ?? 0) + (around?.width ?? 0) - pill.right
+      expect(Math.abs(before - after)).toBeLessThanOrEqual(1)
+      expect(before).toBeGreaterThanOrEqual(0)
+      expect(before).toBeLessThan(16)
+
       await assistant.quickAction('What do I need to do?').click()
       await expect(assistant.allowButton).toBeVisible()
       const card = await assistant.card.boundingBox()
