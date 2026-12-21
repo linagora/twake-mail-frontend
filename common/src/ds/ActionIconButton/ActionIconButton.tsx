@@ -57,8 +57,9 @@ export const ActionIconButton = forwardRef<
       {children}
     </IconButton>
   )
+  // Click-through: the tooltip only repeats the name
   return (
-    <Tooltip title={label}>
+    <Tooltip title={label} disableInteractive>
       {/* A disabled button gets no pointer events: its wrapper shows the tooltip */}
       {props.disabled === true ? (
         <span className="u-flex">{button}</span>
