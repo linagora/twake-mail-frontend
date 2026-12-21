@@ -93,6 +93,7 @@ export function AssistantField({
         setText(event.target.value)
       }}
       onKeyDown={handleKeyDown}
+      fullWidth
       sx={FIELD_SX}
       endAdornment={
         isBusy ? <CircularProgress size={20} aria-label={busyLabel} /> : null
