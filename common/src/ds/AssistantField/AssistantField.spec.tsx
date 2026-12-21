@@ -110,6 +110,16 @@ describe('AssistantField', () => {
     expect(onValueChange).toHaveBeenLastCalledWith('kept!')
   })
 
+  it('shows the empty text the caller keeps, not what was typed', async () => {
+    const onValueChange = jest.fn()
+    renderField({ value: '', onValueChange })
+
+    await userEvent.type(screen.getByRole('textbox'), 'abc')
+
+    expect(screen.getByRole('textbox')).toHaveValue('')
+    expect(onValueChange).toHaveBeenCalledWith('a')
+  })
+
   it('reaches the input through inputRef, to give it the focus', () => {
     const inputRef = { current: null as HTMLInputElement | null }
     renderField({ inputRef })

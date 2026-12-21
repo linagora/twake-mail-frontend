@@ -63,17 +63,23 @@ describe('AssistantPanel', () => {
     ).not.toBeVisible()
   })
 
-  it('asks to toggle with a click, and with the keyboard', async () => {
+  it('asks to toggle with a click', async () => {
     const { onToggle } = renderPanel()
 
     await userEvent.click(screen.getByRole('button', { name: 'Assistant' }))
+
     expect(onToggle).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks to toggle with Enter and with Space, the toggle being the first tab stop', async () => {
+    const { onToggle } = renderPanel()
 
     await userEvent.tab()
     expect(screen.getByRole('button', { name: 'Assistant' })).toHaveFocus()
     await userEvent.keyboard('{Enter}')
     await userEvent.keyboard(' ')
-    expect(onToggle).toHaveBeenCalledTimes(3)
+
+    expect(onToggle).toHaveBeenCalledTimes(2)
   })
 
   it('does not take the focus when it shows', () => {
@@ -125,5 +131,48 @@ describe('AssistantPanel', () => {
         .getByRole('button', { name: 'Assistant' })
         .closest('[role="status"], [aria-live]')
     ).toBe(null)
+  })
+
+  describe('the newest line', () => {
+    const scrollTops = new WeakMap<Element, number>()
+
+    beforeEach(() => {
+      Object.defineProperty(HTMLElement.prototype, 'scrollTop', {
+        configurable: true,
+        get() {
+          return scrollTops.get(this as Element) ?? 0
+        },
+        set(value: number) {
+          scrollTops.set(this as Element, value)
+        }
+      })
+      jest
+        .spyOn(Element.prototype, 'getBoundingClientRect')
+        .mockImplementation(function (this: Element) {
+          const top = this.getAttribute('data-top')
+          return { top: top === null ? 40 : Number(top) } as DOMRect
+        })
+    })
+
+    afterEach(() => {
+      jest.restoreAllMocks()
+      Reflect.deleteProperty(HTMLElement.prototype, 'scrollTop')
+    })
+
+    it('scrolls the lines to the top of the newest one, by the gap that hides it', () => {
+      renderPanel({
+        scrollKey: 1,
+        children: (
+          <>
+            <p>Older</p>
+            <p data-top="100">Newest</p>
+          </>
+        )
+      })
+
+      const scroller = screen.getByText('Newest').parentElement
+      expect(scroller).not.toBe(null)
+      expect(scrollTops.get(scroller as Element)).toBe(60)
+    })
   })
 })

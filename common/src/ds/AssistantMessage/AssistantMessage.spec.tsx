@@ -48,4 +48,25 @@ describe('AssistantMessage', () => {
       'Assistant'
     ])
   })
+
+  it('sets the user on the right and the assistant on the left', () => {
+    renderDs(
+      <>
+        <AssistantMessage author="user" label="You">
+          Hello
+        </AssistantMessage>
+        <AssistantMessage author="assistant" label="Assistant">
+          Hi
+        </AssistantMessage>
+      </>
+    )
+
+    expect(
+      getComputedStyle(screen.getByRole('group', { name: 'You' })).alignItems
+    ).toBe('flex-end')
+    expect(
+      getComputedStyle(screen.getByRole('group', { name: 'Assistant' }))
+        .alignItems
+    ).toBe('flex-start')
+  })
 })

@@ -443,7 +443,9 @@ describe('SearchAssistantCard: when there is a card', () => {
     })
     await elapse(5000)
     expect(screen.queryByRole('region', { name: 'Assistant' })).toBe(null)
-    expect(screen.queryByRole('alert')).toBe(null)
+    expect(
+      screen.queryAllByRole('alert').filter(alert => alert.textContent !== '')
+    ).toEqual([])
   })
 })
 
@@ -787,6 +789,137 @@ describe('SearchAssistantCard: when the search changes', () => {
 
     await visibleText('First')
     expect(calls).toHaveLength(1)
+  })
+})
+
+describe('SearchAssistantCard: what the question waits for and names', () => {
+  it('names a folder and a label it does not know by their ids', async () => {
+    const { calls } = mockHarness(answer('Found'))
+    await mountAnswered(
+      search({
+        scope: { kind: 'mailbox', mailboxId: 'no-such-folder' },
+        label: 'no-such-keyword'
+      })
+    )
+
+    expect(messageOf(calls[0])).toContain('"no-such-folder"')
+    expect(messageOf(calls[0])).toContain('"no-such-keyword"')
+  })
+
+  it('waits for the names of the folders before it asks', async () => {
+    const { calls } = mockHarness(answer('Found'))
+    const jmapServer = makeServer()
+    const release = jmapServer.holdRequests('Mailbox/get')
+    renderCard(
+      search({ scope: { kind: 'mailbox', mailboxId: 'mailbox-receipts' } }),
+      { jmapServer }
+    )
+    await elapse(5000)
+    expect(calls).toHaveLength(0)
+
+    release()
+    await elapse(600)
+
+    await visibleText('Found')
+    expect(calls).toHaveLength(1)
+    expect(messageOf(calls[0])).toContain('"Receipts 2026"')
+  })
+
+  it('waits for the names of the labels before it asks', async () => {
+    const { calls } = mockHarness(answer('Found'))
+    const jmapServer = makeServer()
+    const release = jmapServer.holdRequests('Label/get')
+    renderCard(search({ label: 'work-projects' }), { jmapServer })
+    await elapse(5000)
+    expect(calls).toHaveLength(0)
+
+    release()
+    await elapse(600)
+
+    await visibleText('Found')
+    expect(messageOf(calls[0])).toContain('"Work Projects"')
+  })
+
+  it('does not wait for the folders or the labels of a search that names none', async () => {
+    const { calls } = mockHarness(answer('Found'))
+    const jmapServer = makeServer()
+    jmapServer.holdRequests('Mailbox/get')
+    jmapServer.holdRequests('Label/get')
+    renderCard(search(), { jmapServer })
+    await cardShown()
+    await elapse(600)
+
+    expect(calls).toHaveLength(1)
+  })
+})
+
+describe('SearchAssistantCard: a conversation is not asked again', () => {
+  it('does not ask again when the window gets the focus back or the network comes back', async () => {
+    const { calls } = mockHarness(answer('Found 3 emails'), answer('Again'))
+    await mountAnswered(search())
+    await visibleText('Found 3 emails')
+
+    await act(async () => {
+      window.dispatchEvent(new Event('focus'))
+      document.dispatchEvent(new Event('visibilitychange'))
+      window.dispatchEvent(new Event('offline'))
+      window.dispatchEvent(new Event('online'))
+      await jest.advanceTimersByTimeAsync(5000)
+    })
+
+    expect(calls).toHaveLength(1)
+    expect(visibleMatches('Found 3 emails')).toHaveLength(1)
+  })
+
+  it('does not ask again when the card is mounted a second time at once', async () => {
+    const { calls } = mockHarness(answer('Found 3 emails'))
+    const { controls } = await mountAnswered(search())
+    await visibleText('Found 3 emails')
+
+    await change(controls, c => {
+      c.setMounted(false)
+    })
+    await change(controls, c => {
+      c.setMounted(true)
+    })
+    await elapse(5000)
+
+    expect(calls).toHaveLength(1)
+  })
+
+  it('writes the late answer of a follow-up into its own conversation, which the user finds again', async () => {
+    const { calls, release } = mockPendingHarness()
+    const first = search()
+    const { controls } = renderCard(first)
+    await cardShown()
+    await elapse(600)
+    await release(answer('Answer about A', { session_id: 'a' }))
+    await visibleText('Answer about A')
+    await userEvent
+      .setup({ advanceTimers: jest.advanceTimersByTime })
+      .type(replyField(), 'more on A{Enter}')
+    expect(calls).toHaveLength(2)
+
+    await change(controls, c => {
+      c.setFilter({ ...first, text: 'the other search' })
+    })
+    await elapse(600)
+    expect(calls).toHaveLength(3)
+    await release(answer('Late follow-up of A', { session_id: 'a' }))
+    await release(answer('Answer about B', { session_id: 'b' }))
+
+    await visibleText('Answer about B')
+    expect(screen.queryByText('Late follow-up of A')).toBe(null)
+    expect(screen.queryByText('Answer about A')).toBe(null)
+
+    await change(controls, c => {
+      c.setFilter(first)
+    })
+    await elapse(5000)
+
+    await visibleText('Late follow-up of A')
+    expect(visibleMatches('Answer about A')).toHaveLength(1)
+    expect(calls).toHaveLength(3)
   })
 })
 
@@ -1369,26 +1502,40 @@ describe('SearchAssistantCard: errors', () => {
     }
   )
 
-  it('sends nothing and shows the generic error when the user has no token', async () => {
+  it('sends nothing and shows the generic error when the user has no token, and Retry asks once the token is back', async () => {
     const authService = makeFakeOidcAuthService()
+    const { calls } = mockHarness(answer('Back'))
+    renderCard(search(), { authService })
+    // The JMAP client signs in with the same service: the token goes once the card is up
+    await cardShown()
     jest.mocked(authService.getAuthorizationHeader).mockResolvedValue(null)
-    const { calls } = mockHarness(answer('never'))
-    await mountAnswered(search(), { authService })
+    await elapse(600)
 
     expect(await within(card()).findByRole('alert')).toHaveTextContent(
       'The assistant did not answer. Try again.'
     )
     expect(calls).toHaveLength(0)
+
+    jest
+      .mocked(authService.getAuthorizationHeader)
+      .mockResolvedValue('Bearer token')
+    await userEvent
+      .setup({ advanceTimers: jest.advanceTimersByTime })
+      .click(screen.getByRole('button', { name: 'Retry' }))
+    await visibleText('Back')
+    expect(calls).toHaveLength(1)
   })
 
   it('shows the generic error when the auth service throws', async () => {
     jest.spyOn(console, 'error').mockImplementation(() => undefined)
     const authService = makeFakeOidcAuthService()
+    const { calls } = mockHarness(answer('never'))
+    renderCard(search(), { authService })
+    await cardShown()
     jest
       .mocked(authService.getAuthorizationHeader)
       .mockRejectedValue(new Error('refresh failed'))
-    const { calls } = mockHarness(answer('never'))
-    await mountAnswered(search(), { authService })
+    await elapse(600)
 
     expect(await within(card()).findByRole('alert')).toHaveTextContent(
       'The assistant did not answer. Try again.'
@@ -1404,6 +1551,141 @@ describe('SearchAssistantCard: errors', () => {
     expect(
       screen.getAllByRole('alert').filter(alert => alert.textContent !== '')
     ).toHaveLength(1)
+  })
+})
+
+function groupNames(): (string | null)[] {
+  return within(card())
+    .getAllByRole('group')
+    .map(group => group.getAttribute('aria-label'))
+}
+
+describe('SearchAssistantCard: the turns of the conversation', () => {
+  const user = (): ReturnType<typeof userEvent.setup> =>
+    userEvent.setup({ advanceTimers: jest.advanceTimersByTime })
+
+  it('holds the answer, the request and Allow / Refuse in one Assistant group', async () => {
+    mockHarness(answer('I found 3 emails', { pending_call: PENDING_CALL }))
+    await mountAnswered(search())
+    await screen.findByRole('button', { name: 'Allow' })
+
+    const group = within(card()).getByRole('group', { name: 'Assistant' })
+    expect(groupNames()).toEqual(['Assistant'])
+    expect(group).toHaveTextContent('I found 3 emails')
+    expect(group).toHaveTextContent(PENDING_CALL.request)
+    expect(group).toContainElement(
+      screen.getByRole('button', { name: 'Allow' })
+    )
+  })
+
+  it('separates the user from the assistant, and puts Allow and Refuse in the last turn only', async () => {
+    mockHarness(answer('One'), answer('Two', { pending_call: PENDING_CALL }))
+    await mountAnswered(search())
+    await visibleText('One')
+
+    await user().type(replyField(), 'more{Enter}')
+    await screen.findByRole('button', { name: 'Allow' })
+
+    expect(groupNames()).toEqual(['Assistant', 'You', 'Assistant'])
+    expect(screen.getAllByRole('button', { name: 'Allow' })).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: 'Refuse' })).toHaveLength(1)
+  })
+
+  it('puts the error and Retry in the last assistant turn only', async () => {
+    mockHarness(answer('One'), answer('Two'), json({}, 500))
+    await mountAnswered(search())
+    await visibleText('One')
+    await user().type(replyField(), 'second{Enter}')
+    await visibleText('Two')
+
+    await user().type(replyField(), 'third{Enter}')
+    const alert = await within(card()).findByRole('alert')
+
+    expect(groupNames()).toEqual(['Assistant', 'You', 'Assistant'])
+    expect(
+      within(card()).getAllByRole('group', { name: 'Assistant' })[1]
+    ).toContainElement(alert)
+    expect(screen.getAllByRole('button', { name: 'Retry' })).toHaveLength(1)
+  })
+
+  it('shows no empty assistant turn after a refusal, and the error in a turn of its own when the user spoke last', async () => {
+    mockHarness(
+      answer('I need your OK', { pending_call: PENDING_CALL }),
+      json({ status: 'refused' }),
+      json({}, 500)
+    )
+    await mountAnswered(search())
+    await user().click(await screen.findByRole('button', { name: 'Refuse' }))
+    await visibleText('Refused')
+
+    expect(groupNames()).toEqual(['Assistant', 'You'])
+
+    await user().type(replyField(), 'then what{Enter}')
+    const alert = await within(card()).findByRole('alert')
+
+    expect(groupNames()).toEqual(['Assistant', 'You', 'Assistant'])
+    expect(
+      within(card()).getAllByRole('group', { name: 'Assistant' })[1]
+    ).toContainElement(alert)
+  })
+})
+
+describe('SearchAssistantCard: while it waits for the first answer', () => {
+  it('says "Working…" in the card until the first answer, and not for what follows', async () => {
+    const { release } = mockPendingHarness()
+    renderCard(search())
+    await cardShown()
+    await elapse(600)
+
+    expect(visibleMatches('Working…')).toHaveLength(1)
+    await release(answer('One'))
+    await visibleText('One')
+    expect(visibleMatches('Working…')).toHaveLength(0)
+
+    await userEvent
+      .setup({ advanceTimers: jest.advanceTimersByTime })
+      .type(replyField(), 'more{Enter}')
+    expect(within(card()).getByRole('status')).toHaveTextContent('Working…')
+    expect(visibleMatches('Working…')).toHaveLength(0)
+  })
+
+  it('does not say it once the first question failed', async () => {
+    mockHarness(json({}, 500))
+    await mountAnswered(search())
+    await within(card()).findByRole('alert')
+
+    expect(visibleMatches('Working…')).toHaveLength(0)
+  })
+})
+
+describe('SearchAssistantCard: a quick action that fails', () => {
+  it('shows the error, leaves the reply field empty, and does not show the action as said', async () => {
+    mockHarness(answer('Found 3 emails'), json({}, 500))
+    await mountAnswered(search())
+    await visibleText('Found 3 emails')
+
+    await userEvent
+      .setup({ advanceTimers: jest.advanceTimersByTime })
+      .click(screen.getByRole('button', { name: 'What do I need to do?' }))
+    await within(card()).findByRole('alert')
+
+    expect(replyField()).toHaveValue('')
+    expect(screen.queryByRole('group', { name: 'You' })).toBe(null)
+  })
+})
+
+describe('SearchAssistantCard: without a configuration', () => {
+  it('shows nothing when the app has none', async () => {
+    const { calls } = mockHarness(answer('never'))
+    renderWithProviders(<SearchAssistantCard filter={search()} hasResults />, {
+      authService: makeFakeOidcAuthService(),
+      withJmapSession: true
+    })
+
+    await elapse(5000)
+
+    expect(screen.queryByRole('region', { name: 'Assistant' })).toBe(null)
+    expect(calls).toHaveLength(0)
   })
 })
 
