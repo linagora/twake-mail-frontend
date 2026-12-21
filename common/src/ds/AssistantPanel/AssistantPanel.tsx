@@ -3,7 +3,7 @@
 // lines of the conversation in a scroller of bounded height, a hidden polite
 // live region that announces the latest thing said, one line of buttons and
 // a footer (the reply field). twake-mui has no such panel.
-import { Icon, Assistant, Bottom, Right } from '@linagora/twake-icons'
+import { Icon, Bottom, Right } from '@linagora/twake-icons'
 import { Box, ButtonBase, Typography } from '@linagora/twake-mui'
 import {
   useEffect,
@@ -13,6 +13,7 @@ import {
   type ReactNode
 } from 'react'
 
+import { AssistantIcon } from '@/ds/AssistantIcon/AssistantIcon'
 import { VISUALLY_HIDDEN } from '@/ds/MessageAlert/visuallyHidden'
 
 const CARD_SX = {
@@ -182,7 +183,7 @@ export function AssistantPanel({
         sx={TOGGLE_SX}
         data-testid={toggleTestId}
       >
-        <Icon icon={Assistant} size={20} />
+        <AssistantIcon size={20} />
         <Typography component="span" variant="subtitle2">
           {toggleLabel}
         </Typography>

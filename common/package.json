@@ -41,6 +41,7 @@
     "dompurify": "^3.5.1",
     "emojibase-data": "^18.0.0",
     "linkifyjs": "^4.4.0",
+    "lottie-web": "5.13.0",
     "openid-client": "^6.9.0",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
