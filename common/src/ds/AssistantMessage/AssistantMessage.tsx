@@ -4,7 +4,7 @@
 // speaks, so that nothing relies on the colour or the side alone. Several
 // lines (answer, request, failure) share one turn, and buttons can end it.
 import { Box, Typography } from '@linagora/twake-mui'
-import { Children, type ReactElement, type ReactNode, type Ref } from 'react'
+import { Children, type ReactElement, type ReactNode } from 'react'
 
 const ITEM_SX = { display: 'flex', flexDirection: 'column', gap: 0.5 } as const
 
@@ -27,8 +27,6 @@ export interface AssistantMessageProps {
   children: ReactNode
   /** Buttons that end the turn (Allow, Refuse, Retry) */
   actions?: ReactNode
-  /** Reaches the last line, e.g. to scroll it into view */
-  lastLineRef?: Ref<HTMLDivElement>
 }
 
 /**
@@ -36,14 +34,13 @@ export interface AssistantMessageProps {
  * caption, its lines and its buttons. The caption is hidden from screen
  * readers, the group's name says it.
  *
- * Used by: AssistantSession
+ * Used by: AssistantTurns
  */
 export function AssistantMessage({
   author,
   label,
   children,
-  actions,
-  lastLineRef
+  actions
 }: AssistantMessageProps): ReactElement {
   const isUser = author === 'user'
   const lines = Children.toArray(children)
@@ -63,7 +60,6 @@ export function AssistantMessage({
             component="div"
             variant="body2"
             color={isUser ? 'text.secondary' : 'text.primary'}
-            ref={index === lines.length - 1 ? lastLineRef : undefined}
             sx={TEXT_SX}
           >
             {line}
