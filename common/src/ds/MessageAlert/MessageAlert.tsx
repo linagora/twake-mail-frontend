@@ -14,7 +14,7 @@ import {
   IconButton,
   Tooltip
 } from '@linagora/twake-mui'
-import { useId, type ReactElement } from 'react'
+import { useId, type ReactElement, type Ref } from 'react'
 
 import { VISUALLY_HIDDEN } from './visuallyHidden'
 
@@ -49,6 +49,7 @@ export interface MessageAlertProps {
   description: string
   action?: MessageAlertAction
   dismiss?: MessageAlertDismiss
+  dismissRef?: Ref<HTMLButtonElement>
   className?: string
   'data-testid'?: string
 }
@@ -67,6 +68,7 @@ export function MessageAlert({
   description,
   action,
   dismiss,
+  dismissRef,
   className,
   'data-testid': testId
 }: MessageAlertProps): ReactElement {
@@ -104,6 +106,7 @@ export function MessageAlert({
                     aria-label={dismiss.label}
                     disabled={dismiss.disabled}
                     onClick={dismiss.onClick}
+                    ref={dismissRef}
                     data-testid={dismiss['data-testid']}
                   >
                     <Icon icon={Cross} size={16} />
