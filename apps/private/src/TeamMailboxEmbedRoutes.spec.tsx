@@ -22,6 +22,7 @@ import {
   makeDefaultMailboxes,
   makeEmail,
   makeFakeJmapServer,
+  makeIdentity,
   makeTeamMailboxes,
   type FakeEmail
 } from '@common/testing/fakeJmapServer'
@@ -43,6 +44,14 @@ function renderRoutes(
 ): void {
   const jmapServer = makeFakeJmapServer({
     emails,
+    identities: [
+      makeIdentity({ id: 'identity-alice' }),
+      makeIdentity({
+        id: 'identity-team',
+        name: 'Team',
+        email: 'team@example.com'
+      })
+    ],
     mailboxes: [
       ...makeDefaultMailboxes(),
       ...makeTeamMailboxes({ id: 'team', address: 'team@example.com' }),
@@ -189,6 +198,43 @@ describe('teamMailboxEmbedRouteElements', () => {
     expect(screen.queryByRole('dialog')).toBe(null)
   })
 
+  it('opens a new message from the team address on /compose, over its Inbox', async () => {
+    renderRoutes(`${BASE}/compose`)
+
+    const editor = await screen.findByRole(
+      'textbox',
+      { name: 'Message body' },
+      { timeout: 3000 }
+    )
+    const composer = editor.closest<HTMLElement>('[role="dialog"]')
+    if (composer === null) throw new Error('No composer')
+    expect(
+      await within(composer).findByRole('status', { name: 'Sent by' })
+    ).toHaveTextContent('Alice Martin <alice@example.com>')
+    expect(
+      within(composer).getByTestId('composer-identity-select')
+    ).toHaveTextContent('team@example.com')
+    await waitFor(() => {
+      expect(screen.getByTestId('mailbox-page')).toHaveAttribute(
+        'data-mailbox-id',
+        'team-inbox'
+      )
+    })
+    expect(screen.getByTestId('location')).toHaveTextContent(
+      /^\/mailbox\/team-inbox$/
+    )
+    expect(composer).toBeInTheDocument()
+  })
+
+  it('opens no new message on /compose when the user is not a member of the team mailbox', async () => {
+    renderRoutes(`${BASE}/compose`, 'other')
+
+    expect(
+      await screen.findByTestId('team-mailbox-unavailable')
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).toBe(null)
+  })
+
   it('opens an email of the team mailbox', async () => {
     renderRoutes(`${BASE}/mailbox/team-inbox/email/shared`, 'team', [
       makeEmail({ id: 'shared', mailboxIds: { 'team-inbox': true } })
@@ -264,7 +310,10 @@ describe('teamMailboxEmbedRouteElements', () => {
     ])
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Subject archived' })
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Subject archived'
+      })
     ).toBeInTheDocument()
     expect(screen.getByTestId('location')).toHaveTextContent(
       '/mailbox/team-trash/email/archived'
