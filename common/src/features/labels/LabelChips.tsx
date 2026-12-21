@@ -1,4 +1,4 @@
-import { Box, Tooltip } from '@linagora/twake-mui'
+import { Box } from '@linagora/twake-mui'
 import type { Label } from '@linagora/jmap-client-ts/linagora'
 import type { ReactElement } from 'react'
 
@@ -103,17 +103,16 @@ export function LabelChips({
       ))}
       {hidden > 0 ? (
         <Box component="span" role="listitem" className="u-flex">
-          <Tooltip title={hiddenNames}>
-            <span aria-hidden className="u-flex">
-              <ColorTag
-                label={`+${hidden}`}
-                color="var(--twake-palette-background-default)"
-                textColor="var(--twake-palette-text-primary)"
-                size={size}
-                data-testid="label-chip-more"
-              />
-            </span>
-          </Tooltip>
+          <span aria-hidden className="u-flex">
+            <ColorTag
+              label={`+${hidden}`}
+              color="var(--twake-palette-background-default)"
+              textColor="var(--twake-palette-text-primary)"
+              size={size}
+              tooltip={hiddenNames}
+              data-testid="label-chip-more"
+            />
+          </span>
           <span className="u-visuallyhidden">
             {t('labels.moreNames', { smart_count: hidden, names: hiddenNames })}
           </span>

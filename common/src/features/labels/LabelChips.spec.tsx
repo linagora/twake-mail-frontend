@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import type { Label } from '@linagora/jmap-client-ts/linagora'
 import { useState, type ReactElement } from 'react'
 
+import { RowLink } from '@/ds/RowLink/RowLink'
 import { renderWithProviders } from '@common/testing/renderWithProviders'
 
 import { LabelChips, labelsOfEmail } from './LabelChips'
@@ -53,6 +54,22 @@ describe('LabelChips', () => {
     const list = screen.getByRole('list', { name: 'Labels of the email' })
     expect(within(list).getByTestId('label-chip-more')).toHaveTextContent('+1')
     expect(list).toHaveTextContent('1 more label: Personal')
+  })
+
+  it('names the hidden labels in the tooltip of "+N", above the link of a row (#1387)', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(
+      <RowLink href="/email/1" onNavigate={jest.fn()}>
+        <LabelChips labels={LABELS} max={1} size="small" />
+      </RowLink>
+    )
+
+    const more = screen.getByTestId('label-chip-more')
+    expect(more).toHaveStyle({ position: 'relative', zIndex: '1' })
+    await user.hover(within(more).getByText('+2'))
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'Urgent, Personal'
+    )
   })
 
   it('shows every label without a maximum', () => {
