@@ -161,7 +161,7 @@ looked for and the credentials form shows when there is none, as in
 tmail-flutter), `SSO_BASE_URL` (the issuer; overrides the WebFinger lookup), `SSO_REDIRECT_URI`,
 `SSO_POST_LOGOUT_REDIRECT`, `DEBUG`, `LANG`, `CALENDAR_SPA_URL`,
 `CHAT_SPA_URL`, `WORKPLACE_FQDN_FALLBACK`, `WORKPLACE_EMBEDDING`,
-`TDRIVE_ENABLED`, `SAVE_TO_DRIVE_ENABLED`, `DRIVE_VIEWER_ENABLED`, `NEW_VERSION_CHECK_ENABLED`, `RELEASE_NOTES_URL`, `BASIC_SESSION_SHARING_TIMEOUT_MS` (Basic mode: how long
+`TDRIVE_ENABLED`, `SAVE_TO_DRIVE_ENABLED`, `DRIVE_VIEWER_ENABLED`, `NEW_VERSION_CHECK_ENABLED`, `RELEASE_NOTES_URL`, `PERSONALIZE_DIALOG_ENABLED`, `BASIC_SESSION_SHARING_TIMEOUT_MS` (Basic mode: how long
 a new tab waits for a signed-in tab to share its session before the login
 form, 400 ms by default; the e2e suite lowers it), `PRIVACY_NOTICE_URL` (the
 privacy notice of the deployment, linked next to the AI options of Settings >
@@ -248,6 +248,7 @@ generated `/.env.js` when the `env.file` has no such key, as are
 [Twake Drive picker](#twake-drive-picker)), `SAVE_TO_DRIVE_ENABLED` and
 `DRIVE_VIEWER_ENABLED` ([Save to my Drive](#save-to-my-drive)), `NEW_VERSION_CHECK_ENABLED` and
 `RELEASE_NOTES_URL` ([New version available](#new-version-available)),
+`PERSONALIZE_DIALOG_ENABLED` ([Make Twake Mail yours](#make-twake-mail-yours)),
 `PRIVACY_NOTICE_URL` and `JMAP_UPDATED_PROPERTIES_ENABLED`.
 
 ### Custom logotype
@@ -750,6 +751,17 @@ Drive nothing about the attachments.
 With `DRIVE_VIEWER_ENABLED = true` too, it opens the Drive viewer inside Mail
 instead, full window (the `OPEN` intent of Twake Drive). Turn it on only with
 a Twake Drive that serves that intent: an older one shows an empty frame.
+
+## Make Twake Mail yours
+
+Off unless `PERSONALIZE_DIALOG_ENABLED = true`. On a desktop, the first visit
+opens a dialog with the display choices of Settings > Preferences, one per
+step, each option shown with a picture: "Highlight unread emails" and the
+reading pane. Each choice applies at once; Done or Escape closes the dialog.
+The browser remembers the steps shown, so a step added by a later version
+opens the dialog again for that step alone. With the setting off, the dialog
+never opens. With the `linagora/tmail-frontend` chart, set it in the
+environment of the container (`extraEnv`).
 
 ## New version available
 

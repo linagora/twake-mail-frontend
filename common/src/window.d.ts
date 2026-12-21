@@ -71,6 +71,8 @@ declare global {
     DRIVE_VIEWER_ENABLED?: boolean | string
     /** Offers a reload when the server serves a newer build than the tab's */
     NEW_VERSION_CHECK_ENABLED?: boolean | string
+    /** "Make Twake Mail yours" on a first visit */
+    PERSONALIZE_DIALOG_ENABLED?: boolean | string
     /** Where users read every change, linked under the release notes */
     RELEASE_NOTES_URL?: string
     /** Basic mode: how long a new tab waits for another tab's session, in ms */

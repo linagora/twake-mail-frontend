@@ -24,6 +24,7 @@ import { MailboxSwitcherButton } from '@common/features/delegation/MailboxSwitch
 import { DelegatedAccessGuard } from '@common/features/delegation/DelegatedAccessGuard'
 import { TeamViewGuard } from '@common/features/delegation/TeamViewGuard'
 import { OfflineNotice } from '@common/features/network/OfflineNotice'
+import { PersonalizeDialog } from '@common/features/personalize/PersonalizeDialog'
 import { LoadingAnnouncer } from '@common/features/loading/LoadingAnnouncer'
 import { LabelActionsProvider } from '@common/features/labels/LabelActionsProvider'
 import {
@@ -227,6 +228,7 @@ function AppFrame(): ReactElement {
       <DelegatedAccessGuard />
       <OfflineNotice />
       <SentryReportingSync />
+      <PersonalizeDialog />
       {/* The reply bar of an open email is at the bottom of the screen too */}
       <FeedbackWidget hasBottomAction={showComposeFab || isEmailOpen} />
       <AppHeader

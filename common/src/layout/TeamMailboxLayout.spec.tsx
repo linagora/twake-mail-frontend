@@ -2,6 +2,8 @@ import { fireEvent, screen, within } from '@testing-library/react'
 import { Route } from 'react-router'
 
 import { mockViewport, resetViewport } from '@/ds/testing/mockViewport'
+import { resolveConfig } from '@common/config/config'
+import { PERSONALIZED_STORAGE_KEY } from '@common/features/personalize/personalizeSteps'
 import { TeamMailboxEmbedProvider } from '@common/features/teamMailboxEmbed/TeamMailboxEmbedContext'
 import {
   makeDefaultMailboxes,
@@ -48,5 +50,44 @@ describe('TeamMailboxLayout on a phone', () => {
     fireEvent.wheel(content)
     fireEvent.scroll(content)
     expect(label).toHaveStyle({ gridTemplateColumns: '0fr' })
+  })
+})
+
+describe('TeamMailboxLayout with PERSONALIZE_DIALOG_ENABLED', () => {
+  afterEach(() => {
+    window.localStorage.removeItem(PERSONALIZED_STORAGE_KEY)
+  })
+
+  it('never opens "Make Twake Mail yours" in a team mailbox framed in TwakeSpace', async () => {
+    window.localStorage.removeItem(PERSONALIZED_STORAGE_KEY)
+    const result = resolveConfig(
+      {
+        SERVER_URL: 'https://jmap.example.com',
+        AUTH_MODE: 'basic',
+        PERSONALIZE_DIALOG_ENABLED: 'true'
+      },
+      'https://mail.example.com'
+    )
+    if (!result.ok) throw new Error('invalid test configuration')
+    renderWithProviders(
+      <TeamMailboxEmbedProvider rootId="team">
+        <TeamMailboxLayout />
+      </TeamMailboxEmbedProvider>,
+      {
+        path: '/',
+        withJmapSession: true,
+        config: result.value,
+        jmapServer: makeFakeJmapServer({
+          mailboxes: [
+            ...makeDefaultMailboxes(),
+            ...makeTeamMailboxes({ id: 'team' })
+          ]
+        }),
+        childRoutes: <Route index element={<p>Folder content</p>} />
+      }
+    )
+
+    expect(await screen.findByText('Folder content')).toBeVisible()
+    expect(screen.queryByRole('dialog')).toBe(null)
   })
 })

@@ -167,6 +167,10 @@ config:
   # serves that intent
   driveViewer:
     enabled: false
+  # -- "Make Twake Mail yours": on a first visit on a desktop, a dialog offers
+  # the display choices of Settings > Preferences, each with a picture
+  personalizeDialog:
+    enabled: false
   # -- "New version available": an open tab reads /version.json and offers a
   # reload once the image serves another build
   newVersionCheck:

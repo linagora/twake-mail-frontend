@@ -183,6 +183,7 @@ docker run -d --name "$ENV_FILE_NAME" \
   -e "TWAKE_SPACE_URL=https://space.example.com/it's" -e TDRIVE_ENABLED=true \
   -e SAVE_TO_DRIVE_ENABLED=true -e DRIVE_VIEWER_ENABLED=true \
   -e NEW_VERSION_CHECK_ENABLED=true -e JMAP_UPDATED_PROPERTIES_ENABLED=false \
+  -e PERSONALIZE_DIALOG_ENABLED=true \
   -e 'RELEASE_NOTES_URL=https://chat.example.com/rooms/!release%3Aexample.com' \
   -v "$CONFIG_DIR/env.file:/usr/share/nginx/html/assets/env.file:ro" \
   -v "$CONFIG_DIR/logo.svg:/usr/share/nginx/html/assets/assets/images/ic_logo_with_text.svg:ro" \
@@ -200,6 +201,7 @@ expect 'env.file: TDRIVE_ENABLED from the environment' "$env_js" "*var TDRIVE_EN
 expect 'env.file: SAVE_TO_DRIVE_ENABLED from the environment' "$env_js" "*var SAVE_TO_DRIVE_ENABLED = 'true';*"
 expect 'env.file: DRIVE_VIEWER_ENABLED from the environment' "$env_js" "*var DRIVE_VIEWER_ENABLED = 'true';*"
 expect 'env.file: NEW_VERSION_CHECK_ENABLED from the environment' "$env_js" "*var NEW_VERSION_CHECK_ENABLED = 'true';*"
+expect 'env.file: PERSONALIZE_DIALOG_ENABLED from the environment' "$env_js" "*var PERSONALIZE_DIALOG_ENABLED = 'true';*"
 expect 'env.file: JMAP_UPDATED_PROPERTIES_ENABLED from the environment' "$env_js" "*var JMAP_UPDATED_PROPERTIES_ENABLED = 'false';*"
 expect 'env.file: RELEASE_NOTES_URL from the environment' "$env_js" \
   "*var RELEASE_NOTES_URL = 'https://chat.example.com/rooms/!release%3Aexample.com';*"

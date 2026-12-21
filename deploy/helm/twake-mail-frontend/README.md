@@ -145,6 +145,7 @@ scheme (give the same file twice to keep one logotype). They are mounted with
 | `config.jmapUpdatedPropertiesEnabled` | `true` | `JMAP_UPDATED_PROPERTIES_ENABLED`: when the folders change, read only the properties that did; `false` for the servers, such as Stalwart, that answer only the id of the folders when `updatedProperties` is null |
 | `config.tdrive.enabled` | `false` | Twake Drive picker of the composer, on the Workplace of the user when Drive is installed there |
 | `config.saveToDrive.enabled` | `false` | `SAVE_TO_DRIVE_ENABLED`: "Save to my Drive" on the attachments, with `config.tdrive.enabled`, when the mail server gives download tokens and Drive is installed |
+| `config.personalizeDialog.enabled` | `false` | `PERSONALIZE_DIALOG_ENABLED`: "Make Twake Mail yours" on a first visit on a desktop, the display choices of Settings > Preferences with a picture each |
 | `config.driveViewer.enabled` | `false` | `DRIVE_VIEWER_ENABLED`: with `config.saveToDrive.enabled`, "See in Drive" opens the Drive viewer inside Mail instead of a new tab; needs a Drive that serves the OPEN intent |
 | `config.newVersionCheck.enabled` | `false` | `NEW_VERSION_CHECK_ENABLED`: an open tab offers a reload once the image serves another build (`/version.json`) |
 | `config.newVersionCheck.releaseNotesUrl` | `""` | `RELEASE_NOTES_URL`: http(s) page where users read every change, linked under the release notes of the dialog; no link when empty |

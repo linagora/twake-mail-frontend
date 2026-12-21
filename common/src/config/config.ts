@@ -115,6 +115,11 @@ export interface AppConfig {
    */
   newVersionCheckEnabled: boolean
   /**
+   * "Make Twake Mail yours" opens on a first visit
+   * (`PERSONALIZE_DIALOG_ENABLED`); never when off
+   */
+  personalizeDialogEnabled: boolean
+  /**
    * Where users read every change, linked under the release notes of the
    * new version dialog (`RELEASE_NOTES_URL`); no link when null
    */
@@ -173,6 +178,7 @@ export type RuntimeConfigKey =
   | 'SAVE_TO_DRIVE_ENABLED'
   | 'DRIVE_VIEWER_ENABLED'
   | 'NEW_VERSION_CHECK_ENABLED'
+  | 'PERSONALIZE_DIALOG_ENABLED'
   | 'RELEASE_NOTES_URL'
   | 'PRIVACY_NOTICE_URL'
   | 'BASIC_SESSION_SHARING_TIMEOUT_MS'
@@ -517,6 +523,7 @@ export function resolveConfig(
         source.JMAP_UPDATED_PROPERTIES_ENABLED
       ),
       newVersionCheckEnabled: toBoolean(source.NEW_VERSION_CHECK_ENABLED),
+      personalizeDialogEnabled: toBoolean(source.PERSONALIZE_DIALOG_ENABLED),
       releaseNotesUrl: resolveLinkUrl(source, 'RELEASE_NOTES_URL', warn),
       privacyNoticeUrl: resolveLinkUrl(source, 'PRIVACY_NOTICE_URL', warn),
       basicSessionSharingTimeoutMs: resolveSessionSharingTimeout(source, warn),

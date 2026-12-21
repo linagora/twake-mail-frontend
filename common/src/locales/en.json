@@ -1705,5 +1705,14 @@
       "edit": "Edit template",
       "name": "Template"
     }
+  },
+  "personalize": {
+    "title": "Make Twake Mail yours",
+    "off": "Off",
+    "on": "On",
+    "highlightUnreadOffAlt": "The email list, read and unread emails on the same background",
+    "highlightUnreadOnAlt": "The email list, read emails on a tinted background",
+    "splitViewOffAlt": "An open email over the whole width",
+    "splitViewOnAlt": "An open email beside the email list"
   }
 }

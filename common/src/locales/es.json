@@ -1705,5 +1705,14 @@
       "edit": "Editar plantilla",
       "name": "Plantilla"
     }
+  },
+  "personalize": {
+    "title": "Personaliza Twake Mail",
+    "off": "Desactivado",
+    "on": "Activado",
+    "highlightUnreadOffAlt": "La lista de correos, leídos y no leídos sobre el mismo fondo",
+    "highlightUnreadOnAlt": "La lista de correos, los leídos sobre un fondo sombreado",
+    "splitViewOffAlt": "Un correo abierto a todo el ancho",
+    "splitViewOnAlt": "Un correo abierto junto a la lista de correos"
   }
 }
