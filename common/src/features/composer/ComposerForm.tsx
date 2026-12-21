@@ -497,6 +497,9 @@ function LoadedComposerForm({
           init.templateId !== undefined ||
           content.identityId !== identities[0]?.id))
   )
+  // Opened by the "From" button, which goes: the selector takes the focus,
+  // once (folding the recipients mounts it again)
+  const [isFromFocused, setIsFromFocused] = useState(false)
   const fromId = useId()
   // Sent as a team mailbox, the message goes through its Drafts and Sent
   const identityEmail =
@@ -2200,6 +2203,10 @@ function LoadedComposerForm({
                         disableUnderline
                         fullWidth
                         labelId={fromId}
+                        autoFocus={isFromFocused}
+                        onFocus={() => {
+                          setIsFromFocused(false)
+                        }}
                         value={identityId ?? ''}
                         onChange={event => {
                           handleIdentityChange(event.target.value)
@@ -2272,7 +2279,8 @@ function LoadedComposerForm({
             }
             onShowFrom={
               identities.length > 1 && !isFromShown
-                ? () => {
+                ? focus => {
+                    setIsFromFocused(focus)
                     setIsFromShown(true)
                   }
                 : null
