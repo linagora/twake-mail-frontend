@@ -60,6 +60,8 @@ import {
 } from '@common/features/recovery/RecoveryProvider'
 import { VacationBanner } from '@common/features/vacation/VacationBanner'
 import { useAuthService } from '@common/features/auth/AuthProvider'
+import { useDismissSplash } from '@common/app/splash'
+import { useMailboxes } from '@common/features/mailbox/useMailboxes'
 import {
   PlatformProvider,
   usePlatformSdk,
@@ -204,6 +206,10 @@ function AppFrame(): ReactElement {
   }
 
   useFocusMainOnNavigation(MAIN_CONTENT_ID)
+
+  // The app is ready once its folders are there, or failed to come
+  const mailboxes = useMailboxes()
+  useDismissSplash(!mailboxes.isPending)
 
   useShortcuts({
     c: handleCompose,

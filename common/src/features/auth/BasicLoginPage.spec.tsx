@@ -1,8 +1,9 @@
-import { screen } from '@testing-library/react'
+import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route } from 'react-router'
 
 import { makeFakeBasicAuthService } from '@common/testing/makeFakeAuthService'
+import { isSplashShown, paintSplash } from '@common/testing/paintSplash'
 import { renderWithProviders } from '@common/testing/renderWithProviders'
 
 import { BasicLoginPage } from './BasicLoginPage'
@@ -207,5 +208,19 @@ describe('BasicLoginPage', () => {
 
     expect(screen.getByTestId('full-page-loader')).toBeInTheDocument()
     expect(screen.queryByTestId('login-submit-button')).toBe(null)
+  })
+
+  it('keeps the splash of the page until it shows the form', () => {
+    const service = makeFakeBasicAuthService({ status: 'restoring' })
+    paintSplash()
+    renderLoginPage(service)
+
+    expect(isSplashShown()).toBe(true)
+
+    act(() => {
+      service.store.setState({ status: 'anonymous' })
+    })
+    expect(screen.getByTestId('login-submit-button')).toBeVisible()
+    expect(isSplashShown()).toBe(false)
   })
 })

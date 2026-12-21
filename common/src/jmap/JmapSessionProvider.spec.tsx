@@ -12,6 +12,7 @@ import {
   FAKE_USERNAME,
   makeFakeJmapServer
 } from '@common/testing/fakeJmapServer'
+import { isSplashShown, paintSplash } from '@common/testing/paintSplash'
 import { renderWithProviders } from '@common/testing/renderWithProviders'
 
 import { useJmapClient } from './JmapClientProvider'
@@ -54,6 +55,7 @@ describe('JmapSessionProvider', () => {
       input === FAKE_SESSION_URL && !available
         ? Promise.resolve(new Response('Unavailable', { status: 503 }))
         : fetchSession(input, init)
+    paintSplash()
     renderWithProviders(
       <JmapSessionProvider>
         <SessionSummary />
@@ -62,6 +64,7 @@ describe('JmapSessionProvider', () => {
     )
 
     const retryButton = await screen.findByTestId('session-error-action')
+    expect(isSplashShown()).toBe(false)
     // The whole page: its main landmark, under a level-1 title
     expect(screen.getByRole('main')).toContainElement(
       screen.getByRole('heading', { level: 1 })

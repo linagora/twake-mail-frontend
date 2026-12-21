@@ -1,5 +1,6 @@
 import { screen } from '@testing-library/react'
 
+import { isSplashShown, paintSplash } from '@common/testing/paintSplash'
 import { renderWithProviders } from '@common/testing/renderWithProviders'
 
 import { ConfigErrorScreen } from './ConfigErrorScreen'
@@ -16,6 +17,16 @@ describe('ConfigErrorScreen', () => {
         name: 'Twake Mail is not configured'
       })
     )
+  })
+
+  it('ends the splash of the page', () => {
+    paintSplash()
+
+    renderWithProviders(
+      <ConfigErrorScreen errors={['SERVER_URL is missing']} />
+    )
+
+    expect(isSplashShown()).toBe(false)
   })
 
   it('lists the errors for the administrator', () => {

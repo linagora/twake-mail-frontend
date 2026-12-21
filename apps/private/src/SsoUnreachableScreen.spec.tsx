@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
+import { isSplashShown, paintSplash } from '@common/testing/paintSplash'
 import { renderWithProviders } from '@common/testing/renderWithProviders'
 
 import { SsoUnreachableScreen } from './SsoUnreachableScreen'
@@ -33,6 +34,16 @@ describe('SsoUnreachableScreen', () => {
         name: 'Error! An error occurred. Please try again later.'
       })
     )
+  })
+
+  it('ends the splash of the page', () => {
+    paintSplash()
+
+    renderWithProviders(
+      <SsoUnreachableScreen reason="sso-unreachable" onRetry={jest.fn()} />
+    )
+
+    expect(isSplashShown()).toBe(false)
   })
 
   it('focuses Retry, which retries', async () => {

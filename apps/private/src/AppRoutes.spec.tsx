@@ -7,6 +7,7 @@ import {
   makeFakeBasicAuthService,
   makeFakeOidcAuthService
 } from '@common/testing/makeFakeAuthService'
+import { isSplashShown, paintSplash } from '@common/testing/paintSplash'
 import { renderWithProviders } from '@common/testing/renderWithProviders'
 import { listEmailsOneByOne } from '@common/testing/emailsOneByOne'
 
@@ -128,7 +129,11 @@ describe('AppRoutes', () => {
     act(() =>
       authService.store.setState({
         status: 'authenticated',
-        user: { email: 'alice@example.com', name: 'Alice', workplaceFqdn: null }
+        user: {
+          email: 'alice@example.com',
+          name: 'Alice',
+          workplaceFqdn: null
+        }
       })
     )
 
@@ -157,9 +162,11 @@ describe('AppRoutes', () => {
       Promise.resolve({ ok: false as const, error: 'timeout' })
     )
     jest.spyOn(console, 'error').mockImplementation(() => undefined)
+    paintSplash()
     renderWithProviders(<AppRoutes />, { authService })
 
     const retryButton = await screen.findByTestId('sso-error-action')
+    expect(isSplashShown()).toBe(false)
     // The whole page: its main landmark, under a level-1 title
     expect(screen.getByRole('main')).toContainElement(
       screen.getByRole('heading', { level: 1 })
@@ -220,6 +227,7 @@ describe('AppRoutes', () => {
       })
     )
     jest.spyOn(console, 'error').mockImplementation(() => undefined)
+    paintSplash()
     renderWithProviders(<AppRoutes />, {
       route: '/callback?code=abc',
       authService
@@ -228,6 +236,7 @@ describe('AppRoutes', () => {
     expect(
       await screen.findByTestId('callback-error-action')
     ).toHaveTextContent('Reconnect')
+    expect(isSplashShown()).toBe(false)
     // The whole page: its main landmark, under a level-1 title
     expect(screen.getByRole('main')).toContainElement(
       screen.getByRole('heading', { level: 1 })
