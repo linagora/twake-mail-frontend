@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react'
 
 import { renderDs } from '@/ds/testing/renderDs'
+import { declaredStyle } from '@common/testing/declaredStyle'
 
 import { CompactRowLines } from './CompactRowLines'
 
@@ -99,7 +100,7 @@ describe('CompactRowLines', () => {
       expect(count).toHaveTextContent('(2)')
       expect(count).toHaveStyle({ fontSize: '14px', fontWeight: 400 })
       for (const text of [sender, count]) {
-        expect(getComputedStyle(text).color).toBe(
+        expect(declaredStyle(text, 'color')).toBe(
           `var(--twake-palette-text-${colour})`
         )
       }
@@ -124,6 +125,6 @@ describe('CompactRowLines', () => {
     const ends = screen.getByTestId('mark').parentElement
     expect(ends).toBe(screen.getByTestId('date').parentElement)
     // One step of the spacing scale of twake-mui (8 px)
-    expect(ends).toHaveStyle({ gap: 'var(--twake-spacing)' })
+    expect(declaredStyle(ends as Element, 'gap')).toBe('var(--twake-spacing)')
   })
 })
