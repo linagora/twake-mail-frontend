@@ -892,6 +892,8 @@
       "threadToggle": "Kích hoạt tổng hợp thư của cuộc hội thoại",
       "splitViewDescription": "Trên máy tính, danh sách thư vẫn hiển thị khi bạn đọc thư.",
       "splitViewToggle": "Ngăn đọc",
+      "highlightUnreadToggle": "Làm nổi bật email chưa đọc",
+      "highlightUnreadDescription": "Dùng màu nền riêng để phân biệt email chưa đọc với email đã đọc.",
       "spamReportsDescription": "Nhắc định kỳ kiểm tra thư rác",
       "spamReportsToggle": "Bật báo cáo thư rác",
       "labelsDescription": "Hiển thị các nhãn được gán cho email trực tiếp trong danh sách tin nhắn để phân loại dễ dàng hơn.",
@@ -919,7 +921,8 @@
         "smartFeatures": "Tính năng thông minh",
         "writing": "Soạn thư",
         "teamMailboxes": "Hộp thư nhóm",
-        "quickActions": "Thao tác nhanh khi di chuột"
+        "quickActions": "Thao tác nhanh khi di chuột",
+        "messageList": "Danh sách thư"
       },
       "anonymousTeamToggle": "Luôn gửi ẩn danh khi gửi từ hộp thư nhóm",
       "anonymousTeamDescription": "Thư gửi từ hộp thư nhóm không có tiêu đề Sender: người nhận thấy địa chỉ của nhóm, không phải của bạn. Bạn vẫn có thể thay đổi cho từng thư trong trình soạn thư.",
