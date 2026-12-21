@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useRouteError } from 'react-router'
 
 import { ErrorScreen } from '@/ds/ErrorScreen/ErrorScreen'
 import { reportRenderError } from '@common/app/sentry'
+import { useDismissSplash } from '@common/app/splash'
 import { useI18n } from '@common/i18n/useI18n'
 
 /**
@@ -15,6 +16,7 @@ export function RouteErrorScreen(): ReactElement {
   const error = useRouteError()
   const navigate = useNavigate()
   const { pathname, search, hash } = useLocation()
+  useDismissSplash()
 
   useEffect(() => {
     reportRenderError(error, '')

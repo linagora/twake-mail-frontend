@@ -639,3 +639,10 @@ Decisions taken on Mail, oldest first. The log starts on 2026-11-20 with the rec
 - Decided by: Crash-- (CTO), 2026-12-20.
 - Why: jsdom 31 has its own CSS engine; the audit of 2026-12-11 measured 19 % less CPU on ComposerForm and `getByRole` ten times faster than jsdom 30.
 - Scope: the unit tests.
+
+## 2026-12-21, [UX] One splash screen from the first paint to the mailbox
+
+- Decision: the webmail opens on a splash, the icon of Twake Mail (the drawing of `favicon.svg`, inlined so that it shows with the first paint, 96 px) centred on the background of the page (`background.default` of the colour scheme the head script picks). `public/index.html` paints it over the page, outside `#root`, so that the loading views of the app (configuration, sign-in, callback, JMAP session, folders) show under it unseen. It shows in the frame of Twake Workplace too, and `#root` is `aria-busy` while it is there. It goes away when the folders are loaded or failed to load with the layout of the mail mounted, with a fade of 200 ms (none when the user asks for less motion). Every screen that is not a loading view ends it at once: the configuration error, the SSO out of reach, the login error, the failed callback, the session error, the crash screens, the basic login form; the "updated" screen of `index.html` replaces it. Should the app never end it, it leaves after 20 s and the screens of the app show. After 8 s, the text asking to check the connection shows under the icon. The facade of a team mailbox and the intents page, in the frame or the window of another app (their login callback too), keep the boot shell.
+- Decided by: Crash-- (CTO), 2026-12-21, [#1418](https://github.com/linagora/twake-mail-frontend/issues/1418)
+- Why: the spinner of the boot shell, the spinner of each boot step and the skeletons of the layout each repainted the whole page on arrival.
+- Scope: `public/index.html`, `common/src/app/splash.ts` and the screens that end the splash. The skeletons after the arrival (list, reading view, search) do not change.

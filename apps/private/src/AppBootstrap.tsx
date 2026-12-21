@@ -4,6 +4,7 @@ import { WithoutTablets } from '@/ds/useScreenSize/useScreenSize'
 import { connectSpaceOverlay } from '@linagora/twake-mui'
 import { AppProviders } from '@common/app/AppProviders'
 import { makeQueryClient } from '@common/app/queryClient'
+import { useDismissSplash } from '@common/app/splash'
 import { FullPageLoader } from '@common/components/FullPageLoader'
 import { completeConfig } from '@common/config/completeConfig'
 import type { AppConfig } from '@common/config/config'
@@ -80,6 +81,8 @@ export function AppBootstrap({ config }: AppBootstrapProps): ReactElement {
   )
   const [embed] = useState(() => findTeamMailboxEmbed(config))
   const [intents] = useState(findIntentsPage)
+  // Their loading views are their own, even on the callback of the webmail
+  useDismissSplash(embed !== null || intents !== null)
   // Framed by TwakeSpace, the composer and the dialogs go onto its page
   const [overlay] = useState(() =>
     embed === null ? null : connectSpaceOverlay(reportOverlayRegion)

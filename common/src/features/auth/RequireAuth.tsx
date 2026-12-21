@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactElement, type ReactNode } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router'
 
 import { ErrorScreen } from '@/ds/ErrorScreen/ErrorScreen'
+import { useDismissSplash } from '@common/app/splash'
 import { FullPageLoader } from '@common/components/FullPageLoader'
 import { useI18n } from '@common/i18n/useI18n'
 
@@ -51,6 +52,8 @@ export function RequireAuth({
     }
     void startSsoLogin()
   }, [mustStartSsoLogin, service, attempt])
+
+  useDismissSplash(loginError !== null)
 
   const handleRetry = (): void => {
     setLoginError(null)

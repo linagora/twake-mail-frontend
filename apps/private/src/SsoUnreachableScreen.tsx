@@ -2,6 +2,7 @@ import type { ReactElement } from 'react'
 
 import { ErrorScreen } from '@/ds/ErrorScreen/ErrorScreen'
 import { useDocumentTitle } from '@common/app/DocumentTitleProvider'
+import { useDismissSplash } from '@common/app/splash'
 import { useI18n } from '@common/i18n/useI18n'
 
 export interface SsoUnreachableScreenProps {
@@ -25,6 +26,7 @@ export function SsoUnreachableScreen({
     : t('common.errorOccurred')
   // The title of the tab stays short
   useDocumentTitle(isUnreachable ? title : t('login.startErrorTitle'))
+  useDismissSplash()
 
   return (
     <ErrorScreen
