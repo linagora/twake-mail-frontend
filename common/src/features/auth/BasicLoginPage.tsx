@@ -8,6 +8,7 @@ import {
   type SubmitEvent,
   type ReactElement
 } from 'react'
+import { flushSync } from 'react-dom'
 import { Navigate, useLocation } from 'react-router'
 
 import { LoginButton } from '@/ds/LoginButton/LoginButton'
@@ -87,6 +88,7 @@ function BasicLoginForm({
   const [loginError, setLoginError] = useState<BasicLoginError | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isPasswordShown, setIsPasswordShown] = useState(false)
+  const usernameRef = useRef<HTMLInputElement>(null)
   const passwordRef = useRef<HTMLInputElement>(null)
   const config = useAppConfig()
 
@@ -103,8 +105,19 @@ function BasicLoginForm({
       username: username.trim() === '',
       password: password === ''
     }
-    setFieldErrors(errors)
-    if (errors.username || errors.password) return
+    // Rendered before the focus moves, so that the field is announced with
+    // its error
+    flushSync(() => {
+      setFieldErrors(errors)
+    })
+    if (errors.username) {
+      usernameRef.current?.focus()
+      return
+    }
+    if (errors.password) {
+      passwordRef.current?.focus()
+      return
+    }
 
     setIsSubmitting(true)
     setLoginError(null)
@@ -194,6 +207,7 @@ function BasicLoginForm({
           autoFocus
           required
           errorText={fieldErrors.username ? t('login.requiredEmail') : null}
+          inputRef={usernameRef}
           data-testid="login-username-input"
         />
         <LoginTextField

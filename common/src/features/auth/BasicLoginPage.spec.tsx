@@ -81,6 +81,43 @@ describe('BasicLoginPage', () => {
     expect(service.login).not.toHaveBeenCalled()
   })
 
+  it('moves the focus to the empty email, described by its error', async () => {
+    renderLoginPage()
+
+    await userEvent.click(screen.getByTestId('login-submit-button'))
+
+    const email = screen.getByTestId('login-username-input')
+    expect(email).toHaveFocus()
+    expect(email).toHaveAccessibleDescription('Email is required')
+  })
+
+  it('describes the empty email by its error when it gets the focus', async () => {
+    renderLoginPage()
+    const email = screen.getByTestId('login-username-input')
+    let describedByOnFocus: string | null = null
+    email.addEventListener('focus', () => {
+      describedByOnFocus = email.getAttribute('aria-describedby')
+    })
+
+    await userEvent.click(screen.getByTestId('login-submit-button'))
+
+    expect(describedByOnFocus).not.toBe(null)
+  })
+
+  it('moves the focus to the empty password when the email is typed', async () => {
+    renderLoginPage()
+
+    await userEvent.type(
+      screen.getByTestId('login-username-input'),
+      'alice@example.com'
+    )
+    await userEvent.click(screen.getByTestId('login-submit-button'))
+
+    const password = screen.getByTestId('login-password-input')
+    expect(password).toHaveFocus()
+    expect(password).toHaveAccessibleDescription('Password is required')
+  })
+
   it('signs in and goes back to the page asked for', async () => {
     const service = makeFakeBasicAuthService({ status: 'anonymous' })
     service.login = jest.fn(() => {
