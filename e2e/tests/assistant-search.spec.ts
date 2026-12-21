@@ -127,7 +127,7 @@ test.describe('ASSIST the assistant above the results of a search', () => {
 
     // The SSO keeps no session over a reload: sign in and search again
     await page.reload()
-    await new LoginPage(page).loginWithDex()
+    await new LoginPage(page).signInOnDexForm()
     const search = await new SearchPage(page).search(word)
     await expect(search.emailList.getByTestId('email-list-item')).toHaveCount(1)
 

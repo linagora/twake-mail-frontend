@@ -68,6 +68,15 @@ export class LoginPage {
   /** The app in OIDC mode (the `oidc` suite): Dex's static alice */
   async loginWithDex(): Promise<MailboxPage> {
     await this.page.goto('/')
+    return this.signInOnDexForm()
+  }
+
+  /**
+   * Signs in on the Dex form the page is being sent to (after `goto('/')`, or
+   * after a reload the app answers with the SSO redirect), without loading
+   * the app again
+   */
+  async signInOnDexForm(): Promise<MailboxPage> {
     await this.page.waitForURL(url => url.pathname.startsWith('/dex/'))
     await this.page
       .getByRole('textbox', { name: /email/i })
