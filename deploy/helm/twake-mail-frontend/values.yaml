@@ -178,8 +178,8 @@ config:
   # options of Settings > Preferences (what they send to the AI service);
   # no link when empty
   privacyNoticeUrl: ""
-  # -- https URL of the Twake Harness behind the assistant button next to
-  # the search (OIDC sign-in only); its origin is added to connect-src, and
+  # -- https URL of the Twake Harness behind the assistant card above the
+  # results of a search (OIDC sign-in only); its origin is added to connect-src, and
   # it must answer CORS for the origin of the app; no assistant when empty
   assistantApiUrl: ""
   # -- JavaScript appended to .env.js as is, for a variable this chart does not

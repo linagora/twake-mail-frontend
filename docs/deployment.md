@@ -777,13 +777,20 @@ container (`extraEnv`, see [Mounting an `env.file`](#mounting-an-envfile)).
 ## The assistant
 
 Off unless `ASSISTANT_API_URL` is an https URL (Helm: `config.assistantApiUrl`)
-and the user signed in with OIDC. An assistant button then sits left of the
-search field (desktop, and the bar of tablets and phones): it replaces the
-search with a field that posts the messages of the user to the Twake Harness
-(`POST /v1/chat`, then `/v1/pending-calls/:id/approve` or `refuse` for the
-actions the user must allow), with the bearer token of the user. Closing the
-field forgets the conversation. Basic authentication has no bearer token, so
-it never shows the button.
+and the user signed in with OIDC. A search that asks for something then shows
+an assistant card above its results (the search field is the same as without
+an assistant, and the results never wait for the card). Once the search has
+been still for 600 ms, the card posts a question about it to the Twake
+Harness (`POST /v1/chat`, read only), with the bearer token of the user, and
+shows the answer. Up to three quick actions that fit the search, a reply
+field, and Allow and Refuse for an action the user must allow
+(`/v1/pending-calls/:id/approve` or `refuse`) continue the same conversation.
+The conversation of a search stays in memory until the tab has left that
+search for 30 minutes or the session ends; the card can be folded, a choice
+kept in the browser, and a folded card sends nothing. There is no card in a
+delegated or a team mailbox, nor when the Harness answers 403 (no assistant
+for the account). Basic authentication has no bearer token, so it never shows
+the card.
 
 - The Harness must accept the token Mail gets from the SSO (its audience) and
   answer CORS for the origin of the app, `Authorization` and `Content-Type`

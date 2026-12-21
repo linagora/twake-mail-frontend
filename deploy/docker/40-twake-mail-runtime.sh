@@ -302,7 +302,7 @@ if [ -n "$server_origin" ] && [ -z "$sso_base_url" ] && [ "$auth_mode" != basic 
   fi
 fi
 
-# The Twake Harness of the assistant bar (ASSISTANT_API_URL): the browser posts
+# The Twake Harness of the assistant card (ASSISTANT_API_URL): the browser posts
 # the messages of the user to it
 assistant_api_url=$(env_js_value ASSISTANT_API_URL)
 if [ -n "$assistant_api_url" ]; then
