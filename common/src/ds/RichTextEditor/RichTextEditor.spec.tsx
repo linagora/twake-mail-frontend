@@ -294,6 +294,26 @@ describe('RichTextEditor', () => {
     expect(editor.getText()).toBe(`${TAB_TEXT}Hello`)
   })
 
+  it('leaves the text and Ctrl+Enter to what holds the editor (#1322)', async () => {
+    const editor = await renderEditor(
+      '<p>first line</p><p>second line keep</p>'
+    )
+    const text = screen.getByRole('textbox', { name: 'Message body' })
+    const end = editor.state.doc.content.size - 1
+    act(() => {
+      editor.commands.setTextSelection({ from: end - 4, to: end })
+      editor.view.focus()
+    })
+    const onKeyDown = jest.fn()
+    document.addEventListener('keydown', onKeyDown)
+
+    fireEvent.keyDown(text, { key: 'Enter', keyCode: 13, ctrlKey: true })
+
+    document.removeEventListener('keydown', onKeyDown)
+    expect(editor.getHTML()).toBe('<p>first line</p><p>second line keep</p>')
+    expect(onKeyDown).toHaveBeenCalledTimes(1)
+  })
+
   it('still indents a list item with Tab', async () => {
     const editor = await renderEditor(
       '<ul><li><p>one</p></li><li><p>two</p></li></ul>'

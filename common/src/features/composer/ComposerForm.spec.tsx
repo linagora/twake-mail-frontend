@@ -343,6 +343,33 @@ describe('ComposerForm', () => {
       expect(jmapServer.submitted).toHaveLength(1)
     })
 
+    it('sends the selected text as it is with Ctrl+Enter (#1322)', async () => {
+      const { jmapServer } = renderComposer()
+      const composer = await openComposer()
+      await fill(composer, { to: 'bob@example.com', subject: 'Selected' })
+      const body = within(composer).getByRole('textbox', {
+        name: 'Message body'
+      })
+      await userEvent.click(body)
+      await userEvent.keyboard('Keep this text')
+      const words = within(body).getByText('Keep this text')
+      document.getSelection()?.selectAllChildren(words)
+      fireEvent(document, new Event('selectionchange'))
+
+      fireEvent.keyDown(body, { key: 'Enter', keyCode: 13, ctrlKey: true })
+
+      expect(await screen.findByTestId('toast')).toHaveTextContent(
+        'Message has been sent successfully'
+      )
+      const sent = jmapServer.emails.find(
+        email => email.id === jmapServer.submitted[0]
+      )
+      const html = Object.values(sent?.bodyValues ?? {})
+        .map(value => value.value)
+        .join('')
+      expect(html).toContain('Keep this text')
+    })
+
     it('says the user is offline when the sending fails without network, and keeps the message', async () => {
       const { jmapServer } = renderComposer()
       const composer = await openComposer()
