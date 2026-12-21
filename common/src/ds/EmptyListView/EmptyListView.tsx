@@ -1,6 +1,7 @@
 // Upstream to twake-ui: no, a composition of twake-mui's `Empty` with its
-// tile look and the open envelope of twake-icons, for every empty email list.
-import { EmailOpen } from '@linagora/twake-icons'
+// tile look and the envelope of the Mail app icon of twake-icons, for every
+// empty email list.
+import { Mail } from '@linagora/twake-icons'
 import { Empty } from '@linagora/twake-mui'
 import type { ReactElement } from 'react'
 
@@ -12,7 +13,7 @@ export interface EmptyListViewProps {
 }
 
 /**
- * An empty list of emails: a decorative open envelope on twake-mui's empty
+ * An empty list of emails: the decorative Mail app icon on twake-mui's empty
  * state tile, the reason as a title and an optional hint below.
  */
 export function EmptyListView({
@@ -22,7 +23,7 @@ export function EmptyListView({
 }: EmptyListViewProps): ReactElement {
   return (
     <Empty
-      icon={EmailOpen}
+      icon={Mail}
       iconLook="tile"
       title={title}
       text={text}
