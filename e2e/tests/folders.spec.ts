@@ -185,32 +185,42 @@ test.describe('MBX folders', () => {
     }
   )
 
-  test('MBX-07 (receiving part) a team mailbox is listed apart, its emails under its INBOX', async ({
-    page,
-    user,
-    users,
-    jmap
-  }) => {
-    const team = await users.createTeamMailbox({ members: [user] })
-    await jmap.sendEmail({
-      to: team.email,
-      subject: 'for the team',
-      text: 'hello team'
-    })
+  test(
+    'MBX-07 an email sent from the composer to a team mailbox lands under its INBOX',
+    { tag: '@mobile' },
+    async ({ page, user, users, jmap }) => {
+      const team = await users.createTeamMailbox({ members: [user] })
+      const teamInbox = await jmap.findMailboxByName('INBOX', {
+        namespace: `TeamMailbox[${team.email}]`
+      })
 
-    const teamInbox = await jmap.findMailboxByName('INBOX', {
-      namespace: `TeamMailbox[${team.email}]`
-    })
+      const mailbox = await new LoginPage(page).loginAs(user)
+      const composer = await mailbox.compose()
+      await composer.fill({
+        to: [team.email],
+        subject: 'for the team',
+        body: 'hello team'
+      })
+      await composer.send()
+      await expect(mailbox.toast).toContainText(
+        'Message has been sent successfully'
+      )
+      await jmap.waitForEmail({
+        subject: 'for the team',
+        mailboxId: teamInbox.id
+      })
 
-    const mailbox = await new LoginPage(page).loginAs(user)
-    await expect(mailbox.teamMailboxesSection).toContainText('Team mailboxes')
-    await mailbox.toggleFolder({ name: team.name })
-    // By its id: it is named Inbox, as the Inbox of the user
-    await mailbox.openFolder({ id: teamInbox.id })
+      await mailbox.toggleFolder({ name: team.name })
+      await expect(mailbox.teamMailboxesSection).toContainText(
+        'Team mailboxes'
+      )
+      // By its id: it is named Inbox, as the Inbox of the user
+      await mailbox.openFolder({ id: teamInbox.id })
 
-    await expect(mailbox.emailRow('for the team')).toBeVisible()
-    await expectNoA11yViolations(page)
-  })
+      await expect(mailbox.emailRow('for the team')).toBeVisible()
+      await expectNoA11yViolations(page)
+    }
+  )
 
   test('MBX-10 "Empty Trash" from the folder menu removes the Trash subfolders', async ({
     page,
