@@ -8,6 +8,11 @@ import { AssistantColor, Icon } from '@linagora/twake-icons'
 import { Box } from '@linagora/twake-mui'
 import { useEffect, useRef, useState, type ReactElement } from 'react'
 
+// The star of the set fills its box (18 px of 20), the first frame of the
+// animation leaves margins (14.5 px of 20): measured in a browser at 20 px,
+// so the still star is drawn smaller for both to look alike
+const STILL_RATIO = 0.8
+
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
 
 /** Asked at each pointer entry: the setting may change while the page is open */
@@ -118,9 +123,18 @@ export function AssistantIcon({ size = 24 }: AssistantIconProps): ReactElement {
       ref={box}
       aria-hidden
       data-testid="assistant-icon"
-      sx={{ display: 'inline-flex', flexShrink: 0, width: size, height: size }}
+      sx={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        flexShrink: 0,
+        width: size,
+        height: size
+      }}
     >
-      {isDrawn ? null : <Icon icon={AssistantColor} size={size} />}
+      {isDrawn ? null : (
+        <Icon icon={AssistantColor} size={size * STILL_RATIO} />
+      )}
     </Box>
   )
 }
