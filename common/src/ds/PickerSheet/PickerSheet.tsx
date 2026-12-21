@@ -1,7 +1,9 @@
 // Upstream to twake-ui: yes. A modal that holds a picker (a filter field and
 // its list): a centred dialog on desktop and tablets, a sheet rising from the
-// bottom edge on phones, with a title and a close button in both. twake-mui's
-// `Dialog` is always centred and its `Drawer` has no title.
+// bottom edge on phones, with a title and a close button in both. With an
+// anchor, a card above the element that opened it instead of the centred
+// dialog (the sheet stays on phones). twake-mui's `Dialog` is always centred
+// and its `Drawer` has no title.
 import { Icon, Cross } from '@linagora/twake-icons'
 import {
   Box,
@@ -10,6 +12,7 @@ import {
   DialogTitle,
   Drawer,
   IconButton,
+  Popover,
   Tooltip
 } from '@linagora/twake-mui'
 import { useId, type ReactElement, type ReactNode } from 'react'
@@ -29,9 +32,27 @@ export interface PickerSheetProps {
    * inserted) instead of back to what opened it
    */
   disableRestoreFocus?: boolean
+  /**
+   * On desktop and tablets, the picker opens as a card above this element
+   * (its left edges aligned), named by `title` without showing it; on
+   * phones it stays a sheet
+   */
+  anchorEl?: HTMLElement | null
   'data-testid'?: string
   closeButtonTestId?: string
 }
+
+/** Width of the anchored card */
+const CARD_WIDTH = 332
+/** Between the anchor and the card */
+const ANCHOR_GAP = 8
+const CARD_SX = {
+  width: CARD_WIDTH,
+  maxWidth: 'calc(100vw - 32px)',
+  borderRadius: 2,
+  mt: `-${ANCHOR_GAP}px`,
+  p: 1
+} as const
 
 const SHEET_SX = {
   borderTopLeftRadius: 16,
@@ -53,6 +74,7 @@ export function PickerSheet({
   closeLabel,
   children,
   disableRestoreFocus = false,
+  anchorEl = null,
   'data-testid': testId,
   closeButtonTestId
 }: PickerSheetProps): ReactElement {
@@ -108,6 +130,33 @@ export function PickerSheet({
         {header}
         <Box className="u-ph-1 u-pb-1 u-ov-auto">{children}</Box>
       </Drawer>
+    )
+  }
+  if (anchorEl !== null) {
+    return (
+      <Popover
+        open={open}
+        anchorEl={anchorEl}
+        onClose={onClose}
+        anchorOrigin={{ vertical: 'top', horizontal: 'left' }}
+        transformOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+        disableRestoreFocus={disableRestoreFocus}
+        slotProps={{
+          paper: {
+            role: 'dialog',
+            'aria-modal': true,
+            'aria-labelledby': titleId,
+            // @ts-expect-error data attributes are valid on the paper
+            'data-testid': testId,
+            sx: CARD_SX
+          }
+        }}
+      >
+        <h2 id={titleId} className="u-visuallyhidden">
+          {title}
+        </h2>
+        {children}
+      </Popover>
     )
   }
   return (

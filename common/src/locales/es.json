@@ -547,7 +547,17 @@
         "delete": "Guardar y eliminar el borrador",
         "keep": "Guardar y conservar el borrador"
       },
-      "saving": "Guardando la plantilla"
+      "saving": "Guardando la plantilla",
+      "untitled": "Nueva plantilla",
+      "saveButton": "Guardar",
+      "waitForUploads": "Espera a que terminen de subirse los archivos adjuntos",
+      "waitForInsertion": "Espera a que se inserte la plantilla",
+      "close": {
+        "title": "¿Guardar los cambios de esta plantilla?",
+        "message": "Los cambios de esta plantilla aún no se han guardado.",
+        "save": "Guardar",
+        "discard": "Descartar"
+      }
     },
     "drive": {
       "attach": "Adjuntar desde Drive",
@@ -1719,5 +1729,18 @@
     "required": "Exigida por el mensaje original",
     "chipRequired": "Difusión restringida, exigida por el mensaje original",
     "bannerDescription": "Este mensaje no se puede reenviar ni imprimir. Una respuesta también se envía en difusión restringida, solo a los participantes de la conversación."
+  },
+  "templates": {
+    "create": "Crear",
+    "createTooltip": "Crear una plantilla",
+    "empty": {
+      "title": "Aún no hay plantillas",
+      "text": "Guarde como plantilla en el editor. Sus plantillas aparecerán aquí."
+    },
+    "row": {
+      "use": "Usar plantilla",
+      "edit": "Editar plantilla",
+      "name": "Plantilla"
+    }
   }
 }

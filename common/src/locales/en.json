@@ -547,7 +547,17 @@
         "delete": "Save and delete the draft",
         "keep": "Save and keep the draft"
       },
-      "saving": "Saving template"
+      "saving": "Saving template",
+      "untitled": "New template",
+      "saveButton": "Save",
+      "waitForUploads": "Wait for the attachments to finish uploading",
+      "waitForInsertion": "Wait for the template to be inserted",
+      "close": {
+        "title": "Save the changes to this template?",
+        "message": "Your changes to this template are not saved yet.",
+        "save": "Save",
+        "discard": "Discard"
+      }
     },
     "drive": {
       "attach": "Attach from Drive",
@@ -1719,5 +1729,18 @@
     "required": "Required by the original message",
     "chipRequired": "Restricted distribution, required by the original message",
     "bannerDescription": "This message can be neither forwarded nor printed. An answer is sent in restricted distribution as well, to the participants of the conversation only."
+  },
+  "templates": {
+    "create": "Create",
+    "createTooltip": "Create a template",
+    "empty": {
+      "title": "No templates yet",
+      "text": "Save as template in the composer. Your templates will appear here."
+    },
+    "row": {
+      "use": "Use template",
+      "edit": "Edit template",
+      "name": "Template"
+    }
   }
 }

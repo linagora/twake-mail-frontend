@@ -4,8 +4,11 @@ import type { JmapClient } from '@linagora/jmap-client-ts'
 import type { QueryOptionsFor } from '@common/app/queryOptionsTypes'
 import { maxObjectsInGet } from '@common/jmap/maxObjectsInGet'
 
-/** The templates asked of each Templates folder: more is not a list to pick from */
-export const TEMPLATES_LIMIT = 200
+/**
+ * The templates the picker lists, newest first: a few to pick from, the
+ * others are found by a search (`text`) on the server
+ */
+export const TEMPLATES_LIMIT = 16
 
 export interface TemplateSummary {
   id: string
@@ -20,7 +23,8 @@ export type TemplateListKey = readonly [
   'templates',
   string,
   'list',
-  readonly string[]
+  readonly string[],
+  string
 ]
 
 export const templateKeys = {
@@ -28,28 +32,37 @@ export const templateKeys = {
     'templates',
     accountId
   ],
-  list: (accountId: string, mailboxIds: readonly string[]): TemplateListKey => [
+  list: (
+    accountId: string,
+    mailboxIds: readonly string[],
+    text: string
+  ): TemplateListKey => [
     ...templateKeys.all(accountId),
     'list',
-    mailboxIds
+    mailboxIds,
+    text
   ]
 }
 
 /**
- * The templates of the given Templates folders (the user's and the ones of
- * the team mailboxes they can read), newest first: per folder, `Email/query`
- * then `Email/get` of its ids by back-reference, as many as
- * `maxObjectsInGet` allows. It is read each time the
- * picker opens (`staleTime` 0): templates are saved from composers and from
- * other clients.
+ * The newest `TEMPLATES_LIMIT` templates of the given Templates folders (the
+ * user's and the ones of the team mailboxes they can read), the ones
+ * matching `text` (subject, body…) when it is not empty: per folder,
+ * `Email/query` then `Email/get` of its ids by back-reference, as many as
+ * `maxObjectsInGet` allows, merged. The server searches, so that a template
+ * past the first ones is found too. It is read each time the picker opens
+ * (`staleTime` 0): templates are saved from composers and from other
+ * clients.
  */
 export function templatesQueryOptions(
   client: JmapClient,
   accountId: string,
-  mailboxIds: readonly string[]
+  mailboxIds: readonly string[],
+  text = ''
 ): QueryOptionsFor<TemplateSummary[], TemplateListKey> {
+  const searched = text.trim()
   return queryOptions({
-    queryKey: templateKeys.list(accountId, mailboxIds),
+    queryKey: templateKeys.list(accountId, mailboxIds, searched),
     staleTime: 0,
     queryFn: async ({ signal }) => {
       const limit = Math.min(
@@ -62,7 +75,10 @@ export function templatesQueryOptions(
             builder => {
               const query = builder.call('Email/query', {
                 accountId,
-                filter: { inMailbox: mailboxId },
+                filter:
+                  searched === ''
+                    ? { inMailbox: mailboxId }
+                    : { inMailbox: mailboxId, text: searched },
                 sort: [{ property: 'receivedAt', isAscending: false }],
                 limit
               })
@@ -87,6 +103,7 @@ export function templatesQueryOptions(
       return perFolder
         .flat()
         .sort((a, b) => b.receivedAt.localeCompare(a.receivedAt))
+        .slice(0, limit)
     }
   })
 }

@@ -59,12 +59,13 @@ export interface ComposerAttachments {
    * Whether files of these sizes fit in the limits, with the files and the
    * inline images already there; says why when they do not
    */
-  fits: (sizes: number[]) => boolean
+  fits: (sizes: number[], without?: readonly string[]) => boolean
   /**
    * The limit files of these sizes would go over, with the files and the
-   * inline images already there; null when they fit. Says nothing
+   * inline images already there (except the files of ids `without`, about
+   * to be removed); null when they fit. Says nothing
    */
-  exceededLimit: (sizes: number[]) => number | null
+  exceededLimit: (sizes: number[], without?: readonly string[]) => number | null
   /** Checks the limits, then uploads the files */
   addFiles: (files: File[]) => void
   /**
@@ -253,13 +254,16 @@ export function useComposerAttachments(
     })
   }
 
-  const exceededLimit = (sizes: number[]): number | null => {
+  const exceededLimit = (
+    sizes: number[],
+    without: readonly string[] = []
+  ): number | null => {
     const { maxFileSize, maxTotalSize } = limits
     if (maxFileSize !== null && sizes.some(size => size > maxFileSize)) {
       return maxFileSize
     }
     const current = attachmentsRef.current
-      .filter(item => item.status !== 'failed')
+      .filter(item => item.status !== 'failed' && !without.includes(item.id))
       .reduce((total, item) => total + item.size, 0)
     const added = sizes.reduce((total, size) => total + size, 0)
     if (maxTotalSize !== null && current + otherSize() + added > maxTotalSize) {
@@ -268,8 +272,8 @@ export function useComposerAttachments(
     return null
   }
 
-  const fits = (sizes: number[]): boolean => {
-    const limit = exceededLimit(sizes)
+  const fits = (sizes: number[], without?: readonly string[]): boolean => {
+    const limit = exceededLimit(sizes, without)
     if (limit !== null) refuse(limit)
     return limit === null
   }

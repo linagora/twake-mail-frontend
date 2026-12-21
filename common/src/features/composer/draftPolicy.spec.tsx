@@ -36,6 +36,14 @@ function Opener(): ReactElement {
       <button
         type="button"
         onClick={() => {
+          openComposer({ asTemplate: true })
+        }}
+      >
+        New template
+      </button>
+      <button
+        type="button"
+        onClick={() => {
           void saveUnsaved()
         }}
       >
@@ -184,6 +192,32 @@ describe('the save policy of a draft', () => {
     await user.click(screen.getByRole('button', { name: 'Sign out' }))
     await pass(1000)
     expect(jmapServer.callsOf('Email/set')).toHaveLength(calls)
+  })
+
+  it('never makes a draft of a template being edited, not even before signing out', async () => {
+    const jmapServer = makeFakeJmapServer()
+    renderWithProviders(
+      <ComposerProvider>
+        <Opener />
+      </ComposerProvider>,
+      { jmapServer, withJmapSession: true }
+    )
+    await user.click(
+      await screen.findByRole('button', { name: 'New template' })
+    )
+    const composer = await screen.findByRole('dialog', { name: 'New template' })
+    await within(composer).findByRole('textbox', { name: 'Message body' })
+    await user.type(
+      within(composer).getByRole('textbox', { name: 'Subject' }),
+      'My template'
+    )
+
+    await pass(FIVE_MINUTES + 1000)
+    await user.click(screen.getByRole('button', { name: 'Sign out' }))
+    await pass(1000)
+
+    expect(jmapServer.callsOf('Email/set')).toHaveLength(0)
+    expect(draftsOf(jmapServer)).toEqual([])
   })
 
   // The text is typed in the editor, which does not render the form: its saves must not depend on it

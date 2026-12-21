@@ -547,7 +547,17 @@
         "delete": "Enregistrer et supprimer le brouillon",
         "keep": "Enregistrer et garder le brouillon"
       },
-      "saving": "Enregistrement du modèle"
+      "saving": "Enregistrement du modèle",
+      "untitled": "Nouveau modèle",
+      "saveButton": "Enregistrer",
+      "waitForUploads": "Attendez la fin de l'envoi des pièces jointes",
+      "waitForInsertion": "Attendez la fin de l'insertion du modèle",
+      "close": {
+        "title": "Enregistrer les modifications de ce modèle ?",
+        "message": "Les modifications de ce modèle ne sont pas encore enregistrées.",
+        "save": "Enregistrer",
+        "discard": "Abandonner"
+      }
     },
     "drive": {
       "attach": "Joindre depuis Drive",
@@ -1719,5 +1729,18 @@
     "required": "Imposée par le message d'origine",
     "chipRequired": "Diffusion restreinte, imposée par le message d'origine",
     "bannerDescription": "Ce message ne peut être ni transféré ni imprimé. Une réponse est elle aussi envoyée en diffusion restreinte, aux seuls participants de la conversation."
+  },
+  "templates": {
+    "create": "Créer",
+    "createTooltip": "Créer un modèle",
+    "empty": {
+      "title": "Aucun modèle pour l'instant",
+      "text": "Utilisez « Enregistrer comme modèle » dans l'éditeur. Vos modèles apparaîtront ici."
+    },
+    "row": {
+      "use": "Utiliser le modèle",
+      "edit": "Modifier le modèle",
+      "name": "Modèle"
+    }
   }
 }

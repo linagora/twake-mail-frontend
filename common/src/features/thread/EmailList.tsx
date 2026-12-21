@@ -1,5 +1,7 @@
+import { Plus, Template } from '@linagora/twake-icons'
 import {
   Box,
+  Button,
   CircularProgress,
   Typography,
   type VirtualizedTableColumn,
@@ -34,6 +36,8 @@ import { ListPane } from '@/ds/ListPane/ListPane'
 import { SENDER_WIDTH } from '@/ds/RowSender/RowSender'
 import { ThinProgressBar } from '@/ds/ThinProgressBar/ThinProgressBar'
 import { useFloatingActionInset } from '@/ds/FloatingActionButton/FloatingActionButton'
+import { IconAction } from '@/ds/IconAction/IconAction'
+import { ToolbarButton } from '@/ds/ToolbarButton/ToolbarButton'
 import { useIsHandheld, useScreenSize } from '@/ds/useScreenSize/useScreenSize'
 import {
   VirtualizedListTable,
@@ -77,7 +81,8 @@ import {
   emailPath as mailboxEmailPath,
   isEmailRow,
   type EmailColumnId,
-  type EmailRowData
+  type EmailRowData,
+  type TemplateRowActions
 } from './EmailCell'
 import {
   emailListSourceQueryOptions,
@@ -297,9 +302,15 @@ export function EmailList(props: EmailListProps): ReactElement {
   const mailboxes = useMailboxes()
   const mailbox =
     mailboxes.data?.find(candidate => candidate.id === mailboxId) ?? null
+  // The personal Templates folder lists templates, not emails: no filter,
+  // no correspondents, a click edits the template
+  const isTemplatesFolder =
+    search === null && mailbox !== null && isTemplatesMailbox(mailbox)
   const filterScope =
     search === null
-      ? mailboxFilterScope(mailboxId ?? '')
+      ? isTemplatesFolder
+        ? null
+        : mailboxFilterScope(mailboxId ?? '')
       : (search.filterScope ?? null)
   const listFilter = useListFilter(filterScope)
   // Nothing to filter in an empty Trash or Spam: the filters are gone
@@ -610,7 +621,9 @@ export function EmailList(props: EmailListProps): ReactElement {
   // only render again when their email changes
   const { canHover, isTouch } = useRowPointer()
   const isSearch = search !== null
-  const columns = useMemo<(VirtualizedTableColumn & { id: EmailColumnId })[]>(
+  const emailColumns = useMemo<
+    (VirtualizedTableColumn & { id: EmailColumnId })[]
+  >(
     () => [
       {
         id: 'lead',
@@ -648,6 +661,14 @@ export function EmailList(props: EmailListProps): ReactElement {
       }
     ],
     [t, showRecipients, canHover, isTouch, isSearch]
+  )
+  // A template has no correspondent: no sender column
+  const columns = useMemo(
+    () =>
+      isTemplatesFolder
+        ? emailColumns.filter(column => column.id !== 'sender')
+        : emailColumns,
+    [emailColumns, isTemplatesFolder]
   )
 
   // Below the desktop size, as tmail-flutter's compact tiles: the avatar
@@ -748,6 +769,21 @@ export function EmailList(props: EmailListProps): ReactElement {
   // The quick actions of the settings; a row shows the ones its menu
   // offers (no Archive in Archive, Spam or not spam...)
   const quickActions = useListQuickActions()
+  const handleCreateTemplate = useCallback((): void => {
+    openComposer({ asTemplate: true })
+  }, [openComposer])
+  const templateActions = useMemo(
+    (): TemplateRowActions | null =>
+      isTemplatesFolder
+        ? {
+            onUse: handleOpenTemplate,
+            onEdit: email => {
+              openComposer({ templateId: email.id, asTemplate: true })
+            }
+          }
+        : null,
+    [isTemplatesFolder, handleOpenTemplate, openComposer]
+  )
 
   const componentsProps = useMemo(
     () => ({
@@ -771,6 +807,7 @@ export function EmailList(props: EmailListProps): ReactElement {
             onOpenDraft={handleOpenDraft}
             onOpenTemplate={handleOpenTemplate}
             templateMailboxIds={templateMailboxIds}
+            templateActions={templateActions}
             showImportant={showImportant}
             labels={labels}
             showActionRequired={showActionRequired}
@@ -802,6 +839,7 @@ export function EmailList(props: EmailListProps): ReactElement {
       handleOpenDraft,
       handleOpenTemplate,
       templateMailboxIds,
+      templateActions,
       showImportant,
       labels,
       showActionRequired
@@ -864,6 +902,23 @@ export function EmailList(props: EmailListProps): ReactElement {
     )
   } else if (emails.length === 0 && search !== null) {
     content = search.empty
+  } else if (emails.length === 0 && isTemplatesFolder) {
+    content = (
+      <EmptyListView
+        icon={Template}
+        title={t('templates.empty.title')}
+        text={t('templates.empty.text')}
+        data-testid="empty-thread-view"
+      >
+        <Button
+          variant="contained"
+          onClick={handleCreateTemplate}
+          data-testid="templates-create-button"
+        >
+          {t('templates.create')}
+        </Button>
+      </EmptyListView>
+    )
   } else if (emails.length === 0) {
     content = (
       <EmptyListView
@@ -938,6 +993,25 @@ export function EmailList(props: EmailListProps): ReactElement {
           onSelect: listFilter.select,
           onClear: listFilter.clear
         }
+  // A new template from the list too (the empty folder has its own button)
+  const createTemplateButton =
+    !isTemplatesFolder || emails.length === 0 ? undefined : screenSize ===
+      'mobile' ? (
+      <IconAction
+        label={t('templates.createTooltip')}
+        icon={Plus}
+        onClick={handleCreateTemplate}
+        data-testid="templates-toolbar-create-button"
+      />
+    ) : (
+      <ToolbarButton
+        label={t('templates.create')}
+        tooltip={t('templates.createTooltip')}
+        icon={Plus}
+        onClick={handleCreateTemplate}
+        data-testid="templates-toolbar-create-button"
+      />
+    )
   // Below the desktop size there is no filter button, the search field
   // filters; the selection bar goes over the app bar
   const selectionSlot = useSelectionBarSlot()
@@ -968,7 +1042,7 @@ export function EmailList(props: EmailListProps): ReactElement {
             isLoading={query.isPending}
             mailbox={mailbox}
             filter={screenSize === 'desktop' ? listToolbarFilter : null}
-            end={search?.toolbarEnd}
+            end={search?.toolbarEnd ?? createTemplateButton}
             isRefreshing={isRefreshing}
             onRefresh={handleRefresh}
           />

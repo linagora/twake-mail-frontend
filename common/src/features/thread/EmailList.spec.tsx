@@ -12,8 +12,10 @@ import {
   FAKE_ACCOUNT_ID,
   FAKE_USERNAME,
   makeEmail,
+  makeEmailWithBody,
   makeDefaultMailboxes,
   makeFakeJmapServer,
+  makeMailbox,
   makeTeamMailboxes,
   type FakeJmapServer
 } from '@common/testing/fakeJmapServer'
@@ -26,6 +28,7 @@ import { renderWithProviders } from '@common/testing/renderWithProviders'
 import { listEmailsOneByOne } from '@common/testing/emailsOneByOne'
 import { answerQueriesFromStaleIndex } from '@common/testing/staleIndex'
 
+import { ComposerProvider } from '../composer/ComposerProvider'
 import { EmailList } from './EmailList'
 import { ListFilterProvider } from './ListFilterProvider'
 import { keepFirstPage } from './patchEmailList'
@@ -1723,6 +1726,160 @@ describe('EmailList', () => {
       const row = await screen.findByTestId('email-list-item')
       expect(await within(row).findAllByTestId('label-chip')).toHaveLength(1)
       expect(within(row).getByTestId('label-chip-more')).toHaveTextContent('+2')
+    })
+  })
+
+  describe('Templates folder', () => {
+    function serverWithTemplates(
+      templates: ReturnType<typeof makeEmail>[]
+    ): FakeJmapServer {
+      return makeFakeJmapServer({
+        mailboxes: [
+          ...makeDefaultMailboxes(),
+          makeMailbox({ id: 'mailbox-templates', name: 'Templates' })
+        ],
+        emails: templates
+      })
+    }
+
+    it('says there is no template yet and offers to create one', async () => {
+      renderList(serverWithTemplates([]), 'mailbox-templates')
+
+      const empty = await screen.findByTestId('empty-thread-view')
+      expect(empty).toHaveTextContent('No templates yet')
+      expect(
+        within(empty).getByRole('button', { name: 'Create' })
+      ).toBeInTheDocument()
+    })
+
+    it('lists the templates with their mark, without star nor correspondent, and the template actions', async () => {
+      renderList(
+        serverWithTemplates([
+          makeEmail({
+            id: 'template-1',
+            mailboxIds: { 'mailbox-templates': true },
+            keywords: { $seen: true },
+            subject: 'Weekly report',
+            preview: 'Done this week',
+            to: [{ name: null, email: 'boss@example.com' }]
+          })
+        ]),
+        'mailbox-templates'
+      )
+      const row = await screen.findByTestId('email-list-item')
+
+      expect(
+        within(row).getByTestId('email-list-item-subject')
+      ).toHaveTextContent('Weekly report')
+      expect(within(row).getByTestId('email-list-item-avatar')).toHaveAttribute(
+        'aria-hidden',
+        'true'
+      )
+      expect(within(row).queryByTestId('email-list-item-star')).toBe(null)
+      expect(within(row).queryByTestId('email-list-item-sender')).toBe(null)
+      expect(within(row).getByRole('link')).toHaveAccessibleName(/^Template, /)
+      // No filter for templates
+      expect(screen.queryByTestId('list-filter-button')).toBe(null)
+      expect(
+        screen.getByRole('button', { name: 'Create a template' })
+      ).toBeInTheDocument()
+
+      await userEvent.hover(row)
+
+      expect(
+        await within(row).findByRole('button', { name: 'Use template' })
+      ).toBeInTheDocument()
+      expect(
+        within(row).getByRole('button', { name: 'Edit template' })
+      ).toBeInTheDocument()
+      expect(
+        within(row).queryByRole('button', { name: 'Mark as unread' })
+      ).toBe(null)
+    })
+
+    it('shows no star on a starred template, nor says it', async () => {
+      renderList(
+        serverWithTemplates([
+          makeEmail({
+            id: 'template-1',
+            mailboxIds: { 'mailbox-templates': true },
+            keywords: { $seen: true, $flagged: true },
+            subject: 'Weekly report'
+          })
+        ]),
+        'mailbox-templates'
+      )
+      const row = await screen.findByTestId('email-list-item')
+
+      expect(within(row).queryByTestId('email-list-item-star')).toBe(null)
+      expect(within(row).getByRole('link')).not.toHaveAccessibleName(/Starred/)
+    })
+
+    describe.each([
+      ['a phone', 390],
+      ['a tablet', 820]
+    ])('on %s', (_screen, width) => {
+      beforeEach(() => {
+        mockViewport({ width, touch: true })
+      })
+      afterEach(resetViewport)
+
+      function renderTemplatesWithComposer(): void {
+        renderWithProviders(
+          <ComposerProvider>
+            <VirtuosoMockContext.Provider
+              value={{ viewportHeight: 100_000, itemHeight: 56 }}
+            >
+              <EmailList mailboxId="mailbox-templates" />
+            </VirtuosoMockContext.Provider>
+          </ComposerProvider>,
+          {
+            route: { pathname: '/mailbox/mailbox-templates', state: null },
+            path: '/mailbox/:mailboxId',
+            withJmapSession: true,
+            jmapServer: serverWithTemplates([
+              makeEmailWithBody(
+                {
+                  id: 'template-1',
+                  mailboxIds: { 'mailbox-templates': true },
+                  keywords: { $seen: true },
+                  subject: 'Weekly report',
+                  preview: 'Done this week'
+                },
+                { html: '<div>Done this week:</div>' }
+              )
+            ])
+          }
+        )
+      }
+
+      it('offers "Use template" at the end of the row, which opens a new message from it', async () => {
+        renderTemplatesWithComposer()
+        const row = await screen.findByTestId('email-list-item')
+
+        await userEvent.click(
+          within(row).getByRole('button', { name: 'Use template' })
+        )
+
+        expect(
+          await screen.findByRole('button', { name: 'Send' })
+        ).toBeInTheDocument()
+        expect(screen.getByRole('textbox', { name: 'Subject' })).toHaveValue(
+          'Weekly report'
+        )
+      })
+
+      it('still edits the template on a tap on the row', async () => {
+        renderTemplatesWithComposer()
+        const row = await screen.findByTestId('email-list-item')
+
+        await userEvent.click(within(row).getByRole('link'))
+
+        expect(
+          await screen.findByTestId('composer-save-template-button')
+        ).toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: 'Send' })).toBe(null)
+      })
     })
   })
 })
