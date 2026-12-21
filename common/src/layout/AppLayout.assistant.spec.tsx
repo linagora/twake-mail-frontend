@@ -45,48 +45,39 @@ function renderLayout(
 describe.each([
   ['desktop', 1440, 'search-row'],
   ['phone', 480, 'top-bar']
-])('the assistant button on a %s', (_name, width, areaTestId) => {
+])('the search field on a %s with an assistant', (_name, width, areaTestId) => {
   beforeEach(() => mockViewport({ width }))
   afterEach(resetViewport)
 
-  it('sits left of the search field when the deployment has an assistant and the user signed in with OIDC', async () => {
+  it('is the plain search field, with no assistant button beside it, when the deployment has an assistant and the user signed in with OIDC', async () => {
     renderLayout(makeFakeOidcAuthService(), 'https://assistant.example.com')
 
     const area = await screen.findByTestId(areaTestId)
-    const button = within(area).getByRole('button', {
-      name: 'Ask the assistant'
-    })
-    const search = within(area).getByTestId('search-input')
-    expect(button).toBe(within(area).getByTestId('assistant-button'))
+    expect(within(area).getByTestId('search-input')).toBeVisible()
+    expect(within(area).queryByTestId('assistant-button')).toBe(null)
     expect(
-      button.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy()
+      within(area).queryByRole('button', { name: 'Ask the assistant' })
+    ).toBe(null)
   })
 
-  it('swaps the search for the assistant field on a click', async () => {
+  it('does not swap the search for an assistant field when it is used', async () => {
     renderLayout(makeFakeOidcAuthService(), 'https://assistant.example.com')
 
-    await userEvent.click(await screen.findByTestId('assistant-button'))
+    await userEvent.click(await screen.findByTestId('search-input'))
 
-    expect(screen.getByTestId('assistant-input')).toHaveFocus()
-    expect(screen.queryByTestId('search-input')).toBe(null)
+    expect(screen.getByTestId('search-input')).toBeVisible()
+    expect(screen.queryByTestId('assistant-input')).toBe(null)
+    expect(screen.queryByTestId('assistant-button')).toBe(null)
   })
 
-  it('is absent without ASSISTANT_API_URL, and the search is unchanged', async () => {
+  it('is the same without an assistant', async () => {
     renderLayout(makeFakeOidcAuthService())
 
     expect(await screen.findByTestId('search-input')).toBeVisible()
     expect(screen.queryByTestId('assistant-button')).toBe(null)
   })
 
-  it('is absent when the URL is not https', async () => {
-    renderLayout(makeFakeOidcAuthService(), 'http://assistant.example.com')
-
-    expect(await screen.findByTestId('search-input')).toBeVisible()
-    expect(screen.queryByTestId('assistant-button')).toBe(null)
-  })
-
-  it('is absent with HTTP Basic authentication, which has no bearer token', async () => {
+  it('is the same with HTTP Basic authentication', async () => {
     renderLayout(makeFakeBasicAuthService(), 'https://assistant.example.com')
 
     expect(await screen.findByTestId('search-input')).toBeVisible()

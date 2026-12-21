@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from '@playwright/test'
+import { type Locator, type Page } from '@playwright/test'
 
 /** The origin `ASSISTANT_API_URL` has in docker/app-env-oidc.js: no real Harness */
 export const HARNESS_ORIGIN = 'https://harness.assistant.test'
@@ -8,38 +8,55 @@ export interface HarnessReply {
   pending_call?: { id: string; request: string }
 }
 
+/** What the stub of the Harness saw of a call */
+export interface HarnessRequest {
+  path: string
+  authorization: string
+  /** The JSON body, `{}` when there was none */
+  body: Record<string, unknown>
+}
+
 /**
- * The assistant of the search row (`ASSISTANT_API_URL`, OIDC sign-in): its button, the
- * field that replaces the search, and the Allow / Refuse of an action that waits. The
- * Harness is answered by `stubHarness`, no real one in the stack.
+ * The assistant card above the results of a search (`ASSISTANT_API_URL`, OIDC sign-in):
+ * its answer, its quick actions, its reply field, and the Allow / Refuse of an action that
+ * waits. The Harness is answered by `stubHarness`, no real one in the stack.
  * No Patrol counterpart (web app only).
  */
 export class AssistantPage {
   readonly page: Page
-  readonly button: Locator
-  readonly input: Locator
-  readonly closeButton: Locator
-  readonly conversation: Locator
+  readonly card: Locator
+  readonly toggle: Locator
+  readonly replyInput: Locator
   readonly allowButton: Locator
   readonly refuseButton: Locator
-  /** The `Authorization` headers the stub saw, by path */
-  readonly requests: { path: string; authorization: string }[] = []
+  /** The calls the stub saw, in order */
+  readonly requests: HarnessRequest[] = []
 
   constructor(page: Page) {
     this.page = page
-    this.button = page.getByTestId('assistant-button')
-    this.input = page.getByTestId('assistant-input')
-    this.closeButton = page.getByTestId('assistant-close')
-    this.conversation = page.getByRole('region', {
-      name: 'Conversation with the assistant'
-    })
+    this.card = page.getByTestId('assistant-card')
+    this.toggle = page.getByTestId('assistant-card-toggle')
+    this.replyInput = page.getByTestId('assistant-input')
     this.allowButton = page.getByTestId('assistant-allow')
     this.refuseButton = page.getByTestId('assistant-refuse')
   }
 
-  /** Answers the Harness: CORS preflights, `/v1/chat` and the pending call decisions */
+  /** A quick action of the card, by its name ("Mark as read"…) */
+  quickAction(name: string): Locator {
+    return this.card.getByRole('button', { name })
+  }
+
+  /** The calls to `/v1/chat`, the ones that ask something */
+  get chatRequests(): HarnessRequest[] {
+    return this.requests.filter(request => request.path === '/v1/chat')
+  }
+
+  /**
+   * Answers the Harness: CORS preflights, `/v1/chat` (the replies in order, the last one
+   * again when there are more calls) and the decisions on the pending call `pc-1`
+   */
   async stubHarness(replies: {
-    chat: HarnessReply
+    chat: HarnessReply[]
     approve: HarnessReply
     refuse: HarnessReply
   }): Promise<void> {
@@ -51,10 +68,10 @@ export class AssistantPage {
       'content-type': 'application/json'
     }
     const byPath: Record<string, HarnessReply> = {
-      '/v1/chat': replies.chat,
       '/v1/pending-calls/pc-1/approve': replies.approve,
       '/v1/pending-calls/pc-1/refuse': replies.refuse
     }
+    let chats = 0
     await this.page.route(`${HARNESS_ORIGIN}/**`, async route => {
       const request = route.request()
       const path = new URL(request.url()).pathname
@@ -68,11 +85,16 @@ export class AssistantPage {
         await route.fulfill({ status: 204, headers })
         return
       }
+      const body: unknown = request.postDataJSON()
       this.requests.push({
         path,
-        authorization: request.headers().authorization ?? ''
+        authorization: request.headers().authorization ?? '',
+        body: typeof body === 'object' && body !== null ? { ...body } : {}
       })
-      const reply = byPath[path]
+      const reply =
+        path === '/v1/chat'
+          ? replies.chat[Math.min(chats++, replies.chat.length - 1)]
+          : byPath[path]
       if (reply === undefined) {
         await route.fulfill({ status: 404, headers, body: '{}' })
         return
@@ -87,16 +109,5 @@ export class AssistantPage {
         })
       })
     })
-  }
-
-  async open(): Promise<void> {
-    await this.button.click()
-    await expect(this.input).toBeFocused()
-  }
-
-  /** Types the sentence and sends it with Enter */
-  async send(sentence: string): Promise<void> {
-    await this.page.keyboard.type(sentence)
-    await this.page.keyboard.press('Enter')
   }
 }

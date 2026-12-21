@@ -1,7 +1,8 @@
 export {
   AssistantPage,
   HARNESS_ORIGIN,
-  type HarnessReply
+  type HarnessReply,
+  type HarnessRequest
 } from './AssistantPage'
 export {
   CalendarEventCard,

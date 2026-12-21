@@ -3,91 +3,127 @@ import userEvent from '@testing-library/user-event'
 
 import { renderDs } from '@/ds/testing/renderDs'
 
-import { AssistantPanel } from './AssistantPanel'
+import { AssistantPanel, type AssistantPanelProps } from './AssistantPanel'
+
+function renderPanel(props: Partial<AssistantPanelProps> = {}): {
+  onToggle: jest.Mock
+} {
+  const onToggle = jest.fn()
+  renderDs(
+    <AssistantPanel
+      label="Assistant"
+      toggleLabel="Assistant"
+      isExpanded
+      onToggle={onToggle}
+      announcement=""
+      {...props}
+    >
+      {props.children}
+    </AssistantPanel>
+  )
+  return { onToggle }
+}
+
+/** What jest-dom takes as not visible: an element that is not in the page */
+const NOT_IN_PAGE = document.createElement('span')
 
 describe('AssistantPanel', () => {
-  it('keeps an empty live region while there is nothing to announce', () => {
-    renderDs(<AssistantPanel label="Conversation" hasContent={false} />)
+  it('is a region named by its label, in the flow of the page, not a popup', () => {
+    renderPanel({ children: <p>An answer</p> })
 
-    expect(screen.getByRole('status')).toBeEmptyDOMElement()
-    expect(screen.queryByRole('region')).toBe(null)
+    const region = screen.getByRole('region', { name: 'Assistant' })
+    expect(region).toContainElement(screen.getByText('An answer'))
+    expect(getComputedStyle(region).position).not.toBe('absolute')
+    expect(screen.queryByRole('dialog')).toBe(null)
   })
 
-  it('announces what it is given in its live region, and only that', () => {
-    renderDs(
-      <AssistantPanel
-        label="Conversation"
-        hasContent
-        announcement="Found 2 emails"
-      >
-        <p>Older line</p>
-      </AssistantPanel>
-    )
+  it('has a toggle named by its toggle label that says whether the card is open', () => {
+    renderPanel({ toggleLabel: 'Fold the assistant' })
 
-    const region = screen.getByRole('region', { name: 'Conversation' })
-    const status = within(region).getByRole('status')
+    expect(
+      screen.getByRole('button', { name: 'Fold the assistant' })
+    ).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('says it is folded, and shows neither its content nor its actions', () => {
+    renderPanel({
+      isExpanded: false,
+      children: <p>An answer</p>,
+      actions: <button type="button">Allow</button>
+    })
+
+    expect(screen.getByRole('button', { name: 'Assistant' })).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    )
+    expect(screen.getByRole('region', { name: 'Assistant' })).toBeVisible()
+    expect(screen.queryByText('An answer') ?? NOT_IN_PAGE).not.toBeVisible()
+    expect(
+      screen.queryByRole('button', { name: 'Allow' }) ?? NOT_IN_PAGE
+    ).not.toBeVisible()
+  })
+
+  it('asks to toggle with a click, and with the keyboard', async () => {
+    const { onToggle } = renderPanel()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Assistant' }))
+    expect(onToggle).toHaveBeenCalledTimes(1)
+
+    await userEvent.tab()
+    expect(screen.getByRole('button', { name: 'Assistant' })).toHaveFocus()
+    await userEvent.keyboard('{Enter}')
+    await userEvent.keyboard(' ')
+    expect(onToggle).toHaveBeenCalledTimes(3)
+  })
+
+  it('does not take the focus when it shows', () => {
+    renderPanel({ children: <p>An answer</p> })
+
+    expect(document.body).toHaveFocus()
+  })
+
+  it('announces what it is given in a polite live region, and only that', () => {
+    renderPanel({
+      announcement: 'Found 2 emails',
+      children: <p>Older line</p>
+    })
+
+    const status = within(
+      screen.getByRole('region', { name: 'Assistant' })
+    ).getByRole('status')
     expect(status).toHaveTextContent(/^Found 2 emails$/)
     expect(status).not.toHaveTextContent('Older line')
   })
 
-  it('shows the content in the region, outside of any live region', () => {
-    renderDs(
-      <AssistantPanel label="Conversation" hasContent announcement="Hi">
-        <p>Archive them?</p>
-      </AssistantPanel>
-    )
+  it('keeps an empty live region while there is nothing to announce', () => {
+    renderPanel()
 
-    const line = screen.getByText('Archive them?')
-    expect(
-      screen.getByRole('region', { name: 'Conversation' })
-    ).toContainElement(line)
-    expect(line.closest('[role="status"], [aria-live]')).toBe(null)
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
   })
 
-  it('shows the actions outside of the live region', () => {
-    renderDs(
-      <AssistantPanel
-        label="Conversation"
-        hasContent
-        announcement="Archive them?"
-        actions={<button type="button">Allow</button>}
-      >
-        <p>Archive them?</p>
-      </AssistantPanel>
-    )
+  it('shows the content and the actions outside of any live region', () => {
+    renderPanel({
+      announcement: 'Archive them?',
+      children: <p>Archive them?</p>,
+      actions: <button type="button">Allow</button>
+    })
 
+    const line = screen.getByText('Archive them?', { selector: 'p' })
     const allow = screen.getByRole('button', { name: 'Allow' })
+    const region = screen.getByRole('region', { name: 'Assistant' })
+    expect(region).toContainElement(line)
+    expect(region).toContainElement(allow)
+    expect(line.closest('[role="status"], [aria-live]')).toBe(null)
+    expect(allow.closest('[role="status"], [aria-live]')).toBe(null)
+  })
+
+  it('keeps its toggle out of the live region', () => {
+    renderPanel({ announcement: 'Hi' })
+
     expect(
-      screen.getByRole('region', { name: 'Conversation' })
-    ).toContainElement(allow)
-    expect(screen.getByRole('status')).not.toContainElement(allow)
-  })
-
-  it('is reached with the keyboard once it has content, so that a long answer scrolls', async () => {
-    renderDs(
-      <AssistantPanel label="Conversation" hasContent>
-        <p>A long answer</p>
-      </AssistantPanel>
-    )
-
-    await userEvent.tab()
-
-    expect(screen.getByRole('region', { name: 'Conversation' })).toHaveFocus()
-  })
-
-  it('passes its test id to the panel', () => {
-    renderDs(
-      <AssistantPanel
-        label="Conversation"
-        hasContent
-        data-testid="assistant-panel"
-      >
-        <p>Hi</p>
-      </AssistantPanel>
-    )
-
-    expect(screen.getByTestId('assistant-panel')).toBe(
-      screen.getByRole('region', { name: 'Conversation' })
-    )
+      screen
+        .getByRole('button', { name: 'Assistant' })
+        .closest('[role="status"], [aria-live]')
+    ).toBe(null)
   })
 })

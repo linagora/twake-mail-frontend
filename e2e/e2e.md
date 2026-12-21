@@ -1156,17 +1156,17 @@ Spec: `tests/email-actions.spec.ts`. The reading view is the single email one (`
 - [x] `SND-05` An email whose `Sender` differs from its author shows "Sent by: Name <address>" under the sender; one whose `Sender` is its author does not. axe. — web app only (ANFSI #59), no Patrol test
   - Spec: `tests/sender-header.spec.ts`.
 
-## ASSIST — The assistant of the search row (4, no Patrol counterpart)
+## ASSIST — The assistant above the results of a search (4, no Patrol counterpart)
 
-`tests/assistant-bar.spec.ts`, in the `oidc` suite (`E2E_SUITE=oidc`): the app in OIDC mode
+`tests/assistant-search.spec.ts`, in the `oidc` suite (`E2E_SUITE=oidc`): the app in OIDC mode
 with `ASSISTANT_API_URL` (`docker/app-env-oidc.js`), the Harness answered in the browser by
 `page.route` (`pages/AssistantPage.ts`). Web app only (`docs/decisions.md`, Twake Harness).
 
-- [ ] `ASSIST-01` The button "Ask the assistant" opens the assistant in place of the search (`aria-expanded`); Escape brings the search back and the focus to the button.
-  - Spec: `tests/assistant-bar.spec.ts`.
-- [ ] `ASSIST-02` A sentence typed and sent with the keyboard only shows in the conversation with the answer of the assistant, and Allow and Refuse for the action that waits; the Harness got the bearer token.
-  - Spec: `tests/assistant-bar.spec.ts`.
-- [ ] `ASSIST-03` Allow approves the pending call and shows the final answer; Allow and Refuse are gone.
-  - Spec: `tests/assistant-bar.spec.ts`.
-- [ ] `ASSIST-04` axe on the open assistant with its panel and its actions.
-  - Spec: `tests/assistant-bar.spec.ts`.
+- [ ] `ASSIST-01` A search shows its results and, above them, the card "Assistant" with the answer of the Harness (one `/v1/chat` call with the bearer token and no session); the search field has no assistant button, and the card does not take the focus.
+  - Spec: `tests/assistant-search.spec.ts`.
+- [ ] `ASSIST-02` With the keyboard only, a quick action sends its question in the same session, the action that waits shows Allow and Refuse, and Allow approves it, shows the final answer and gives the focus to the reply field.
+  - Spec: `tests/assistant-search.spec.ts`.
+- [ ] `ASSIST-03` A card folded with its toggle (`aria-expanded`) stays folded after a reload and sends nothing; unfolded, it shows the answer again.
+  - Spec: `tests/assistant-search.spec.ts`.
+- [ ] `ASSIST-04` axe on the results with the card, its quick actions and its request to approve.
+  - Spec: `tests/assistant-search.spec.ts`.

@@ -7,53 +7,58 @@ import { AssistantField, type AssistantFieldProps } from './AssistantField'
 
 function renderField(props: Partial<AssistantFieldProps> = {}): {
   onSubmit: jest.Mock
-  onClose: jest.Mock
 } {
   const onSubmit = jest.fn()
-  const onClose = jest.fn()
   renderDs(
     <AssistantField
-      label="Ask the assistant"
-      placeholder="Sort, find, file your emails…"
-      closeLabel="Close the assistant"
+      label="Reply to the assistant"
+      placeholder="Reply…"
       busyLabel="The assistant is working…"
       isBusy={false}
       onSubmit={onSubmit}
-      onClose={onClose}
       {...props}
     />
   )
-  return { onSubmit, onClose }
+  return { onSubmit }
 }
 
 describe('AssistantField', () => {
-  it('is a text field named by its label, with its placeholder, and takes the focus', () => {
+  it('is a text field named by its label, with its placeholder', () => {
     renderField()
 
-    const input = screen.getByRole('textbox', { name: 'Ask the assistant' })
-    expect(input).toHaveAttribute(
-      'placeholder',
-      'Sort, find, file your emails…'
-    )
-    expect(input).toHaveFocus()
+    expect(
+      screen.getByRole('textbox', { name: 'Reply to the assistant' })
+    ).toHaveAttribute('placeholder', 'Reply…')
   })
 
-  it('draws no assistant icon of its own: the close button holds its only icon', () => {
+  it('does not take the focus when it shows', () => {
     renderField()
 
-    const icons = Array.from(document.querySelectorAll('svg'))
-    const closeButton = screen.getByRole('button', {
-      name: 'Close the assistant'
-    })
-    expect(icons.length).toBeGreaterThan(0)
-    for (const icon of icons) expect(closeButton).toContainElement(icon)
+    expect(document.body).toHaveFocus()
+  })
+
+  it('has no close button, and no button at all', () => {
+    renderField()
+
+    expect(screen.queryByRole('button')).toBe(null)
+  })
+
+  it('does not handle Escape: it neither empties nor leaves the field', async () => {
+    const { onSubmit } = renderField()
+    const input = screen.getByRole('textbox')
+
+    await userEvent.type(input, 'draft{Escape}')
+
+    expect(input).toHaveValue('draft')
+    expect(input).toHaveFocus()
+    expect(onSubmit).not.toHaveBeenCalled()
   })
 
   it('sends the trimmed text on Enter, and empties the field', async () => {
     const { onSubmit } = renderField()
 
     await userEvent.type(
-      screen.getByRole('textbox', { name: 'Ask the assistant' }),
+      screen.getByRole('textbox'),
       '  find the invoices  {Enter}'
     )
 
@@ -64,6 +69,7 @@ describe('AssistantField', () => {
 
   it('sends nothing for an empty text or spaces only', async () => {
     const { onSubmit } = renderField()
+    await userEvent.click(screen.getByRole('textbox'))
 
     await userEvent.keyboard('{Enter}')
     await userEvent.keyboard('   {Enter}')
@@ -73,8 +79,10 @@ describe('AssistantField', () => {
 
   it('is busy while the assistant works: a named progress, no sending, the text stays', async () => {
     const { onSubmit } = renderField({ isBusy: true })
+    const input = screen.getByRole('textbox', {
+      name: 'Reply to the assistant'
+    })
 
-    const input = screen.getByRole('textbox', { name: 'Ask the assistant' })
     expect(input).toHaveAttribute('aria-busy', 'true')
     expect(
       screen.getByRole('progressbar', { name: 'The assistant is working…' })
@@ -92,49 +100,30 @@ describe('AssistantField', () => {
     expect(screen.getByRole('textbox')).not.toHaveAttribute('aria-busy', 'true')
   })
 
-  it('closes on Escape, from the keyboard', async () => {
-    const { onClose } = renderField()
+  it('shows the text the caller keeps, and tells it what is typed', async () => {
+    const onValueChange = jest.fn()
+    renderField({ value: 'kept', onValueChange })
 
-    await userEvent.keyboard('{Escape}')
+    expect(screen.getByRole('textbox')).toHaveValue('kept')
+    await userEvent.type(screen.getByRole('textbox'), '!')
 
-    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(onValueChange).toHaveBeenLastCalledWith('kept!')
   })
 
-  it('closes with its button, which has a name and a tooltip', async () => {
-    const { onClose } = renderField()
-    const button = screen.getByRole('button', { name: 'Close the assistant' })
+  it('reaches the input through inputRef, to give it the focus', () => {
+    const inputRef = { current: null as HTMLInputElement | null }
+    renderField({ inputRef })
 
-    await userEvent.hover(button)
-    expect(await screen.findByRole('tooltip')).toHaveTextContent(
-      'Close the assistant'
-    )
-    await userEvent.click(button)
+    inputRef.current?.focus()
 
-    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('textbox')).toHaveFocus()
   })
 
-  it('reaches the close button with Tab, and closes it with Enter', async () => {
-    const { onClose } = renderField()
-
-    await userEvent.tab()
-    expect(
-      screen.getByRole('button', { name: 'Close the assistant' })
-    ).toHaveFocus()
-    await userEvent.keyboard('{Enter}')
-
-    expect(onClose).toHaveBeenCalledTimes(1)
-  })
-
-  it('carries the test ids it is given', () => {
-    renderField({
-      testIds: { input: 'assistant-input', close: 'assistant-close' }
-    })
+  it('carries the test id it is given', () => {
+    renderField({ testIds: { input: 'assistant-input' } })
 
     expect(screen.getByTestId('assistant-input')).toBe(
       screen.getByRole('textbox')
-    )
-    expect(screen.getByTestId('assistant-close')).toBe(
-      screen.getByRole('button', { name: 'Close the assistant' })
     )
   })
 })
