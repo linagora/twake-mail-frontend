@@ -94,6 +94,8 @@ export interface ColorTagProps {
   maxLength?: number
   /** Shows the whole name in a tooltip on hover (tmail-flutter on the web) */
   hasTooltip?: boolean
+  /** Shows this text in a tooltip on hover, instead of the name */
+  tooltip?: string
   /** The colour of the text; by default `tagTextColor(color)` */
   textColor?: string
   'data-testid'?: string
@@ -107,6 +109,7 @@ export function ColorTag({
   onRemove,
   maxLength,
   hasTooltip = false,
+  tooltip = hasTooltip ? label : undefined,
   size = 'medium',
   textColor = tagTextColor(color),
   'data-testid': testId
@@ -117,7 +120,7 @@ export function ColorTag({
       : label
   const isCut = shown !== label
   const isInRowLink = useIsInRowLink()
-  const isOverRowLink = hasTooltip && isInRowLink
+  const isOverRowLink = tooltip !== undefined && isInRowLink
   // A name too long for the room left ends with an ellipsis, rather than
   // pushing the × out of its line
   const text = (
@@ -139,7 +142,7 @@ export function ColorTag({
   return (
     <Box
       component="span"
-      title={!hasTooltip && isCut ? label : undefined}
+      title={tooltip === undefined && isCut ? label : undefined}
       data-testid={testId}
       sx={{
         display: 'inline-flex',
@@ -162,10 +165,10 @@ export function ColorTag({
         ...(isOverRowLink ? { position: 'relative', zIndex: 1 } : {})
       }}
     >
-      {hasTooltip ? (
+      {tooltip !== undefined ? (
         // Interactive: the pointer may move onto it without closing it
         // (WCAG 1.4.13, content on hover is hoverable)
-        <Tooltip title={label} describeChild>
+        <Tooltip title={tooltip} describeChild>
           {text}
         </Tooltip>
       ) : (

@@ -59,6 +59,29 @@ describe('ColorTag', () => {
     expect(getComputedStyle(tooltip).pointerEvents).not.toBe('none')
   })
 
+  it('shows a tooltip of its own, above the overlay of a row link', async () => {
+    const user = userEvent.setup()
+    renderDs(
+      <RowLink href="/email/1" onNavigate={jest.fn()}>
+        <ColorTag
+          label="+2"
+          color="#273891"
+          tooltip="Urgent, Personal"
+          data-testid="more"
+        />
+      </RowLink>
+    )
+
+    expect(screen.getByTestId('more')).toHaveStyle({
+      position: 'relative',
+      zIndex: '1'
+    })
+    await user.hover(screen.getByText('+2'))
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'Urgent, Personal'
+    )
+  })
+
   it('keeps the same height whatever its name and its ×', () => {
     renderDs(
       <>
