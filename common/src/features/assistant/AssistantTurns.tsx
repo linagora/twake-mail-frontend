@@ -1,12 +1,13 @@
 import { Alert } from '@linagora/twake-mui'
-import type { ReactElement, ReactNode, Ref } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 
 import { AssistantMessage } from '@/ds/AssistantMessage/AssistantMessage'
 import { useI18n, type I18nApi } from '@common/i18n/useI18n'
 
 import type { AssistantError } from './harnessApi'
 import { AssistantTurnActions } from './AssistantTurnActions'
-import type { AssistantChat, ChatItem } from './useAssistantChat'
+import type { ChatItem } from './conversation'
+import type { AssistantConversation } from './useAssistantConversation'
 
 interface Turn {
   isUser: boolean
@@ -62,9 +63,7 @@ function speakerOf(
 }
 
 export interface AssistantTurnsProps {
-  chat: AssistantChat
-  /** Reaches the last line of the last assistant turn */
-  lastLineRef: Ref<HTMLDivElement>
+  chat: AssistantConversation
   onDecide: (decision: 'approve' | 'refuse') => void
 }
 
@@ -72,11 +71,10 @@ export interface AssistantTurnsProps {
  * The conversation: a turn per author, the failure and the buttons in the
  * last assistant turn.
  *
- * Used by: AssistantSession
+ * Used by: SearchAssistantCard
  */
 export function AssistantTurns({
   chat,
-  lastLineRef,
   onDecide
 }: AssistantTurnsProps): ReactElement {
   const { t } = useI18n()
@@ -93,7 +91,6 @@ export function AssistantTurns({
             // The list only grows: a turn keeps its place
             key={index}
             {...speakerOf(turn, t)}
-            lastLineRef={isLastAssistant ? lastLineRef : undefined}
             actions={
               <AssistantTurnActions
                 isAsking={isLastAssistant && isAsking}

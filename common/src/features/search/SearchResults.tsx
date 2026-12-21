@@ -4,12 +4,14 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useState,
   type ReactElement
 } from 'react'
 import { useLocation, useMatch, useNavigate } from 'react-router'
 
 import { EmptyListView } from '@/ds/EmptyListView/EmptyListView'
 import { useScreenSize } from '@/ds/useScreenSize/useScreenSize'
+import { SearchAssistantCard } from '@common/features/assistant/SearchAssistantCard'
 import { useThreadPreference } from '@common/features/settings/threadPreference'
 import { EmailList } from '@common/features/thread/EmailList'
 import { EmailListSkeleton } from '@common/features/thread/EmailListSkeleton'
@@ -37,7 +39,8 @@ function hasFocusTarget(state: unknown): boolean {
  * The results of a search (`/search?…`): a heading, the filters, and the
  * emails found, the matches highlighted. Each result opens at
  * `/search/email/:emailId?…`, which keeps the search; the back button goes
- * back to the mailboxes. On a desktop the layout shows the filters under
+ * back to the mailboxes. The assistant card sits between the filters and
+ * the list, outside the scroller of the list. On a desktop the layout shows the filters under
  * the search, above the list (`SearchFiltersHeader`).
  */
 export function SearchResults({ filter }: SearchResultsProps): ReactElement {
@@ -65,6 +68,8 @@ export function SearchResults({ filter }: SearchResultsProps): ReactElement {
       `/search/email/${encodeURIComponent(emailId)}?${params}`,
     [params]
   )
+  // The card offers actions only on a search that found emails
+  const [hasResults, setHasResults] = useState(false)
   const shouldFocusHeading = !hasFocusTarget(location.state)
 
   // A new screen: the focus goes to its heading, unless coming back from a
@@ -110,7 +115,8 @@ export function SearchResults({ filter }: SearchResultsProps): ReactElement {
             empty,
             toolbarEnd,
             opensAtMatch: true,
-            isTransient: true
+            isTransient: true,
+            onHasResultsChange: setHasResults
           },
     [request, emailPath, openEmailId, empty, toolbarEnd]
   )
@@ -134,6 +140,7 @@ export function SearchResults({ filter }: SearchResultsProps): ReactElement {
           <SearchFiltersRow filter={filter} />
         </Box>
       )}
+      <SearchAssistantCard filter={filter} hasResults={hasResults} />
       {search === null ? (
         <EmailListSkeleton
           isCompact={screenSize !== 'desktop'}

@@ -31,6 +31,8 @@ export interface AssistantTurn {
 export interface HarnessOptions {
   /** The `fetch` to use, the one of the browser by default */
   fetchFunction?: typeof fetch
+  /** Cancels the call, e.g. when the search it answers is left */
+  signal?: AbortSignal
 }
 
 const STATUS_ERRORS: Record<number, AssistantError> = {
@@ -88,7 +90,8 @@ async function post(
         Authorization: authorization,
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify(body)
+      body: JSON.stringify(body),
+      signal: options.signal
     })
     if (!response.ok) {
       return { ok: false, error: STATUS_ERRORS[response.status] ?? 'failed' }

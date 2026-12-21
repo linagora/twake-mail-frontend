@@ -126,7 +126,7 @@ export interface AppConfig {
    */
   privacyNoticeUrl: string | null
   /**
-   * The Twake Harness the assistant bar talks to (`ASSISTANT_API_URL`, an
+   * The Twake Harness the assistant card of a search talks to (`ASSISTANT_API_URL`, an
    * https URL because it receives the bearer token of the user); no
    * assistant when null
    */
