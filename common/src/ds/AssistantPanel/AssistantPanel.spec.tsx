@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { renderDs } from '@/ds/testing/renderDs'
@@ -233,6 +233,102 @@ describe('AssistantPanel', () => {
       const scroller = screen.getByText('Newest').parentElement
       expect(scroller).not.toBe(null)
       expect(scrollTops.get(scroller as Element)).toBe(60)
+    })
+  })
+
+  describe('the answer that grows inside its fixed height', () => {
+    type Callback = () => void
+    const observers: { callback: Callback; targets: Element[] }[] = []
+    let contentHeight = 50
+    const originalObserver = globalThis.ResizeObserver
+
+    /** A browser tells an observer about the elements it observes that changed */
+    function resized(changed: Element): void {
+      act(() => {
+        for (const { callback, targets } of observers) {
+          if (targets.includes(changed)) callback()
+        }
+      })
+    }
+
+    /**
+     * What a browser reports when the text changes height: the text and the
+     * wrappers around it that size themselves, not the scroller, whose
+     * height is fixed
+     */
+    function growthOf(text: Element): void {
+      for (
+        let node: Element | null = text;
+        node !== null && getComputedStyle(node).overflowY !== 'auto';
+        node = node.parentElement
+      ) {
+        resized(node)
+      }
+    }
+
+    beforeEach(() => {
+      observers.length = 0
+      contentHeight = 50
+      globalThis.ResizeObserver = class implements ResizeObserver {
+        readonly #entry: { callback: Callback; targets: Element[] }
+        constructor(callback: ResizeObserverCallback) {
+          this.#entry = { callback: () => callback([], this), targets: [] }
+          observers.push(this.#entry)
+        }
+        observe(target: Element): void {
+          this.#entry.targets.push(target)
+        }
+        unobserve(target: Element): void {
+          this.#entry.targets = this.#entry.targets.filter(
+            observed => observed !== target
+          )
+        }
+        disconnect(): void {
+          this.#entry.targets = []
+        }
+      }
+      Object.defineProperty(HTMLElement.prototype, 'scrollHeight', {
+        configurable: true,
+        get: () => contentHeight
+      })
+      Object.defineProperty(HTMLElement.prototype, 'clientHeight', {
+        configurable: true,
+        get: () => 88
+      })
+    })
+
+    afterEach(() => {
+      globalThis.ResizeObserver = originalObserver
+      Reflect.deleteProperty(HTMLElement.prototype, 'scrollHeight')
+      Reflect.deleteProperty(HTMLElement.prototype, 'clientHeight')
+    })
+
+    it('is no tab stop while its lines fit, and becomes one when they grow past it, though its own box does not change', () => {
+      renderPanel({ children: <p data-testid="text">A short answer</p> })
+      expect(screen.queryByRole('group', { name: 'Assistant' })).toBe(null)
+
+      // Late font, text spacing of the user: the lines grow, the box stays
+      contentHeight = 200
+      const text = screen.getByTestId('text')
+      growthOf(text)
+
+      const scroller = screen.getByRole('group', { name: 'Assistant' })
+      expect(scroller).toHaveAttribute('tabindex', '0')
+      expect(scroller).toContainElement(text)
+    })
+
+    it('stops being a tab stop when the lines fit again', () => {
+      contentHeight = 200
+      renderPanel({ children: <p data-testid="text">A long answer</p> })
+      expect(screen.getByRole('group', { name: 'Assistant' })).toHaveAttribute(
+        'tabindex',
+        '0'
+      )
+
+      contentHeight = 50
+      growthOf(screen.getByTestId('text'))
+
+      expect(screen.queryByRole('group', { name: 'Assistant' })).toBe(null)
     })
   })
 })

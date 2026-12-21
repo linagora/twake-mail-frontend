@@ -1725,6 +1725,70 @@ describe('SearchAssistantCard: the buttons under the conversation', () => {
   })
 })
 
+describe('SearchAssistantCard: the focus after Retry', () => {
+  const user = (): ReturnType<typeof userEvent.setup> =>
+    userEvent.setup({ advanceTimers: jest.advanceTimersByTime })
+
+  /** Retry, pressed with the keyboard, as the user who tabbed to it does */
+  async function pressRetry(): Promise<void> {
+    const retry = await screen.findByRole('button', { name: 'Retry' })
+    act(() => {
+      retry.focus()
+    })
+    await user().keyboard('{Enter}')
+  }
+
+  it('stays on the toggle of the card while a failed first question is asked again, and after its answer', async () => {
+    const { release } = mockPendingHarness()
+    renderCard(search())
+    await cardShown()
+    await elapse(600)
+    await release(json({}, 500))
+    await within(card()).findByRole('alert')
+
+    await pressRetry()
+
+    expect(screen.getByTestId('assistant-card-toggle')).toHaveFocus()
+    await release(answer('Back online'))
+    await visibleText('Back online')
+    expect(screen.getByTestId('assistant-card-toggle')).toHaveFocus()
+  })
+
+  it('stays on the reply field while a failed reply is sent again, and after its answer', async () => {
+    const { release } = mockPendingHarness()
+    renderCard(search())
+    await cardShown()
+    await elapse(600)
+    await release(answer('One'))
+    await visibleText('One')
+    await user().type(replyField(), 'more{Enter}')
+    await release(json({}, 500))
+    await within(card()).findByRole('alert')
+
+    await pressRetry()
+
+    expect(replyField()).toHaveFocus()
+    await release(answer('Two'))
+    await visibleText('Two')
+    expect(replyField()).toHaveFocus()
+  })
+
+  it('stays on the reply field when a failed Allow is sent again', async () => {
+    const { release } = mockPendingHarness()
+    renderCard(search())
+    await cardShown()
+    await elapse(600)
+    await release(answer('I need your OK', { pending_call: PENDING_CALL }))
+    await user().click(await screen.findByRole('button', { name: 'Allow' }))
+    await release(json({}, 500))
+    await within(card()).findByRole('alert')
+
+    await pressRetry()
+
+    expect(replyField()).toHaveFocus()
+  })
+})
+
 describe('SearchAssistantCard: the captions of the turns', () => {
   it('shows no caption on the first turn, which keeps the name of its group, and one on the later assistant turns', async () => {
     mockHarness(answer('One'), answer('Two'))

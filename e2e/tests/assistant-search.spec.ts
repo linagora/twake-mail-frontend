@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 import { AssistantPage, LoginPage, SearchPage } from '../pages'
 import { expectNoA11yViolations } from '../support/a11y'
@@ -212,4 +212,261 @@ test.describe('ASSIST the assistant above the results of a search', () => {
       }
     })
   }
+
+  const SIZES = [
+    ['phone', 390, 844],
+    ['desktop', 1440, 900]
+  ] as const
+
+  /** Signs in, stubs the Harness and opens the card on the search for `word` */
+  async function openCard(
+    page: Page,
+    jmap: JmapClient,
+    options: {
+      width: number
+      height: number
+      isEnhanced: boolean
+      chat: { answer: string; pending_call?: typeof PENDING }[]
+      holdFirstAnswer?: boolean
+    }
+  ): Promise<{
+    assistant: AssistantPage
+    search: SearchPage
+    answer: () => void
+  }> {
+    await page.setViewportSize({ width: options.width, height: options.height })
+    await page.addInitScript(isEnhanced => {
+      try {
+        window.localStorage.setItem(
+          'twake-mail.preferences.enhancedFocus',
+          String(isEnhanced)
+        )
+      } catch {
+        // The SSO origin has no storage worth setting
+      }
+    }, options.isEnhanced)
+    const word = await mailAlice(jmap)
+    const assistant = new AssistantPage(page)
+    await new LoginPage(page).loginWithDex()
+    await assistant.stubHarness({
+      chat: options.chat,
+      approve: { answer: 'Done: 1 email archived.' },
+      refuse: { answer: 'Fine, nothing was archived.' }
+    })
+    const answer =
+      options.holdFirstAnswer === true ? assistant.holdChat() : () => undefined
+    const search = await new SearchPage(page).search(word)
+    return { assistant, search, answer }
+  }
+
+  /** Puts the keyboard focus on `target`, from the toggle of the card, with Tab */
+  async function tabTo(
+    page: Page,
+    assistant: AssistantPage,
+    target: Locator
+  ): Promise<void> {
+    await assistant.toggle.focus()
+    for (let step = 0; step < 8; step += 1) {
+      if (await target.evaluate(el => el === document.activeElement)) return
+      await page.keyboard.press('Tab')
+    }
+    await expect(target).toBeFocused()
+  }
+
+  for (const [name, width, height] of SIZES) {
+    for (const kind of ['answer', 'request'] as const) {
+      test(`ASSIST-06 on a ${name} the focus ring of the buttons under the answer (${kind}) is whole inside their row, and the card keeps its height`, async ({
+        page,
+        jmap
+      }) => {
+        const { assistant, search, answer } = await openCard(page, jmap, {
+          width,
+          height,
+          isEnhanced: true,
+          chat: [
+            kind === 'answer'
+              ? { answer: 'Found 1 invoice.' }
+              : { answer: 'I can archive it.', pending_call: PENDING }
+          ],
+          holdFirstAnswer: true
+        })
+        const row = search.emailList.getByTestId('email-list-item').first()
+        await expect(row).toBeVisible()
+        await expect(assistant.card).toContainText('Working')
+        const heights = [(await assistant.card.boundingBox())?.height]
+        const rowTops = [(await row.boundingBox())?.y]
+
+        answer()
+        const buttons =
+          kind === 'answer'
+            ? assistant.card.getByRole('button', {
+                name: /^(What do|Add a|Move to)/
+              })
+            : assistant.card.getByTestId(/assistant-(allow|refuse)/)
+        await expect(buttons.first()).toBeVisible()
+        heights.push((await assistant.card.boundingBox())?.height)
+        rowTops.push((await row.boundingBox())?.y)
+
+        // Every state before the user sends something is as high as the first
+        expect(heights).toEqual([230, 230])
+        expect(rowTops[1]).toBeCloseTo(rowTops[0] ?? -1, 0)
+
+        for (const index of [0, (await buttons.count()) - 1]) {
+          const button = buttons.nth(index)
+          await tabTo(page, assistant, button)
+          const ring = await button.evaluate(element => {
+            const style = getComputedStyle(element)
+            const reach =
+              parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset)
+            let holder: HTMLElement | null = element.parentElement
+            while (
+              holder !== null &&
+              getComputedStyle(holder).overflowY === 'visible' &&
+              getComputedStyle(holder).overflowX === 'visible'
+            ) {
+              holder = holder.parentElement
+            }
+            const own = element.getBoundingClientRect()
+            const row = (
+              holder ?? element.parentElement!
+            ).getBoundingClientRect()
+            return {
+              outline: style.outlineStyle,
+              width: parseFloat(style.outlineWidth),
+              top: own.top - reach - row.top,
+              bottom: row.bottom - (own.bottom + reach)
+            }
+          })
+          expect(ring.outline).not.toBe('none')
+          expect(ring.width).toBe(3)
+          expect(ring.top).toBeGreaterThanOrEqual(0)
+          expect(ring.bottom).toBeGreaterThanOrEqual(0)
+        }
+      })
+    }
+
+    test(`ASSIST-07 on a ${name} the enhanced focus ring of the reply field follows its pill, and a click anywhere in the pill focuses the input`, async ({
+      page,
+      jmap
+    }) => {
+      const { assistant } = await openCard(page, jmap, {
+        width,
+        height,
+        isEnhanced: true,
+        chat: [{ answer: 'Found 1 invoice.' }]
+      })
+      await expect(assistant.replyInput).toBeVisible()
+
+      await tabTo(page, assistant, assistant.replyInput)
+
+      const carriers = await assistant.replyInput.evaluate(input => {
+        const found: {
+          isInput: boolean
+          border: number
+          radius: number
+          width: number
+          holdsInput: boolean
+        }[] = []
+        for (
+          let node: Element | null = input;
+          node !== null &&
+          node.getAttribute('data-testid') !== 'assistant-card';
+          node = node.parentElement
+        ) {
+          const style = getComputedStyle(node)
+          if (
+            style.outlineStyle !== 'none' &&
+            parseFloat(style.outlineWidth) > 0
+          ) {
+            found.push({
+              isInput: node === input,
+              border: parseFloat(style.borderTopWidth),
+              radius: parseFloat(style.borderTopLeftRadius),
+              width: parseFloat(style.outlineWidth),
+              holdsInput: node.contains(input)
+            })
+          }
+        }
+        return found
+      })
+      // One ring, drawn by the pill: it has the border and the rounded corners
+      expect(carriers).toHaveLength(1)
+      const [ring] = carriers
+      expect(ring?.isInput).toBe(false)
+      expect(ring?.holdsInput).toBe(true)
+      expect(ring?.width).toBe(3)
+      expect(ring?.border).toBeGreaterThan(0)
+      expect(ring?.radius).toBeGreaterThanOrEqual(10)
+    })
+
+    test(`ASSIST-09 on a ${name} a click anywhere in the pill of the reply field focuses the input`, async ({
+      page,
+      jmap
+    }) => {
+      const { assistant } = await openCard(page, jmap, {
+        width,
+        height,
+        isEnhanced: true,
+        chat: [{ answer: 'Found 1 invoice.' }]
+      })
+      await expect(assistant.replyInput).toBeVisible()
+
+      for (const side of ['left', 'right'] as const) {
+        await assistant.toggle.focus()
+        const pill = await assistant.replyInput.evaluate(input => {
+          let node: Element | null = input
+          while (
+            node !== null &&
+            parseFloat(getComputedStyle(node).borderTopWidth) === 0
+          ) {
+            node = node.parentElement
+          }
+          const box = node?.getBoundingClientRect()
+          return {
+            x: box?.x ?? 0,
+            y: box?.y ?? 0,
+            w: box?.width ?? 0,
+            h: box?.height ?? 0
+          }
+        })
+        const x = side === 'left' ? pill.x + 6 : pill.x + pill.w - 6
+        await page.mouse.click(x, pill.y + pill.h / 2)
+        await expect(assistant.replyInput).toBeFocused()
+      }
+    })
+  }
+
+  test('ASSIST-08 the discreet focus of the reply field draws no ring around its input nor its pill', async ({
+    page,
+    jmap
+  }) => {
+    const { assistant } = await openCard(page, jmap, {
+      width: 1440,
+      height: 900,
+      isEnhanced: false,
+      chat: [{ answer: 'Found 1 invoice.' }]
+    })
+    await expect(assistant.replyInput).toBeVisible()
+
+    await tabTo(page, assistant, assistant.replyInput)
+
+    const rings = await assistant.replyInput.evaluate(input => {
+      let count = 0
+      for (
+        let node: Element | null = input;
+        node !== null && node.getAttribute('data-testid') !== 'assistant-card';
+        node = node.parentElement
+      ) {
+        const style = getComputedStyle(node)
+        if (
+          style.outlineStyle !== 'none' &&
+          parseFloat(style.outlineWidth) > 0
+        ) {
+          count += 1
+        }
+      }
+      return count
+    })
+    expect(rings).toBe(0)
+  })
 })
