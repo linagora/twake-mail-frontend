@@ -31,6 +31,8 @@ export class AssistantPage {
   readonly refuseButton: Locator
   /** The calls the stub saw, in order */
   readonly requests: HarnessRequest[] = []
+  /** While set, `/v1/chat` waits for it before it answers */
+  #chatGate: Promise<void> | null = null
 
   constructor(page: Page) {
     this.page = page
@@ -44,6 +46,18 @@ export class AssistantPage {
   /** A quick action of the card, by its name ("Mark as read"…) */
   quickAction(name: string): Locator {
     return this.card.getByRole('button', { name })
+  }
+
+  /**
+   * Makes the Harness slow: `/v1/chat` answers once the returned function is called
+   * (the app is "working" until then)
+   */
+  holdChat(): () => void {
+    let open: () => void = () => undefined
+    this.#chatGate = new Promise<void>(resolve => {
+      open = resolve
+    })
+    return open
   }
 
   /** The calls to `/v1/chat`, the ones that ask something */
@@ -95,6 +109,7 @@ export class AssistantPage {
         path === '/v1/chat'
           ? replies.chat[Math.min(chats++, replies.chat.length - 1)]
           : byPath[path]
+      if (path === '/v1/chat') await this.#chatGate
       if (reply === undefined) {
         await route.fulfill({ status: 404, headers, body: '{}' })
         return

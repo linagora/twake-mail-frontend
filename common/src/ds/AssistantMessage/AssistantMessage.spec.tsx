@@ -69,4 +69,30 @@ describe('AssistantMessage', () => {
         .alignItems
     ).toBe('flex-start')
   })
+
+  it('keeps the name of its group but shows no caption when the caption is hidden', () => {
+    renderDs(
+      <AssistantMessage author="assistant" label="Assistant" hasHiddenCaption>
+        Found 2 emails
+      </AssistantMessage>
+    )
+
+    const group = screen.getByRole('group', { name: 'Assistant' })
+    expect(within(group).queryByText('Assistant')).toBe(null)
+    expect(within(group).getByText('Found 2 emails')).toBeVisible()
+  })
+
+  it('shows its caption by default', () => {
+    renderDs(
+      <AssistantMessage author="assistant" label="Assistant">
+        Found 2 emails
+      </AssistantMessage>
+    )
+
+    expect(
+      within(screen.getByRole('group', { name: 'Assistant' })).getByText(
+        'Assistant'
+      )
+    ).toBeVisible()
+  })
 })

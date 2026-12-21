@@ -133,6 +133,40 @@ describe('AssistantPanel', () => {
     ).toBe(null)
   })
 
+  it('shows the actions and the footer outside of the scrolling conversation, in this order', () => {
+    renderPanel({
+      children: <p>An answer</p>,
+      actions: <button type="button">Allow</button>,
+      footer: <input aria-label="Reply" />
+    })
+
+    const scroller = screen.getByText('An answer').parentElement as HTMLElement
+    const allow = screen.getByRole('button', { name: 'Allow' })
+    const reply = screen.getByRole('textbox', { name: 'Reply' })
+    expect(scroller).not.toContainElement(allow)
+    expect(scroller).not.toContainElement(reply)
+    expect(screen.getByRole('region', { name: 'Assistant' })).toContainElement(
+      allow
+    )
+    expect(
+      scroller.compareDocumentPosition(allow) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+    expect(
+      allow.compareDocumentPosition(reply) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+  })
+
+  it('hides the footer with the rest when folded', () => {
+    renderPanel({
+      isExpanded: false,
+      footer: <input aria-label="Reply" />
+    })
+
+    expect(
+      screen.queryByRole('textbox', { name: 'Reply' }) ?? NOT_IN_PAGE
+    ).not.toBeVisible()
+  })
+
   describe('the newest line', () => {
     const scrollTops = new WeakMap<Element, number>()
 

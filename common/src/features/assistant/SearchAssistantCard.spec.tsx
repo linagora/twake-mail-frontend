@@ -1564,7 +1564,7 @@ describe('SearchAssistantCard: the turns of the conversation', () => {
   const user = (): ReturnType<typeof userEvent.setup> =>
     userEvent.setup({ advanceTimers: jest.advanceTimersByTime })
 
-  it('holds the answer, the request and Allow / Refuse in one Assistant group', async () => {
+  it('holds the answer and the request in one Assistant group, with no button in it', async () => {
     mockHarness(answer('I found 3 emails', { pending_call: PENDING_CALL }))
     await mountAnswered(search())
     await screen.findByRole('button', { name: 'Allow' })
@@ -1573,9 +1573,7 @@ describe('SearchAssistantCard: the turns of the conversation', () => {
     expect(groupNames()).toEqual(['Assistant'])
     expect(group).toHaveTextContent('I found 3 emails')
     expect(group).toHaveTextContent(PENDING_CALL.request)
-    expect(group).toContainElement(
-      screen.getByRole('button', { name: 'Allow' })
-    )
+    expect(within(group).queryAllByRole('button')).toEqual([])
   })
 
   it('separates the user from the assistant, and puts Allow and Refuse in the last turn only', async () => {
@@ -1627,6 +1625,115 @@ describe('SearchAssistantCard: the turns of the conversation', () => {
     expect(
       within(card()).getAllByRole('group', { name: 'Assistant' })[1]
     ).toContainElement(alert)
+  })
+})
+
+/** The part of the card (a direct child of it) that holds `element` */
+function slotOf(element: HTMLElement): Element | null {
+  let slot: HTMLElement | null = element
+  while (slot !== null && slot.parentElement !== card())
+    slot = slot.parentElement
+  return slot
+}
+
+/** The scrolling conversation: the element that holds the turns */
+function conversation(): HTMLElement {
+  const parent = within(card()).getAllByRole('group')[0]?.parentElement
+  if (parent === null || parent === undefined) throw new Error('No turn')
+  return parent
+}
+
+describe('SearchAssistantCard: the buttons under the conversation', () => {
+  const user = (): ReturnType<typeof userEvent.setup> =>
+    userEvent.setup({ advanceTimers: jest.advanceTimersByTime })
+
+  it('keeps Allow and Refuse out of the scrolling conversation, in the place of the quick actions, which come back afterwards', async () => {
+    mockHarness(
+      answer('I need your OK', { pending_call: PENDING_CALL }),
+      json({ status: 'refused' })
+    )
+    await mountAnswered(search(), {})
+    const allow = await screen.findByRole('button', { name: 'Allow' })
+    const refuse = screen.getByRole('button', { name: 'Refuse' })
+
+    expect(conversation()).not.toContainElement(allow)
+    expect(conversation()).not.toContainElement(refuse)
+    expect(slotOf(allow)).toBe(slotOf(refuse))
+    expect(slotOf(allow)).not.toBe(slotOf(conversation()))
+    expect(
+      screen.queryByRole('button', { name: 'What do I need to do?' })
+    ).toBe(null)
+
+    const allowSlot = slotOf(allow)
+    await user().click(refuse)
+    const quick = await screen.findByRole('button', {
+      name: 'What do I need to do?'
+    })
+
+    expect(slotOf(quick)).toBe(allowSlot)
+    expect(screen.queryByRole('button', { name: 'Allow' })).toBe(null)
+  })
+
+  it('shows Retry outside the conversation after a failed first question, in the place of the quick actions, which come back once it answers', async () => {
+    mockHarness(json({}, 500), answer('Back online'))
+    await mountAnswered(search())
+    await within(card()).findByRole('alert')
+    const retry = screen.getByRole('button', { name: 'Retry' })
+
+    expect(conversation()).not.toContainElement(retry)
+    expect(
+      screen.queryByRole('button', { name: 'What do I need to do?' })
+    ).toBe(null)
+
+    const retrySlot = slotOf(retry)
+    await user().click(retry)
+    const quick = await screen.findByRole('button', {
+      name: 'What do I need to do?'
+    })
+
+    expect(slotOf(quick)).toBe(retrySlot)
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBe(null)
+  })
+
+  it('shows Retry in the place of the quick actions after a failed reply, and the quick actions again after it', async () => {
+    mockHarness(answer('One'), json({}, 500), answer('Two'))
+    await mountAnswered(search())
+    await visibleText('One')
+    const quickSlot = slotOf(
+      screen.getByRole('button', { name: 'What do I need to do?' })
+    )
+    await user().type(replyField(), 'more{Enter}')
+    const retry = await screen.findByRole('button', { name: 'Retry' })
+
+    expect(slotOf(retry)).toBe(quickSlot)
+    expect(
+      screen.queryByRole('button', { name: 'What do I need to do?' })
+    ).toBe(null)
+
+    await user().click(retry)
+    await visibleText('Two')
+
+    expect(
+      screen.getByRole('button', { name: 'What do I need to do?' })
+    ).toBeVisible()
+  })
+})
+
+describe('SearchAssistantCard: the captions of the turns', () => {
+  it('shows no caption on the first turn, which keeps the name of its group, and one on the later assistant turns', async () => {
+    mockHarness(answer('One'), answer('Two'))
+    await mountAnswered(search())
+    await visibleText('One')
+    await userEvent
+      .setup({ advanceTimers: jest.advanceTimersByTime })
+      .type(replyField(), 'more{Enter}')
+    await visibleText('Two')
+
+    const [first, , second] = within(card()).getAllByRole('group')
+    expect(first).toHaveAccessibleName('Assistant')
+    expect(within(first as HTMLElement).queryByText('Assistant')).toBe(null)
+    expect(second).toHaveAccessibleName('Assistant')
+    expect(within(second as HTMLElement).getByText('Assistant')).toBeVisible()
   })
 })
 
