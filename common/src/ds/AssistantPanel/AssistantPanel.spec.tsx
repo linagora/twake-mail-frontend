@@ -33,6 +33,16 @@ function present<T>(value: T | null | undefined): T {
 /** What jest-dom takes as not visible: an element that is not in the page */
 const NOT_IN_PAGE = document.createElement('span')
 
+// The player of the icon is loaded on demand; the panel does not need it
+jest.mock(
+  'lottie-web/build/player/lottie_light',
+  () => ({
+    __esModule: true,
+    default: { loadAnimation: jest.fn(() => undefined) }
+  }),
+  { virtual: true }
+)
+
 describe('AssistantPanel', () => {
   it('is a region named by its label, in the flow of the page, not a popup', () => {
     renderPanel({ children: <p>An answer</p> })
@@ -41,6 +51,16 @@ describe('AssistantPanel', () => {
     expect(region).toContainElement(screen.getByText('An answer'))
     expect(getComputedStyle(region).position).not.toBe('absolute')
     expect(screen.queryByRole('dialog')).toBe(null)
+  })
+
+  it('draws one assistant icon in its header, the one of the Twake apps, and the toggle keeps its name', () => {
+    renderPanel()
+
+    const toggle = screen.getByRole('button', { name: 'Assistant' })
+    const icons = screen.getAllByTestId('assistant-icon')
+    expect(icons).toHaveLength(1)
+    expect(toggle).toContainElement(icons[0] ?? null)
+    expect(icons[0]).toHaveAttribute('aria-hidden', 'true')
   })
 
   it('has a toggle named by its toggle label that says whether the card is open', () => {
