@@ -204,6 +204,7 @@ describe('AssistantIcon', () => {
     )
     await playerLoaded()
     drawn()
+    animation.goToAndStop.mockClear()
 
     enter(screen.getByRole('menuitem'))
 
@@ -326,5 +327,102 @@ describe('AssistantIcon', () => {
       outlinesOf(AssistantColor)
     )
     expect(unhandled).not.toHaveBeenCalled()
+  })
+
+  it('shows one star before the animation is drawn, and the animation alone after', async () => {
+    renderDs(<AssistantIcon size={20} />)
+    const box = screen.getByTestId('assistant-icon')
+    expect(box.querySelectorAll('svg')).toHaveLength(1)
+    await playerLoaded()
+    expect(box.querySelectorAll('svg')).toHaveLength(1)
+
+    drawn()
+
+    // The player draws its own svg in the box: the still star is gone
+    expect(outlinesIn(box)).toEqual([])
+    expect(box.querySelectorAll('svg')).toHaveLength(0)
+  })
+
+  it('takes the nearest button, link or menu item for its hover target', async () => {
+    renderDs(
+      <div role="menuitem">
+        <button type="button">
+          <AssistantIcon size={20} />
+        </button>
+      </div>
+    )
+    await playerLoaded()
+    drawn()
+    animation.goToAndStop.mockClear()
+
+    enter(screen.getByRole('menuitem'))
+    expect(animation.goToAndPlay).not.toHaveBeenCalled()
+    leave(screen.getByRole('menuitem'))
+    expect(animation.goToAndStop).not.toHaveBeenCalledWith(0, true)
+
+    enter(screen.getByRole('button'))
+    expect(animation.goToAndPlay).toHaveBeenCalledWith(0, true)
+  })
+
+  it('is its own hover target when no button, link or menu item holds it, and not what surrounds it', async () => {
+    renderDs(
+      <div data-testid="around">
+        <AssistantIcon size={20} />
+      </div>
+    )
+    await playerLoaded()
+    drawn()
+
+    enter(screen.getByTestId('around'))
+    expect(animation.goToAndPlay).not.toHaveBeenCalled()
+
+    enter(screen.getByTestId('assistant-icon'))
+    expect(animation.goToAndPlay).toHaveBeenCalledWith(0, true)
+  })
+
+  it('throws nothing and plays nothing when the mouse enters before the player is loaded', async () => {
+    renderDs(
+      <button type="button">
+        <AssistantIcon size={20} />
+      </button>
+    )
+
+    expect(() => {
+      enter(screen.getByRole('button'))
+      leave(screen.getByRole('button'))
+    }).not.toThrow()
+    expect(animation.goToAndPlay).not.toHaveBeenCalled()
+
+    await playerLoaded()
+    drawn()
+    enter(screen.getByRole('button'))
+    expect(animation.goToAndPlay).toHaveBeenCalledTimes(1)
+  })
+
+  it('rests the animation on its first frame once drawn', async () => {
+    renderDs(<AssistantIcon size={20} />)
+    await playerLoaded()
+    animation.goToAndStop.mockClear()
+
+    drawn()
+
+    expect(animation.goToAndStop).toHaveBeenCalledWith(0, true)
+  })
+
+  it('draws the still star at four fifths of its box, as large as the first frame of the animation, and does not shrink in a row', () => {
+    renderDs(<AssistantIcon size={20} />)
+    const box = screen.getByTestId('assistant-icon')
+
+    expect(box.querySelector('svg')).toHaveAttribute('width', '16')
+    expect(box.querySelector('svg')).toHaveAttribute('height', '16')
+    expect(getComputedStyle(box).flexShrink).toBe('0')
+  })
+
+  it('is 24 px by default', () => {
+    renderDs(<AssistantIcon />)
+
+    expect(getComputedStyle(screen.getByTestId('assistant-icon')).width).toBe(
+      '24px'
+    )
   })
 })
