@@ -639,3 +639,10 @@ Decisions taken on Mail, oldest first. The log starts on 2026-11-20 with the rec
 - Decided by: Crash-- (CTO), 2026-12-20.
 - Why: jsdom 31 has its own CSS engine; the audit of 2026-12-11 measured 19 % less CPU on ComposerForm and `getByRole` ten times faster than jsdom 30.
 - Scope: the unit tests.
+
+## 2026-12-21, [UI] The empty email list shows the Mail app icon
+
+- Decision: replaces the entry of 2026-11-22, "The empty email list is a 100 px tile with an open envelope". Every empty email list shows `Mail` of twake-icons, the drawing of the Mail app icon, in the tile of twake-mui's `Empty`, instead of the `EmailOpen` glyph of the menus. Pending: `Mail` brings its own blue square, which the tile cannot recolour; the expected look (white filled envelope on the grey tile) needs a glyph-only version of that envelope in twake-icons, and no local style is added meanwhile.
+- Decided by: Crash-- (CTO), [#1417](https://github.com/linagora/twake-mail-frontend/issues/1417)
+- Why: the design asks for the envelope of the Mail app there, not the outline glyph of the actions.
+- Scope: desktop and mobile, email lists.
