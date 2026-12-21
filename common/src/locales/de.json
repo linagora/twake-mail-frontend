@@ -1705,5 +1705,14 @@
       "edit": "Vorlage bearbeiten",
       "name": "Vorlage"
     }
+  },
+  "personalize": {
+    "title": "Twake Mail anpassen",
+    "off": "Aus",
+    "on": "An",
+    "highlightUnreadOffAlt": "Die E-Mail-Liste, gelesene und ungelesene E-Mails auf demselben Hintergrund",
+    "highlightUnreadOnAlt": "Die E-Mail-Liste, gelesene E-Mails auf getöntem Hintergrund",
+    "splitViewOffAlt": "Eine geöffnete E-Mail über die ganze Breite",
+    "splitViewOnAlt": "Eine geöffnete E-Mail neben der E-Mail-Liste"
   }
 }

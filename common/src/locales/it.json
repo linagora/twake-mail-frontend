@@ -1705,5 +1705,14 @@
       "edit": "Modifica modello",
       "name": "Modello"
     }
+  },
+  "personalize": {
+    "title": "Personalizza Twake Mail",
+    "off": "Disattivato",
+    "on": "Attivato",
+    "highlightUnreadOffAlt": "L'elenco delle email, lette e non lette sullo stesso sfondo",
+    "highlightUnreadOnAlt": "L'elenco delle email, le email lette su uno sfondo colorato",
+    "splitViewOffAlt": "Un'email aperta a tutta larghezza",
+    "splitViewOnAlt": "Un'email aperta accanto all'elenco delle email"
   }
 }

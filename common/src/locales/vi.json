@@ -1705,5 +1705,14 @@
       "edit": "Sửa mẫu",
       "name": "Mẫu"
     }
+  },
+  "personalize": {
+    "title": "Tùy chỉnh Twake Mail",
+    "off": "Tắt",
+    "on": "Bật",
+    "highlightUnreadOffAlt": "Danh sách email, email đã đọc và chưa đọc cùng một nền",
+    "highlightUnreadOnAlt": "Danh sách email, email đã đọc trên nền tô màu",
+    "splitViewOffAlt": "Email đang mở chiếm toàn bộ chiều rộng",
+    "splitViewOnAlt": "Email đang mở bên cạnh danh sách email"
   }
 }

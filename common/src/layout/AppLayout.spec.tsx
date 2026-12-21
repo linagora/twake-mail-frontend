@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { Route } from 'react-router'
 
 import { mockViewport, resetViewport } from '@/ds/testing/mockViewport'
+import { resolveConfig, type AppConfig } from '@common/config/config'
+import { PERSONALIZED_STORAGE_KEY } from '@common/features/personalize/personalizeSteps'
 import type { AuthService } from '@common/features/auth/types'
 import {
   makeFakeJmapServer,
@@ -421,5 +423,36 @@ describe('AppLayout on a phone', () => {
     await userEvent.click(menuButton)
 
     expect(await screen.findByTestId('labels-section')).toBeVisible()
+  })
+})
+
+describe('AppLayout with PERSONALIZE_DIALOG_ENABLED', () => {
+  afterEach(() => {
+    window.localStorage.removeItem(PERSONALIZED_STORAGE_KEY)
+  })
+
+  it('opens "Make Twake Mail yours" on a first visit', async () => {
+    window.localStorage.removeItem(PERSONALIZED_STORAGE_KEY)
+    const result = resolveConfig(
+      {
+        SERVER_URL: 'https://jmap.example.com',
+        AUTH_MODE: 'basic',
+        PERSONALIZE_DIALOG_ENABLED: 'true'
+      },
+      'https://mail.example.com'
+    )
+    if (!result.ok) throw new Error('invalid test configuration')
+    const config: AppConfig = result.value
+    renderWithProviders(<AppLayout />, {
+      path: '/',
+      authService: makeFakeBasicAuthService(),
+      withJmapSession: true,
+      config,
+      childRoutes: <Route index element={<p>Routed content</p>} />
+    })
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Make Twake Mail yours' })
+    ).toBeInTheDocument()
   })
 })

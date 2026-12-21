@@ -139,6 +139,11 @@ var DRIVE_VIEWER_ENABLED = false
 // build than the one running. Off when unset.
 var NEW_VERSION_CHECK_ENABLED = false
 
+// "Make Twake Mail yours": on a first visit on a desktop, a dialog offers the
+// display choices of Settings > Preferences (the unread highlight, the
+// reading pane), each with a picture. Off when unset.
+var PERSONALIZE_DIALOG_ENABLED = false
+
 // With AUTH_MODE = 'basic', how long a new tab waits for a signed-in tab of
 // the same browser to share its session before showing the login form, in
 // milliseconds (0 to 10000). 400 when unset.

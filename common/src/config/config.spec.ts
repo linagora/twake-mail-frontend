@@ -70,6 +70,7 @@ describe('resolveConfig', () => {
         appGridAvailable: false,
         jmapUpdatedPropertiesEnabled: true,
         newVersionCheckEnabled: false,
+        personalizeDialogEnabled: false,
         basicSessionSharingTimeoutMs: 400,
         appVersion: 'dev'
       })
@@ -83,6 +84,15 @@ describe('resolveConfig', () => {
         ORIGIN
       )
     ).toMatchObject({ value: { newVersionCheckEnabled: true } })
+  })
+
+  it('opens the personalization dialog with PERSONALIZE_DIALOG_ENABLED', () => {
+    expect(
+      resolveConfig(
+        { ...OIDC_SOURCE, PERSONALIZE_DIALOG_ENABLED: 'true' },
+        ORIGIN
+      )
+    ).toMatchObject({ value: { personalizeDialogEnabled: true } })
   })
 
   it('reads RELEASE_NOTES_URL, none by default', () => {
