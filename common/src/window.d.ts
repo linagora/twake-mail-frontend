@@ -58,6 +58,11 @@ declare global {
     WORKPLACE_EMBEDDING?: boolean | string
     /** Same as WORKPLACE_EMBEDDING, as named by tmail-flutter */
     COZY_INTEGRATION?: boolean | string
+    /**
+     * tmail-flutter: false for the servers that answer the ids of the
+     * updated mailboxes alone when `updatedProperties` is null
+     */
+    JMAP_UPDATED_PROPERTIES_ENABLED?: boolean | string
     /** The Twake Drive picker of the composer (as Twake Calendar) */
     TDRIVE_ENABLED?: boolean | string
     /** "Save to my Drive" on the attachments, with TDRIVE_ENABLED */

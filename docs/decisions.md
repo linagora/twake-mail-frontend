@@ -569,11 +569,81 @@ Decisions taken on Mail, oldest first. The log starts on 2026-11-20 with the rec
 - Decision: on the compact rows (phones, tablets, the split view), once a row is selected every other row shows an empty box in place of its avatar (a circle with the round check of phones and touch tablets, a square with the checked box elsewhere), until the selection is empty again. This follows tmail-flutter, whose tiles all show their selection icon in selection mode.
 - Decided by: Crash-- (CTO), [#1355](https://github.com/Crash--/twake-mail-frontend/issues/1355)
 - Why: a single checked avatar did not tell that the other rows can be selected too, nor that Shift+click selects a range.
+
+## 2026-12-07, [Design] The preview of an unread compact mail row is Regular
+
+- Decision: on phones, tablets and the desktop split view, the preview line of an unread mail row is Regular (`body3`), in `text.primary` as before; its sender and its subject stay Semi Bold. A read row does not change.
+- Decided by: Swann Maillard (design), [#1245](https://github.com/Crash--/twake-mail-frontend/issues/1245) and [#1273](https://github.com/Crash--/twake-mail-frontend/pull/1273)
+- Why: a Semi Bold subject over a Semi Bold preview made a block of bold text, harder to scan.
 - Scope: mobile, tablet and the desktop split view, the email lists.
 
-## 2026-12-17, [Product] An assistant button next to the search talks to the Twake Harness
+## 2026-12-15, [Design] A compact mail row writes its sender in 16 px, its message count right after it
 
-- Decision: with `ASSISTANT_API_URL` (https) set and an OIDC sign-in, a button left of the search field (desktop search row, top bar of tablets and phones, not the bar of the search results) replaces the search with a field that posts the messages of the user to the Twake Harness (`POST /v1/chat`, with the bearer token of the user). The answers show in a panel under the field; an action that needs the user shows Allow and Refuse (`/v1/pending-calls/:id/approve|refuse`), and after an approval the emails and the mailboxes are fetched again. Escape or the close button bring the search back, the focus on the button, and the conversation is forgotten. HTTP Basic has no bearer token: no button. The image and the Helm chart add the origin of `ASSISTANT_API_URL` to `connect-src`.
-- Decided by: Clément Guyon, 2026-12-17
-- Why: the assistant is reached from where the user already looks for mail, with the Harness (and its contracts) as the brain, instead of the separate iframe panel of [#671](https://github.com/Crash--/twake-mail-frontend/pull/671), which stays its own work.
-- Scope: desktop and mobile, `common/src/features/assistant/`, `MailSearchBar`, deployment (`ASSISTANT_API_URL`). The Harness must accept the audience of the token of Mail and answer CORS for the origin of the app.
+- Decision: on phones, tablets and the desktop split view, the sender of a mail row is 16 px, Semi Bold when the email is unread (`h5`) and Regular when it is read (`body1`), in the colours of the row as before. The number of messages of a conversation, "(2)", follows the name right away, never cut, in 14 px Regular (`body3`), in the colour of the sender (`text.primary` unread, `text.secondary` read, where the table of the design says `text.primary` for both); the marks and the date stay at the end of the line. A read row keeps its sender, subject and date in `text.secondary` (2026-12-01 entry), where the table of the design draws them in `text.primary`.
+- Decided by: Crash-- (CTO), 2026-12-15, from the table of Swann Maillard (design) on [#1273](https://github.com/Crash--/twake-mail-frontend/pull/1273) (2026-12-08); the colour of the count: Crash-- (CTO), 2026-12-16
+- Why: the sender reads as the title of the row, and the count belongs to the name, not to the date; in its colour, it keeps the difference between a read and an unread row.
+- Scope: mobile, tablet and the desktop split view, the email lists.
+
+## 2026-12-15, [Design] The marks at the end of a compact mail row are one spacing step apart
+
+- Decision: on phones, tablets and the desktop split view, the marks at the end of the first line of a mail row (answered or forwarded, attachment, then the date and the chevron) are one step of the spacing scale of twake-mui apart (8 px), the attachment included: it no longer keeps 16 px before the date, so the paper clip sits about 11 px from the date, ink to ink, as in the mockup. The wide desktop rows do not change.
+- Decided by: Crash-- (CTO), 2026-12-15, from the mockup of Swann Maillard (design) on [#1273](https://github.com/Crash--/twake-mail-frontend/pull/1273)
+- Why: the paper clip read as apart from the date it belongs to.
+- Scope: mobile, tablet and the desktop split view, the email lists.
+
+## 2026-12-16, [UX] Keyboard shortcuts can act on the row under the mouse pointer
+
+- Decision: "Shortcuts on the hovered row", in Settings > Keyboard shortcuts (and the `?` dialog), under "Enable keyboard shortcuts" and disabled while they are off, makes the shortcuts of the email list (`e`, `#`, `s`, `q`, `u`) act on the row under the mouse pointer: the selection first, then the hovered row, then the focused row. The focus stays where it is (the next row comes under the pointer). Beside an open email, a hovered row takes these keys from it; `j`, `k`, the arrows, `r`, `Shift+R`, `f` and Escape stay with the open email. Only a mouse hovers (no touch nor pen). The row is the one under the pointer when the key is pressed (`elementFromPoint` at its last position), so that a row scrolled, reused or removed under a pointer at rest is never taken for it; a keyboard move (`j`, `k`, the arrows, Tab, and `j` / `k` of the open email) forgets the pointer until the mouse really moves again (not a move the browser sends at the same place while the rows scroll), the focus then showing the row the keys act on. Off by default; saved on the account with the switch of the shortcuts (see below).
+- Decided by: Thibaud-DT, conversation of 2026-12-16
+- Why: with the mouse, acting on an email took a click on its row first.
+- Scope: desktop and wide lists with a mouse.
+
+## 2026-12-16, [Tech] The switches of the keyboard shortcuts are settings of the account
+
+- Decision: "Enable keyboard shortcuts" and "Shortcuts on the hovered row" are saved on the account, in the tmail-backend `Settings`, as `shortcuts.enabled` and `shortcuts.hover.enabled`: booleans as strings (`"true"` / `"false"`), changed only when the server lets the user change them (absent from `readOnlyProperties`). Once the settings are read, this browser follows them; it keeps a copy (`twake-mail.shortcuts.enabled`, `twake-mail.shortcuts.hover`) for the first keys and for a server without settings. An account saying nothing leaves the copy as it is: the shortcuts stay on and the hovered row off unless the user chose otherwise in this browser, so that someone who turned the shortcuts off for their assistive technology does not get them back. A switch the server refuses goes back, with an error toast.
+- Decided by: chibenwa, Crash--, [#1389](https://github.com/linagora/twake-mail-frontend/pull/1389)
+- Why: the choice follows the user in every browser.
+- Scope: Settings > Keyboard shortcuts and the `?` dialog.
+
+## 2026-12-15, [Design] The important mark of a compact row is drawn as the calendar mark
+
+- Decision: on the compact rows (phones, tablets, the split view), the "i" of an email its sender set important stays before the subject and takes the look of the calendar mark: same size, same grey, same space before the subject, centred on the line of the subject. On a phone it goes from 20 to 18 px and from 8 to 4 px before the subject; on a tablet and in the split view it stays 20 px with 8 px. In the split view the calendar mark goes from 12 to 8 px before the subject, as on a tablet; it keeps its size, and its 4 px on a phone, 8 px on a tablet. Both marks are one line high, the icon overflowing it into 1 px of room the subject keeps above and below, so a row with a mark is 75 px high, as a row without one.
+- Decided by: Crash-- (CTO), 2026-12-15, from the mockup of Swann, where the calendar before the subject is centred on its text; the 8 px of the split view: Crash-- (CTO), 2026-12-16 (the 12 px came from the code, with no decision)
+- Why: the "i" was 20 px on the baseline of the subject: 4.5 px above its text and its row 81 px high instead of 75. The calendar mark made its row 76 px (phone) or 78 px (tablet, split view) high.
+- Scope: `SubjectMark` (was `CalendarEventMark`), the subject line of `CompactRowLines`, the rows of the email lists. Wide rows do not change.
+
+## 2026-12-15, [UX] The quick actions of the list rows are picked in Settings > Preferences
+
+- Decision: the buttons a row of the email list shows on hover or focus, before "More" (always there), are picked in Settings > Preferences > Quick actions: up to 4, in their order, among Open in new tab, Mark as read or unread, Star or unstar, Archive, Move, Delete, Mark as spam or not spam, and Label as; by default the 4 the list had before (Open in new tab, read or unread, Move, Delete). A button whose action the row's menu would not offer is left out (no Archive in Archive nor in a team mailbox, "Remove from spam" in Spam, no "Label as" without labels), nor one the rights of its folders forbid (Star, read or unread, Move, Delete too), for the emails the row acts on, as its menu: the row alone, or the selection it is in, which Star or unstar acts on too; the room kept for the actions follows. The star button keeps its name, "Starred", `aria-pressed` saying whether it is on. Kept on the server, in the account setting `list.quick-actions` (the ids separated by commas, empty for none; the ids this version does not know, written by a newer one, are kept after the chosen ones when it writes the setting back), so that it follows the user on every device; the section shows only when the server lets the user change it.
+- Decided by: Thibaud-DT, conversation of 2026-12-15
+- Why: users act on the list with different actions; Gmail-like quick actions save a trip through the menu.
+- Scope: desktop and wide lists (touch tablets show the same buttons beside the date); compact rows have no hover actions.
+
+## 2026-12-16, [Design] The quick actions setting shows each action as its button
+
+- Decision: in Settings > Preferences, the section is titled "Quick actions on hover", a group title as "Inbox" or "Privacy", with no text under it. Each of its four lists is a row as the other options (`SettingsSelectOption`): "Button 1"… at the start, the list, 240 px wide, at the end, ending where the switches of the page end, on a desktop as on a phone (Crash-- (CTO), 2026-12-17). Each choice, and the value of each list, shows the icon of the button before its name. An action has one icon and one name, `LIST_QUICK_ACTION_ITEMS`, for the choice and for the button of the rows: Open in new tab, Archive message, Move message and Label as name their button with the same text; the toggles (read or unread, star) and the actions that depend on the folder (Delete, Mark as spam or not spam) say both ways in the settings, and their button says what it does for that email.
+- Decided by: Crash-- (CTO), 2026-12-16
+- Why: a list as wide as the page for a short choice, and a choice without the icon the user sees on the row, made the setting harder to match with the buttons.
+- Scope: Settings > Preferences, the hover buttons of the list rows.
+
+## 2026-12-18, [Tech] A resync reads only the properties of the mailboxes that changed
+
+- Decision: after `Mailbox/changes`, `Mailbox/get` asks the updated mailboxes for `updatedProperties`, by back-reference, instead of every property the app reads, and the answer is merged in the cached mailbox. Null means every property, in the same request. Some properties of a mailbox that is not cached, or a cache that left the state the changes start from (two synchronizations at once): every mailbox is read again. Deleting or hiding a folder reads every mailbox right before, past the cache, to find its subfolders: a former parent in the cache would take another folder and its emails with it, and James ignores `ifInState`. `JMAP_UPDATED_PROPERTIES_ENABLED` (on when unset, same key in tmail-flutter) turns this off for the servers, such as Stalwart, that answer only the id when `updatedProperties` is null: the updated mailboxes are then read with the properties the app reads.
+- Decided by: chibenwa, conversation of 2026-12-18
+- Why: most changes move the counters only; the server no longer has to compute the rest, such as the parent, at each push.
+- Scope: the synchronization of the mailboxes (push, and after our own `Mailbox/set`).
+
+## 2026-12-20, [Tech] The DOM specs run on jsdom 31
+
+- Decision: Jest runs the DOM specs on jsdom ^31.3.0. jsdom 31 applies the media queries of the CSS and of matchMedia for a fixed 1024 × 768 screen: the Jest environment gives it the desktop screen of the specs (1280 × 800), and the setup removes matchMedia, which jsdom 30 did not have, so that the specs keep seeing a desktop without hover and set another screen themselves. A spec that reads a colour token reads it as the style sheets write it (`declaredStyle`), since getComputedStyle now resolves `var(--x)`.
+- Decided by: Crash-- (CTO), 2026-12-20.
+- Why: jsdom 31 has its own CSS engine; the audit of 2026-12-11 measured 19 % less CPU on ComposerForm and `getByRole` ten times faster than jsdom 30.
+- Scope: the unit tests.
+
+## 2026-12-21, [Product] The assistant answers above the results of a search
+
+- Decision: the search field stays as it is, with no assistant button nor mode. With `ASSISTANT_API_URL` (https) set and an OIDC sign-in, a search that asks for something shows an assistant card above its results. The results never wait for it. The card asks the Twake Harness (`POST /v1/chat`, with the bearer token of the user) about the search, read only, once the search has been still for 600 ms, and shows its answer. Under it, up to 3 quick actions follow the search: "Mark as read" for unread emails, "Sort future emails" for one sender, "What do I need to do?", "Add a label", "Move to a folder"; none when the search found no email. They continue the same conversation, as does a reply field (the Harness may ask a question, for instance before it reads the mail for the first time). An action that changes the mail shows Allow and Refuse (`/v1/pending-calls/:id/approve|refuse`), and the lists are fetched again after an approval.
+- The same search keeps its conversation, in memory, until the tab leaves it for 30 minutes or the session ends; another order of the results is the same search. The card folds, a choice kept in the browser: folded, it sends nothing. No card in a delegated or a team mailbox, whose emails are not the ones the Harness reads, nor when the Harness has no assistant for the account (403).
+- Decided by: Clément Guyon, 2026-12-21, after the proposal of poupotte on [#1396](https://github.com/linagora/twake-mail-frontend/pull/1396)
+- Why: one field for every search, no mode to pick; the results come first, and the assistant helps where the user already looks for mail.
+- Scope: desktop, tablets and phones, `common/src/features/assistant/`, `SearchResults`, deployment (`ASSISTANT_API_URL`). The Harness must accept the audience of the token of Mail and answer CORS for the origin of the app.

@@ -146,6 +146,7 @@ configuration serves both apps. The values of an `env.file` are strings
 | `APP_GRID_AVAILABLE` | `supported` loads `configurations/app_dashboard.json` into the app grid, anything else hides it | Same file and format (`appName`, `appLink`, `icon` naming a tmail-flutter icon, or `publicIconUri`), at `/assets/configurations/app_dashboard.json`, used on a desktop when the Workplace is out of reach; with the Workplace, the [platform top bar](#platform-top-bar) lists its apps. The `linagora/tmail-frontend` chart writes the file from `config.appGrid` |
 | `FORWARD_WARNING_MESSAGE` | Warning of Settings > Forwarding | Same |
 | `ALLOWED_LANGUAGES` | Comma-separated languages offered on the web (`mn,en`), in the order of the picker; a language not listed is skipped at start-up (English if listed, else the first one); unset or no known code: every language | Same; the language of the account is never overwritten |
+| `JMAP_UPDATED_PROPERTIES_ENABLED` | `false` reads the updated mailboxes whole; on when unset | Same: when the folders change, the app reads only the properties that did (`updatedProperties` of `Mailbox/changes`). Set it to `false` for the servers, such as Stalwart, that answer only the id of the folders when `updatedProperties` is null |
 | `SENTRY_FEEDBACK_ENABLED` | Not in tmail-flutter | `true` offers the draggable user feedback button (position kept per browser, moved from the keyboard with Shift+F10) to the users who opted in to error reporting (off by default; Sentry 24.4.2 or later). See [sentry.md](sentry.md) |
 | `SENTRY_ENABLED`, `SENTRY_DSN`, `SENTRY_ENVIRONMENT` | Sentry starts with `SENTRY_ENABLED=true` and a DSN and an environment; a reporting preference, and the ecosystem as a fallback | Same sources: one filled key makes the configuration come from the environment (even off), none leaves it to the ecosystem of the server. Starts with `SENTRY_ENABLED=true` and a DSN, and **never before the user opted in** (Settings > Preferences, stored in the account). Without `SENTRY_ENABLED` a DSN alone still starts it, with a console warning. See [sentry.md](sentry.md) |
 | `FCM_AVAILABLE`, `IOS_FCM`, `FIREBASE_*` | Push notifications of the mobile apps | Ignored |
@@ -247,7 +248,7 @@ generated `/.env.js` when the `env.file` has no such key, as are
 [Twake Drive picker](#twake-drive-picker)), `SAVE_TO_DRIVE_ENABLED` and
 `DRIVE_VIEWER_ENABLED` ([Save to my Drive](#save-to-my-drive)), `NEW_VERSION_CHECK_ENABLED` and
 `RELEASE_NOTES_URL` ([New version available](#new-version-available)),
-`PRIVACY_NOTICE_URL` and `ASSISTANT_API_URL`.
+`PRIVACY_NOTICE_URL`, `JMAP_UPDATED_PROPERTIES_ENABLED` and `ASSISTANT_API_URL`.
 
 ### Custom logotype
 

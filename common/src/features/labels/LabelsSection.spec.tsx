@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { mockViewport, resetViewport } from '@/ds/testing/mockViewport'
@@ -56,12 +56,17 @@ describe('LabelsSection', () => {
     setup([{ id: 'blank', displayName: ' ', keyword: 'blank', color: null }])
 
     const nav = await screen.findByRole('navigation', { name: 'Labels' })
-    expect(
-      await within(nav).findByRole('link', { name: '(No name)' })
-    ).toHaveAttribute('href', '/label/blank')
-    expect(
-      within(nav).getByRole('button', { name: 'Actions on (No name)' })
-    ).toBeVisible()
+    const link = await within(nav).findByRole('link', { name: '(No name)' })
+    expect(link).toHaveAttribute('href', '/label/blank')
+    // With a pointer, the actions show on hover or keyboard focus only
+    const actions = within(nav).getByRole('button', {
+      name: 'Actions on (No name)'
+    })
+    expect(actions).not.toBeVisible()
+    act(() => {
+      link.focus()
+    })
+    expect(actions).toBeVisible()
   })
 
   it('creates a label with a colour, refusing a taken name', async () => {
@@ -306,9 +311,13 @@ describe('LabelsSection', () => {
     expect(
       await screen.findByRole('link', { name: 'Diffusion restreinte' })
     ).toBeVisible()
-    expect(
-      screen.getByRole('button', { name: 'Actions on Work' })
-    ).toBeVisible()
+    // With a pointer, the actions show on hover or keyboard focus only
+    const actions = screen.getByRole('button', { name: 'Actions on Work' })
+    expect(actions).not.toBeVisible()
+    act(() => {
+      screen.getByRole('link', { name: 'Work' }).focus()
+    })
+    expect(actions).toBeVisible()
     expect(
       screen.queryByRole('button', { name: 'Actions on Diffusion restreinte' })
     ).toBe(null)

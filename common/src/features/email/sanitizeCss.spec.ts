@@ -216,6 +216,18 @@ describe('unclosed brackets', () => {
 })
 
 describe('sanitizeDeclarations', () => {
+  it('keeps a -webkit-background-size as its standard property (#1394)', () => {
+    // Without it, a header drawn at twice its size on a Retina screen
+    expect(
+      sanitizeDeclarations(
+        "background: url('https://example.com/header@2x.png') no-repeat 0 top; -webkit-background-size: 173px 45px",
+        ALLOWED
+      ).css
+    ).toBe(
+      "background: url('https://example.com/header@2x.png') no-repeat 0 top; background-size: 173px 45px"
+    )
+  })
+
   it('keeps the border of each side, which a newsletter button sets to 0 under a border-style', () => {
     // Without them, the 3 px default border widens the button out of its
     // cell, and fitting it into the cell pushes its text out of its height

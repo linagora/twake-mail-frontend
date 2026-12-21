@@ -3,6 +3,7 @@ import { assertSetSucceeded } from '@linagora/jmap-client-ts'
 import { useCallback } from 'react'
 
 import type { MailboxSummary } from '@common/features/mailbox/queries'
+import { useUpdatedPropertiesEnabled } from '@common/features/mailbox/useUpdatedPropertiesEnabled'
 import { useNotify } from '@common/features/notifications/NotificationsProvider'
 import { useI18n } from '@common/i18n/useI18n'
 import { useJmapClient } from '@common/jmap/JmapClientProvider'
@@ -26,6 +27,7 @@ export function useCreateFolder(): CreateFolder {
   const { accountId } = useJmapSession()
   const queryClient = useQueryClient()
   const { notify } = useNotify()
+  const updatedPropertiesEnabled = useUpdatedPropertiesEnabled()
 
   return useCallback(
     async (name, parentId) => {
@@ -42,9 +44,9 @@ export function useCreateFolder(): CreateFolder {
         })
         // The folder must be known before the app shows or picks it: the
         // changes since the cached folders, not every folder again
-        const data = await syncMailboxes(client, queryClient, accountId).catch(
-          () => null
-        )
+        const data = await syncMailboxes(client, queryClient, accountId, {
+          updatedPropertiesEnabled
+        }).catch(() => null)
         return data?.list.find(mailbox => mailbox.id === id) ?? null
       } catch (error: unknown) {
         console.error('[mailbox] Cannot create the folder', error)
@@ -52,6 +54,6 @@ export function useCreateFolder(): CreateFolder {
         return null
       }
     },
-    [client, accountId, queryClient, notify, t]
+    [client, accountId, queryClient, updatedPropertiesEnabled, notify, t]
   )
 }

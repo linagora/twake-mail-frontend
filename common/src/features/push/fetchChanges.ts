@@ -5,9 +5,11 @@ import type {
 } from '@linagora/jmap-client-ts'
 
 import {
-  MAILBOX_PROPERTIES,
-  type MailboxSummary
-} from '@common/features/mailbox/queries'
+  toMailboxPatch,
+  type MailboxPatch,
+  type PartialRawMailbox
+} from '@common/features/mailbox/patchMailboxes'
+import { MAILBOX_PROPERTIES } from '@common/features/mailbox/queries'
 import {
   EMAIL_LIST_PROPERTIES,
   type EmailListItemData
@@ -43,10 +45,21 @@ export interface ChangesRequest {
   mailboxSince: string | null
   /** States of the cached email lists (one `Email/changes` each) */
   emailSince: readonly string[]
+  /**
+   * Asks the updated mailboxes only for the properties that changed; off,
+   * for every property the app reads (`JMAP_UPDATED_PROPERTIES_ENABLED`)
+   */
+  updatedPropertiesEnabled: boolean
 }
 
+/** What the deployment sets of a synchronization */
+export type SyncOptions = Partial<
+  Pick<ChangesRequest, 'updatedPropertiesEnabled'>
+>
+
 export interface ChangesResult {
-  mailbox: TypeChangesResult<MailboxSummary> | null
+  /** Updated mailboxes may come with only the properties that changed */
+  mailbox: TypeChangesResult<MailboxPatch> | null
   /** Same order as `emailSince` */
   email: TypeChangesResult<EmailListItemData>[]
 }
@@ -59,10 +72,15 @@ interface Branch<T extends { id: string }> {
   done: boolean
 }
 
+interface Found<T> {
+  list: T[]
+  notFound: string[]
+}
+
 interface RoundHandles<T> {
   changes: PromiseLike<ChangesResponse>
-  created: PromiseLike<{ list: T[]; notFound: string[] }>
-  updated: PromiseLike<{ list: T[]; notFound: string[] }>
+  created: PromiseLike<Found<T>>
+  updated: PromiseLike<Found<T>>
 }
 
 type Settled<T> = { ok: true; value: T } | { ok: false }
@@ -84,7 +102,10 @@ function makeBranch<T extends { id: string }>(sinceState: string): Branch<T> {
   }
 }
 
-/** Merges one round in the branch: later rounds win, destruction wins */
+/**
+ * Merges one round in the branch: later rounds win, destruction wins. An
+ * object changed again keeps the properties the later change does not tell.
+ */
 async function readRound<T extends { id: string }>(
   branch: Branch<T>,
   handles: RoundHandles<T>
@@ -115,7 +136,7 @@ async function readRound<T extends { id: string }>(
     branch.changes.changed.map(item => [item.id, item])
   )
   for (const item of [...created.value.list, ...updated.value.list]) {
-    changedById.set(item.id, item)
+    changedById.set(item.id, { ...changedById.get(item.id), ...item })
   }
   branch.changes = {
     sinceState: branch.changes.sinceState,
@@ -133,13 +154,57 @@ function result<T extends { id: string }>(
   return branch.failed || !branch.done ? null : branch.changes
 }
 
+type MailboxChangesResponse = ChangesResponse & {
+  updatedProperties: string[] | null
+}
+
+/**
+ * Throws when every property was asked for and the server left out ones it
+ * always has, as the servers `JMAP_UPDATED_PROPERTIES_ENABLED` is turned off
+ * for: such changes cannot be applied, and every mailbox is read again.
+ */
+function toPatches(
+  { list, notFound }: Found<PartialRawMailbox>,
+  properties: readonly string[] | null
+): Found<MailboxPatch> {
+  if (
+    properties === null &&
+    list.some(({ name, myRights }) => name === undefined || !myRights)
+  ) {
+    throw new Error('Mailbox/get left out properties it was asked for')
+  }
+  return {
+    list: list.map(mailbox => toMailboxPatch(mailbox, properties)),
+    notFound
+  }
+}
+
+async function readWholeMailboxes(
+  found: PromiseLike<Found<PartialRawMailbox>>
+): Promise<Found<MailboxPatch>> {
+  return toPatches(await found, null)
+}
+
+/**
+ * The updated mailboxes, with only the properties that changed when the
+ * server told them: null (more than the counters changed) is all of them
+ */
+async function readUpdatedMailboxes(
+  changes: PromiseLike<MailboxChangesResponse>,
+  updated: PromiseLike<Found<PartialRawMailbox>>
+): Promise<Found<MailboxPatch>> {
+  const [{ updatedProperties }, found] = await Promise.all([changes, updated])
+  return toPatches(found, updatedProperties)
+}
+
 /**
  * Fetches what changed since the cached states, in one JMAP request per
  * round: `Mailbox/changes` and `Email/changes`, each followed by the
  * `Mailbox/get` / `Email/get` of its created and updated ids through
- * back-references (the list properties for emails). Another round follows
- * while the server has more changes and moves on, up to
- * `MAX_CHANGES_ROUNDS`.
+ * back-references (the list properties for emails, the properties that
+ * changed for the updated mailboxes: their counters alone, most of the
+ * time). Another round follows while the server has more changes and moves
+ * on, up to `MAX_CHANGES_ROUNDS`.
  *
  * A type whose changes fail (`cannotCalculateChanges`, an unknown state, too
  * many changes) comes back `null`: its cache has to be refetched.
@@ -147,10 +212,10 @@ function result<T extends { id: string }>(
 export async function fetchChanges(
   client: JmapClient,
   accountId: string,
-  { mailboxSince, emailSince }: ChangesRequest
+  { mailboxSince, emailSince, updatedPropertiesEnabled }: ChangesRequest
 ): Promise<ChangesResult> {
   const mailbox =
-    mailboxSince === null ? null : makeBranch<MailboxSummary>(mailboxSince)
+    mailboxSince === null ? null : makeBranch<MailboxPatch>(mailboxSince)
   const emails = emailSince.map(state => makeBranch<EmailListItemData>(state))
   const isPending = (branch: Branch<{ id: string }> | null): boolean =>
     branch !== null && !branch.done && !branch.failed
@@ -175,13 +240,27 @@ export async function fetchChanges(
           '#ids': changes.ref('/created'),
           properties: [...MAILBOX_PROPERTIES]
         })
-        const updated = builder.call('Mailbox/get', {
-          accountId,
-          '#ids': changes.ref('/updated'),
-          properties: [...MAILBOX_PROPERTIES]
-        })
+        const updatedIds = { accountId, '#ids': changes.ref('/updated') }
+        const updated = updatedPropertiesEnabled
+          ? builder.call('Mailbox/get', {
+              ...updatedIds,
+              // Not typed: the client types do not take a reference to null
+              '#properties': changes.ref<string>('/updatedProperties')
+            })
+          : builder.call('Mailbox/get', {
+              ...updatedIds,
+              properties: [...MAILBOX_PROPERTIES]
+            })
         handles.push(changes, created, updated)
-        reads.push(readRound(pendingMailbox, { changes, created, updated }))
+        reads.push(
+          readRound(pendingMailbox, {
+            changes,
+            created: readWholeMailboxes(created),
+            updated: updatedPropertiesEnabled
+              ? readUpdatedMailboxes(changes, updated)
+              : readWholeMailboxes(updated)
+          })
+        )
       }
       for (const branch of pendingEmails) {
         const changes = builder.call('Email/changes', {

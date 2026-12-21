@@ -10,7 +10,9 @@ import type { TargetEmail } from '@common/features/emailActions/planEmailChanges
 import { sendEmailChanges } from '@common/features/emailActions/sendEmailChanges'
 import { emailQueryOptions } from '@common/features/email/queries'
 import {
+  MAILBOX_PROPERTIES,
   mailboxesQueryOptions,
+  mailboxKeys,
   mailboxRightsQueryOptions,
   type MailboxListData
 } from '@common/features/mailbox/queries'
@@ -31,6 +33,7 @@ import {
   FAKE_SESSION_URL,
   makeEmail,
   makeFakeJmapServer,
+  makeMailbox,
   type FakeEmail,
   type FakeJmapServer
 } from '@common/testing/fakeJmapServer'
@@ -593,6 +596,208 @@ describe('createPushSync', () => {
     expect(data?.state).toBe(setup.server.states().Mailbox)
   })
 
+  describe('asks only for the properties that changed', () => {
+    const WORK = 'work'
+    const TEAM = 'Team.team@example.com'
+
+    async function makeMailboxSetup(
+      init: Parameters<typeof makeSetup>[0] = {}
+    ): Promise<Setup> {
+      const setup = await makeSetup({
+        mailboxes: [
+          makeMailbox({ id: INBOX, name: 'INBOX', role: 'inbox' }),
+          makeMailbox({
+            id: WORK,
+            name: 'Work',
+            parentId: INBOX,
+            namespace: TEAM,
+            isSubscribed: false
+          })
+        ],
+        ...init
+      })
+      await setup.queryClient.query(
+        mailboxesQueryOptions(setup.client, FAKE_ACCOUNT_ID)
+      )
+      return setup
+    }
+
+    function cachedMailboxes({ queryClient }: Setup): MailboxListData {
+      const data = queryClient.getQueryData<MailboxListData>(
+        mailboxKeys.list(FAKE_ACCOUNT_ID)
+      )
+      if (!data) throw new Error('No mailboxes in the cache')
+      return data
+    }
+
+    function cachedMailbox(
+      setup: Setup,
+      id: string
+    ): MailboxListData['list'][number] | undefined {
+      return cachedMailboxes(setup).list.find(mailbox => mailbox.id === id)
+    }
+
+    function isListInvalidated({ queryClient }: Setup): boolean | undefined {
+      return queryClient.getQueryState(mailboxKeys.list(FAKE_ACCOUNT_ID))
+        ?.isInvalidated
+    }
+
+    /** The arguments of the last call of a request, as the client sent it */
+    function lastCall(setup: Setup): unknown {
+      return setup.server.requests.at(-1)?.methodCalls.at(-1)?.[1]
+    }
+
+    it('reads the counters alone and keeps the rest of the mailbox', async () => {
+      const setup = await makeMailboxSetup()
+      const before = cachedMailbox(setup, WORK)
+
+      setup.server.updateMailbox(WORK, { totalEmails: 12, unreadEmails: 9 })
+      await pushNow(setup)
+
+      expect(cachedMailbox(setup, WORK)).toEqual({
+        ...before,
+        totalEmails: 12,
+        unreadEmails: 9
+      })
+      expect(lastCall(setup)).toMatchObject({
+        '#properties': { name: 'Mailbox/changes', path: '/updatedProperties' }
+      })
+      expect(lastCall(setup)).not.toHaveProperty('properties')
+      expect(cachedMailboxes(setup).state).toBe(setup.server.states().Mailbox)
+    })
+
+    it('reads the whole mailbox, in the same request, when it was renamed and moved', async () => {
+      const setup = await makeMailboxSetup()
+      const before = setup.server.requests.length
+
+      setup.server.updateMailbox(WORK, { unreadEmails: 9 })
+      setup.server.updateMailbox(WORK, { name: 'Job', parentId: null })
+      await pushNow(setup)
+
+      expect(methodsSince(setup, before)).toEqual([
+        ['Mailbox/changes', 'Mailbox/get', 'Mailbox/get']
+      ])
+      const work = cachedMailbox(setup, WORK)
+      expect(work).toMatchObject({
+        name: 'Job',
+        parentId: null,
+        namespace: TEAM,
+        isSubscribed: false,
+        unreadEmails: 9
+      })
+      expect(Object.keys(work ?? {}).sort()).toEqual(
+        [...MAILBOX_PROPERTIES].sort()
+      )
+    })
+
+    it('merges the counters of a round in the mailbox a former one read', async () => {
+      const setup = await makeMailboxSetup({ maxChanges: 1 })
+
+      setup.server.mailboxes.push(makeMailbox({ id: 'other', name: 'Other' }))
+      setup.server.updateMailbox(WORK, { name: 'Job' })
+      setup.server.updateMailbox(INBOX, { unreadEmails: 3 })
+      setup.server.updateMailbox('other', { name: 'New' })
+      setup.server.updateMailbox(WORK, { unreadEmails: 9 })
+      setup.server.updateMailbox('other', { unreadEmails: 1 })
+      await pushNow(setup)
+
+      expect(setup.server.callsOf('Mailbox/changes')).toHaveLength(5)
+      expect(cachedMailbox(setup, WORK)).toMatchObject({
+        name: 'Job',
+        parentId: INBOX,
+        unreadEmails: 9
+      })
+      expect(cachedMailbox(setup, 'other')).toMatchObject({
+        name: 'New',
+        unreadEmails: 1
+      })
+      expect(cachedMailbox(setup, INBOX)).toMatchObject({
+        name: 'INBOX',
+        role: 'inbox',
+        unreadEmails: 3
+      })
+      expect(isListInvalidated(setup)).toBe(false)
+    })
+
+    it('reads every mailbox again for the counters of one it does not know', async () => {
+      const setup = await makeMailboxSetup()
+      setup.queryClient.setQueryData<MailboxListData>(
+        mailboxKeys.list(FAKE_ACCOUNT_ID),
+        data =>
+          data && {
+            ...data,
+            list: data.list.filter(mailbox => mailbox.id !== WORK)
+          }
+      )
+
+      setup.server.updateMailbox(WORK, { unreadEmails: 9 })
+      await pushNow(setup)
+
+      expect(cachedMailbox(setup, WORK)).toBeUndefined()
+      expect(isListInvalidated(setup)).toBe(true)
+    })
+
+    it('reads every mailbox again when the cache moved on in the meantime', async () => {
+      const setup = await makeMailboxSetup()
+      let newer: MailboxListData | undefined
+      setup.server.updateMailbox(WORK, { name: 'Job', parentId: null })
+      setup.server.handlers.set('Mailbox/get', () => {
+        // A faster synchronization, with a later change
+        newer ??= setup.queryClient.setQueryData<MailboxListData>(
+          mailboxKeys.list(FAKE_ACCOUNT_ID),
+          data => data && { ...data, state: 'newer' }
+        )
+        return undefined
+      })
+      await pushNow(setup)
+
+      expect(newer?.state).toBe('newer')
+      expect(cachedMailboxes(setup)).toEqual(newer)
+      expect(isListInvalidated(setup)).toBe(true)
+    })
+
+    it('reads every mailbox again when the server answers the ids alone', async () => {
+      const setup = await makeMailboxSetup()
+      const before = cachedMailboxes(setup)
+      setup.server.updateMailbox(WORK, { name: 'Job' })
+      setup.server.handlers.set('Mailbox/get', args =>
+        args.properties === null
+          ? {
+              accountId: FAKE_ACCOUNT_ID,
+              state: setup.server.states().Mailbox,
+              list: [{ id: WORK }],
+              notFound: []
+            }
+          : undefined
+      )
+      await pushNow(setup)
+
+      expect(cachedMailboxes(setup)).toEqual(before)
+      expect(isListInvalidated(setup)).toBe(true)
+    })
+
+    it('reads the whole mailbox for its counters when turned off', async () => {
+      const setup = await makeMailboxSetup()
+      setup.sync.close()
+      const sync = createPushSync(
+        setup.queryClient,
+        setup.client,
+        FAKE_ACCOUNT_ID,
+        { updatedPropertiesEnabled: false }
+      )
+      const before = cachedMailbox(setup, WORK)
+
+      setup.server.updateMailbox(WORK, { unreadEmails: 9 })
+      await pushNow({ ...setup, sync })
+
+      expect(cachedMailbox(setup, WORK)).toEqual({ ...before, unreadEmails: 9 })
+      expect(lastCall(setup)).toMatchObject({
+        properties: [...MAILBOX_PROPERTIES]
+      })
+      expect(lastCall(setup)).not.toHaveProperty('#properties')
+    })
+  })
+
   it('invalidates the cached rights of the changed mailboxes only', async () => {
     const setup = await makeSetup()
     await setup.queryClient.query(
@@ -821,6 +1026,7 @@ describe('createPushSync', () => {
         hasMoreChanges: true,
         created: [],
         updated: [],
+        updatedProperties: null,
         destroyed: []
       }
     })

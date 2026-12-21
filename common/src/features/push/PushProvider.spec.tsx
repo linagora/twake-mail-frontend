@@ -5,6 +5,8 @@ import userEvent from '@testing-library/user-event'
 import type { WebSocketLike } from '@linagora/jmap-client-ts'
 import { useState, type ReactElement } from 'react'
 
+import { AppConfigProvider } from '@common/config/AppConfigProvider'
+import { resolveConfig } from '@common/config/config'
 import { MailboxSwitcherButton } from '@common/features/delegation/MailboxSwitcherButton'
 import { MailboxTree } from '@common/features/mailbox/MailboxTree'
 import { quotaKeys } from '@common/features/quota/quota'
@@ -188,6 +190,54 @@ describe('PushProvider', () => {
       dataTypes: ['Email', 'Mailbox']
     })
   })
+
+  it.each([
+    [undefined, '#properties'],
+    ['false', 'properties']
+  ])(
+    'reads the updated folders with JMAP_UPDATED_PROPERTIES_ENABLED %j by %s',
+    async (value, argument) => {
+      const config = resolveConfig(
+        {
+          SERVER_URL: 'https://jmap.example.com',
+          AUTH_MODE: 'basic',
+          JMAP_UPDATED_PROPERTIES_ENABLED: value
+        },
+        'https://mail.example.com'
+      )
+      if (!config.ok) throw new Error('Invalid configuration')
+      const server = makeServer()
+      renderWithProviders(
+        <AppConfigProvider config={config.value}>
+          <PushProvider WebSocket={FakeWebSocket}>
+            <MailboxTree />
+          </PushProvider>
+        </AppConfigProvider>,
+        { withJmapSession: true, jmapServer: server }
+      )
+      await screen.findAllByTestId('mailbox-item')
+      await waitFor(() => {
+        expect(FakeWebSocket.instances).toHaveLength(1)
+      })
+      const socket = lastSocket()
+      act(() => {
+        socket.open()
+      })
+
+      server.updateMailbox('mailbox-inbox', { unreadEmails: 9 })
+      act(() => {
+        socket.receive(stateChange(FAKE_ACCOUNT_ID, server.states()))
+      })
+      await waitFor(() => {
+        expect(inboxUnreadCount()).toBe('9')
+      })
+
+      const updated = server.requests
+        .flatMap(request => request.methodCalls)
+        .findLast(([name, args]) => name === 'Mailbox/get' && '#ids' in args)
+      expect(Object.keys(updated?.[1] ?? {})).toContain(argument)
+    }
+  )
 
   it('only reads the current states when the channel first opens', async () => {
     const server = makeServer()

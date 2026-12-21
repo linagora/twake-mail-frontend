@@ -8,6 +8,11 @@ export interface RowDateProps {
   children: ReactNode
   /** The row stands out (unread): Semi Bold and black, not Regular and grey */
   isStrong?: boolean
+  /**
+   * 8 px before it (the default); false in a row that spaces its marks
+   * itself, as a compact row does with its gap
+   */
+  isSpaced?: boolean
   'data-testid'?: string
 }
 
@@ -17,6 +22,7 @@ export interface RowDateProps {
 export function RowDate({
   children,
   isStrong = false,
+  isSpaced = true,
   'data-testid': testId
 }: RowDateProps): ReactElement {
   return (
@@ -25,7 +31,7 @@ export function RowDate({
       sx={{
         ...rowDateSx(isStrong),
         // As tmail-flutter: 8 px after the attachment
-        ml: '8px',
+        ...(isSpaced ? { ml: '8px' } : {}),
         whiteSpace: 'nowrap',
         // Cut with an ellipsis when its cell is too narrow
         minWidth: 0,

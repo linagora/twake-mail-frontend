@@ -105,6 +105,14 @@ const ALLOWED_PROPERTIES: ReadonlySet<string> = new Set([
   'background-repeat'
 ])
 
+/**
+ * Prefixed properties read as their standard one: Apple's emails size their
+ * Retina images with `-webkit-background-size` only (#1394)
+ */
+const STANDARD_PROPERTIES: ReadonlyMap<string, string> = new Map([
+  ['-webkit-background-size', 'background-size']
+])
+
 const OVERFLOW_PROPERTIES: ReadonlySet<string> = new Set([
   'overflow',
   'overflow-x',
@@ -395,7 +403,8 @@ export function sanitizeDeclarations(
   for (const declaration of splitTopLevel(removeComments(declarations), ';')) {
     const colon = declaration.indexOf(':')
     if (colon === -1) continue
-    const property = declaration.slice(0, colon).trim().toLowerCase()
+    const written = declaration.slice(0, colon).trim().toLowerCase()
+    const property = STANDARD_PROPERTIES.get(written) ?? written
     const value = declaration.slice(colon + 1).trim()
     if (!ALLOWED_PROPERTIES.has(property) || value === '') continue
     if (property === 'line-height' && isDegenerateLineHeight(value)) continue

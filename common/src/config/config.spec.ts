@@ -68,6 +68,7 @@ describe('resolveConfig', () => {
         saveToDriveEnabled: false,
         driveViewerEnabled: false,
         appGridAvailable: false,
+        jmapUpdatedPropertiesEnabled: true,
         newVersionCheckEnabled: false,
         basicSessionSharingTimeoutMs: 400,
         appVersion: 'dev'
@@ -247,6 +248,25 @@ describe('resolveConfig', () => {
       resolveConfig({ ...FLUTTER_ENV_FILE, ALLOWED_LANGUAGES: '' }, ORIGIN)
     ).toMatchObject({ value: { allowedLanguages: SUPPORTED_LANGUAGES } })
   })
+
+  it.each([
+    [undefined, true],
+    ['', true],
+    ['true', true],
+    [true, true],
+    ['false', false],
+    [false, false]
+  ])(
+    'reads JMAP_UPDATED_PROPERTIES_ENABLED %j as %j',
+    (value, jmapUpdatedPropertiesEnabled) => {
+      expect(
+        resolveConfig(
+          { ...OIDC_SOURCE, JMAP_UPDATED_PROPERTIES_ENABLED: value },
+          ORIGIN
+        )
+      ).toMatchObject({ value: { jmapUpdatedPropertiesEnabled } })
+    }
+  )
 
   it('turns the Drive picker on with TDRIVE_ENABLED', () => {
     expect(

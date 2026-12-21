@@ -38,6 +38,12 @@ import { useJmapClient } from '@common/jmap/JmapClientProvider'
 import { useJmapSession } from '@common/jmap/JmapSessionProvider'
 
 import { PreferenceOption } from './PreferenceOption'
+import { ListQuickActionsSetting } from './ListQuickActionsSetting'
+import {
+  LIST_QUICK_ACTIONS_SETTING_KEY,
+  parseListQuickActions,
+  serializeListQuickActions
+} from './listQuickActions'
 import type { SettingsSection } from './sections'
 import { useAccessibilityPreference } from './accessibilityPreference'
 import { SettingsSectionLayout } from './SettingsSectionLayout'
@@ -320,6 +326,22 @@ export function PreferencesSettings({
           data-testid="spam-report-setting-toggle"
         />
       </SettingsOptionGroup>
+      {serverOption(LIST_QUICK_ACTIONS_SETTING_KEY) && settings !== null ? (
+        <ListQuickActionsSetting
+          value={parseListQuickActions(
+            settings[LIST_QUICK_ACTIONS_SETTING_KEY]
+          )}
+          onChange={ids => {
+            changeServerSetting(
+              LIST_QUICK_ACTIONS_SETTING_KEY,
+              serializeListQuickActions(
+                ids,
+                settings[LIST_QUICK_ACTIONS_SETTING_KEY]
+              )
+            )
+          }}
+        />
+      ) : null}
       {hasScribe || hasLabelCategorization ? (
         <SettingsOptionGroup
           title={t('settings.preferences.groups.smartFeatures')}

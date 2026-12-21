@@ -24,14 +24,14 @@ const ESM_PACKAGES = [
   // Under jsdom, which apps/private/src/indexHtmlBoot.spec.ts loads
   '@exodus/bytes',
   'parse5',
+  'parse5-parser-stream',
   'entities',
-  '@asamuzakjp/css-color',
-  '@csstools/css-color-parser',
-  '@csstools/css-tokenizer',
-  '@csstools/color-helpers',
-  '@csstools/css-parser-algorithms',
-  '@csstools/css-calc',
-  '@asamuzakjp/dom-selector'
+  'bcp-47',
+  'bcp-47-match',
+  'character-entities',
+  'is-alphabetical',
+  'is-alphanumerical',
+  'is-decimal'
 ]
 
 const swc = (parser: object): [string, object] => [

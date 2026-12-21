@@ -103,6 +103,12 @@ var ALLOWED_LANGUAGES = ''
 // your organisation on forwarding emails outside.
 var FORWARD_WARNING_MESSAGE = ''
 
+// [tmail-flutter] Optional. When the folders change, read only the properties
+// that did (`updatedProperties` of the JMAP `Mailbox/changes`). On when unset.
+// Set it to 'false' for the servers, such as Stalwart, that answer only the id
+// of the folders when `updatedProperties` is null.
+var JMAP_UPDATED_PROPERTIES_ENABLED = 'true'
+
 // Inside an iframe of Twake Workplace, leave the platform top bar to the
 // container, as Twake Calendar does.
 // Has no effect outside an iframe. The Workplace must be allowed to frame the

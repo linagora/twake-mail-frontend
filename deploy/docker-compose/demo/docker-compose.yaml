@@ -44,7 +44,7 @@ services:
 
   # JWT keys of tmail-backend, generated once into a volume
   jwt-keys:
-    image: &tmail-backend linagora/tmail-backend:memory-1.0.24
+    image: &tmail-backend linagora/tmail-backend:memory-1.0.24.1
     entrypoint: ['/bin/sh', '-c']
     command:
       - |

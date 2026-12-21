@@ -1,0 +1,56 @@
+From: Example Store <no-reply@example.com>
+To: Alice Martin <alice@example.com>
+Subject: Your build has one issue
+Date: Tue, 16 Dec 2026 10:00:00 +0000
+Message-ID: <html-body-only@example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="b1"
+
+--b1
+Content-Type: text/html; charset=ISO-8859-1
+Content-Transfer-Encoding: QUOTED-PRINTABLE
+Content-Disposition: inline
+
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+<head>
+  <title>Example Store</title>
+  <meta http-equiv=3D"Content-Type" content=3D"text/html; charset=3Diso-885=
+9-1" />
+  <style>
+    HR { border: none; border-top: 1px solid #dddddd; margin: 10px 0px 15px=
+ 0px; }
+    @media only screen and (min-device-width: 481px) and (-webkit-min-devic=
+e-pixel-ratio : 2) {
+      *[id=3Dheader] { background:url('data:image/png;base64,iVBORw0KGgoAAA=
+ANSUhEUgAAAVoAAABaCAIAAAB2RAmVAAAA8klEQVR42u3UMREAMAgAMURUToUhAiUVVh1ggT13U=
+fDDx7kFMEICwA4AOwDsALADwA4AOwDsALADwA4AOwDsALADwA4AOwDsALADwA4AOwDsALADwA4A=
+OwDsALADwA4AOwDsALADwA4AOwDsALADwA4AOwDsALADADsA7ACwA8AOADsA7ACwA2C/g3wfYNg=
+BYAeAHQB2ANgBYAeAHQB2ANgBYAeAHQB2ANgBYAeAHQB2ANgBYAeAHQB2ANgBYAeAHQB2ANgBYA=
+eAHQB2ANgBYAeAHQB2ANgBYAeAHQB2ANgBgB0AdgDYAWAHgB0AdgDYAbDXTqLZSvdwzf4AAAAAS=
+UVORK5CYII=3D') no-repeat 0 top; -webkit-background-size: 173px 45px; }
+    }
+  </style>
+</head>
+<body>
+<table width=3D"648" align=3D"center"><tr>
+<td class=3D"cell3" id=3D"header" width=3D"648" align=3D"left" style=3D"pad=
+ding-bottom: 10px">
+<img id=3D"header" src=3D"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAVo=
+AAABaCAIAAAB2RAmVAAAA8klEQVR42u3UMREAMAgAMURUToUhAiUVVh1ggT13UfDDx7kFMEICwA=
+4AOwDsALADwA4AOwDsALADwA4AOwDsALADwA4AOwDsALADwA4AOwDsALADwA4AOwDsALADwA4AO=
+wDsALADwA4AOwDsALADwA4AOwDsALADADsA7ACwA8AOADsA7ACwA2C/g3wfYNgBYAeAHQB2ANgB=
+YAeAHQB2ANgBYAeAHQB2ANgBYAeAHQB2ANgBYAeAHQB2ANgBYAeAHQB2ANgBYAeAHQB2ANgBYAe=
+AHQB2ANgBYAeAHQB2ANgBgB0AdgDYAWAHgB0AdgDYAbDXTqLZSvdwzf4AAAAASUVORK5CYII=3D=
+" border=3D"0" alt=3D"Example Store" width=3D"173" height=3D"45">
+</td></tr>
+<tr><td><hr><p>Hello,</p><p>Your build was delivered. There is one issue to=
+ look at before the next one.</p></td></tr>
+<tr><td class=3D"cell" align=3D"left">=A0</td></tr>
+<tr><td style=3D"font-size:11px;color:#888">Example Store, 1 Example Street=
+</td></tr>
+</table>
+</body>
+</html>
+
+--b1--

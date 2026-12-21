@@ -827,6 +827,8 @@
       "help": "Mostra le scorciatoie da tastiera"
     },
     "enable": "Attiva le scorciatoie da tastiera",
+    "hoverEnable": "Scorciatoie sulla riga sotto il puntatore",
+    "hoverDescription": "Nell'elenco delle email, le scorciatoie agiscono sull'email sotto il puntatore del mouse, prima di quella che ha il focus.",
     "description": "Le scorciatoie a tasto singolo funzionano fuori dai campi di testo. Disattivale se interferiscono con la tua tecnologia assistiva.",
     "or": "o",
     "key": "Tasto",
@@ -933,10 +935,19 @@
         "inbox": "Posta in arrivo",
         "smartFeatures": "Funzioni intelligenti",
         "writing": "Scrittura",
-        "teamMailboxes": "Caselle del team"
+        "teamMailboxes": "Caselle del team",
+        "quickActions": "Azioni rapide al passaggio del mouse"
       },
       "anonymousTeamToggle": "Invia sempre in modo anonimo come casella del team",
-      "anonymousTeamDescription": "I messaggi inviati da una casella del team non includono l'intestazione Sender: i destinatari vedono l'indirizzo del team, non il tuo. Puoi comunque cambiarlo per ogni messaggio nell'editor."
+      "anonymousTeamDescription": "I messaggi inviati da una casella del team non includono l'intestazione Sender: i destinatari vedono l'indirizzo del team, non il tuo. Puoi comunque cambiarlo per ogni messaggio nell'editor.",
+      "quickActionSlot": "Pulsante %{number}",
+      "quickActionNone": "Nessuno",
+      "quickActions": {
+        "toggleSeen": "Segna come letto o non letto",
+        "toggleStar": "Aggiungi o rimuovi la stella",
+        "remove": "Elimina",
+        "spam": "Segna come spam o non spam"
+      }
     },
     "backToMail": "Torna alla posta",
     "language": {

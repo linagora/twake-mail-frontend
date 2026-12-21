@@ -148,6 +148,10 @@ config:
   # -- ALLOWED_LANGUAGES: the languages offered, comma-separated and in the
   # order of the picker (e.g. mn,en); empty offers every language
   allowedLanguages: ""
+  # -- When the folders change, read only the properties that did. Set it to
+  # false for the servers, such as Stalwart, that answer only the id of the
+  # folders when `updatedProperties` is null
+  jmapUpdatedPropertiesEnabled: true
   # -- Twake Drive picker of the composer, offered on the Workplace of the
   # user (OIDC, workplaceFqdn claim or workplaceFqdnFallback) when Drive is
   # installed there. Allow the Drive hosts in csp.frameSrc

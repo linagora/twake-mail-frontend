@@ -6,6 +6,7 @@ import { useState, type ReactElement } from 'react'
 
 import { mockViewport, resetViewport } from '@/ds/testing/mockViewport'
 import { renderDs } from '@/ds/testing/renderDs'
+import { declaredStyle } from '@common/testing/declaredStyle'
 
 import {
   SettingsOption,
@@ -55,10 +56,12 @@ describe('SettingsOption', () => {
       />
     )
 
-    const tile = getComputedStyle(screen.getByTestId('settings-option-icon'))
+    const tile = screen.getByTestId('settings-option-icon')
     // common.white, not primary.contrastText, which is dark in dark mode
-    expect(tile.color).toBe('var(--twake-palette-common-white)')
-    expect(tile.borderRadius).toBe(radius.lg)
+    expect(declaredStyle(tile, 'color')).toBe(
+      'var(--twake-palette-common-white)'
+    )
+    expect(getComputedStyle(tile).borderRadius).toBe(radius.lg)
   })
 
   it('names its switch by its label and describes it by its text', async () => {

@@ -59,6 +59,7 @@ import { useAiNeedsActionEnabled } from '@common/features/ai/aiNeedsAction'
 import { useLabels, useLabelsAvailable } from '@common/features/labels/queries'
 import { mailboxKeys } from '@common/features/mailbox/queries'
 import { PAST_SEARCH_GC_TIME } from '@common/features/search/queries'
+import { useListQuickActions } from '@common/features/settings/listQuickActions'
 import { useShowsSenderPriority } from '@common/features/settings/serverSettings'
 import { useSpaceScrollRef } from '@common/features/teamMailboxEmbed/SpaceScrollContext'
 import { useTeamMailboxEmbed } from '@common/features/teamMailboxEmbed/TeamMailboxEmbedContext'
@@ -120,7 +121,6 @@ import { EmailListSkeleton } from './EmailListSkeleton'
 import { useNewEmailCount } from './useNewEmailCount'
 import {
   getLeadWidth,
-  getHoverActionsRoom,
   getTrailingWidth,
   MAILBOX_TAG_ROOM,
   getCompactRowLayout,
@@ -397,12 +397,14 @@ export function EmailList(props: EmailListProps): ReactElement {
   )
   const isOnline = useOnlineStatus()
   // The actions on a conversation act on all its emails of its side
-  const expandTargets = useCallback(
-    (rows: readonly EmailListItemData[]): TargetEmail[] => {
-      const byId = new Map(emails.map(row => [row.id, row]))
-      return rows.flatMap(row => byId.get(row.id)?.thread?.members ?? [row])
-    },
+  const emailsById = useMemo(
+    () => new Map(emails.map(row => [row.id, row])),
     [emails]
+  )
+  const expandTargets = useCallback(
+    (rows: readonly EmailListItemData[]): TargetEmail[] =>
+      rows.flatMap(row => emailsById.get(row.id)?.thread?.members ?? [row]),
+    [emailsById]
   )
   const total = listedTotal(query.data?.pages ?? [])
   const location = useLocation()
@@ -730,6 +732,9 @@ export function EmailList(props: EmailListProps): ReactElement {
     },
     [openComposer]
   )
+  // The quick actions of the settings; a row shows the ones its menu
+  // offers (no Archive in Archive, Spam or not spam...)
+  const quickActions = useListQuickActions()
 
   const componentsProps = useMemo(
     () => ({
@@ -746,6 +751,9 @@ export function EmailList(props: EmailListProps): ReactElement {
             deletesForever={listActions.deletesForever}
             onOpenMenu={listActions.onOpenMenu}
             onMove={listActions.onMove}
+            onRunAction={listActions.onRunAction}
+            quickActions={quickActions}
+            getEmailActions={listActions.actionsOf}
             openEmailId={openEmailId}
             onOpenDraft={handleOpenDraft}
             onOpenTemplate={handleOpenTemplate}
@@ -753,7 +761,7 @@ export function EmailList(props: EmailListProps): ReactElement {
             showImportant={showImportant}
             labels={labels}
             showActionRequired={showActionRequired}
-            hoverActionsRoom={getHoverActionsRoom(isTouch)}
+            isTouch={isTouch}
             screenSize={listScreenSize}
             isHandheld={isHandheld}
           />
@@ -774,6 +782,9 @@ export function EmailList(props: EmailListProps): ReactElement {
       listActions.deletesForever,
       listActions.onOpenMenu,
       listActions.onMove,
+      listActions.onRunAction,
+      quickActions,
+      listActions.actionsOf,
       openEmailId,
       handleOpenDraft,
       handleOpenTemplate,

@@ -827,6 +827,8 @@
       "help": "Mostrar los atajos de teclado"
     },
     "enable": "Activar los atajos de teclado",
+    "hoverEnable": "Atajos en la fila bajo el puntero",
+    "hoverDescription": "En la lista de correos, los atajos se aplican al correo bajo el puntero del ratón, antes que al que tiene el foco.",
     "description": "Los atajos de una sola tecla funcionan fuera de los campos de texto. Desactívelos si interfieren con su tecnología de asistencia.",
     "or": "o",
     "key": "Tecla",
@@ -933,10 +935,19 @@
         "inbox": "Bandeja de entrada",
         "smartFeatures": "Funciones inteligentes",
         "writing": "Redacción",
-        "teamMailboxes": "Buzones de equipo"
+        "teamMailboxes": "Buzones de equipo",
+        "quickActions": "Acciones rápidas al pasar el cursor"
       },
       "anonymousTeamToggle": "Enviar siempre de forma anónima como buzón de equipo",
-      "anonymousTeamDescription": "Los mensajes enviados desde un buzón de equipo no incluyen el encabezado Sender: los destinatarios ven la dirección del equipo, no la suya. Puede cambiarlo para cada mensaje en el editor."
+      "anonymousTeamDescription": "Los mensajes enviados desde un buzón de equipo no incluyen el encabezado Sender: los destinatarios ven la dirección del equipo, no la suya. Puede cambiarlo para cada mensaje en el editor.",
+      "quickActionSlot": "Botón %{number}",
+      "quickActionNone": "Ninguno",
+      "quickActions": {
+        "toggleSeen": "Marcar como leído o no leído",
+        "toggleStar": "Destacar o quitar el destacado",
+        "remove": "Eliminar",
+        "spam": "Marcar como spam o no spam"
+      }
     },
     "backToMail": "Volver al correo",
     "language": {

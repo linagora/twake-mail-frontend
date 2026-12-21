@@ -1,17 +1,20 @@
 // Upstream to twake-ui: no, the shapes of the compact email row while the list
 // loads: the three lines (sender and date, subject, preview) of the text of
-// the real row, 18.4 px each and 2 px apart, beside the 40 px avatar in the
-// middle of its 48 px touch target.
+// the real row, 21 px for the 16 px sender then 18.4 px, 2 px apart, beside
+// the 40 px avatar in the middle of its 48 px touch target.
 import { Box, Skeleton } from '@linagora/twake-mui'
 import type { ReactElement } from 'react'
 
 import { COMPACT_AVATAR_SIZE } from '@/ds/SelectableAvatar/SelectableAvatar'
 
+/** The line of the 16 px sender (`h5`, `body1`), then of the other lines */
+const SENDER_LINE = 21
+const LINE = 18.4
+
 const LINES_SX = {
   display: 'flex',
   flexDirection: 'column',
-  gap: '2px',
-  height: 59.2
+  gap: '2px'
 } as const
 
 const TARGET_SX = { width: 48, height: 48, flexShrink: 0 } as const
@@ -46,15 +49,15 @@ export function CompactLinesSkeleton({
   isTagged?: boolean
 }): ReactElement {
   return (
-    <Box sx={{ ...LINES_SX, height: isTagged ? 64.8 : 59.2 }}>
-      <Box sx={lineSx(18.4)}>
-        <Skeleton width="40%" height={14} className="u-flex-auto" />
+    <Box sx={LINES_SX}>
+      <Box sx={lineSx(SENDER_LINE)}>
+        <Skeleton width="40%" height={16} className="u-flex-auto" />
         <Skeleton width={48} height={12} className="u-ml-1" />
       </Box>
-      <Box sx={lineSx(isTagged ? 24 : 18.4)}>
+      <Box sx={lineSx(isTagged ? 24 : LINE)}>
         <Skeleton width="60%" height={12} />
       </Box>
-      <Box sx={lineSx(18.4)}>
+      <Box sx={lineSx(LINE)}>
         <Skeleton width="90%" height={12} />
       </Box>
     </Box>

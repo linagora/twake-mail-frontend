@@ -12,7 +12,9 @@ On a `StateChange` of the push WebSocket (`features/push/pushSync.ts`):
 
 1. One JMAP request per round (`fetchChanges.ts`): `Mailbox/changes` from the
    state of the cached mailboxes, then `Mailbox/get` of its `/created` and
-   `/updated` ids by back-reference; `Email/changes` from the state of the
+   `/updated` ids by back-reference (since 2026-12-18, the updated ones with
+   `/updatedProperties` alone: their counters, most of the time, merged in the
+   cached mailbox); `Email/changes` from the state of the
    cached list pages, then `Email/get` of its `/created` and `/updated` ids
    with the list properties. Only the types the push names, and only when
    the cache is not already at the pushed state.

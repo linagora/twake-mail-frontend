@@ -12,6 +12,13 @@ import {
 import type { TargetEmail } from '@common/features/emailActions/planEmailChanges'
 import { useRemoveEmails } from '@common/features/emailActions/useRemoveEmails'
 import { useShortcuts } from '@common/features/shortcuts/ShortcutsProvider'
+import { useHoverShortcuts } from '@common/features/shortcuts/shortcutsSetting'
+
+import {
+  forgetHoveredEmailRow,
+  hoveredEmailId,
+  useHoveredEmailRowTracking
+} from './hoveredEmailRow'
 
 import type { EmailListItemData } from './queries'
 import type { EmailSelection } from './useEmailSelection'
@@ -58,10 +65,12 @@ function isFocusLost(): boolean {
 
 /**
  * The keyboard of the email list. Shortcuts act on the selection, or else
- * on the row holding the focus: `j` / `k` move to the next / previous row,
- * `e` archives, `#` (Delete, Backspace) deletes, `s` stars, `q` marks read,
- * `u` marks unread; they apply while
- * the focus is in the list, or when no email is open beside it. In the
+ * on the row under the mouse pointer ("shortcuts on the hovered row",
+ * Settings > Keyboard shortcuts), or else on the row holding the focus:
+ * `j` / `k` move to the next / previous row, `e` archives, `#` (Delete,
+ * Backspace) deletes, `s` stars, `q` marks read, `u` marks unread; they
+ * apply while the focus is in the list, or when no email is open beside
+ * it. In the
  * list, Ctrl+A (Cmd+A) selects the loaded emails and Escape clears the
  * selection.
  */
@@ -84,6 +93,8 @@ export function useEmailListShortcuts(
   useEffect(() => {
     selectionRef.current = selection
   }, [selection])
+  const [isHoverOn] = useHoverShortcuts()
+  useHoveredEmailRowTracking(isHoverOn)
   // Read by `keepFocusAfterRow`, stable for the memoized rows
   const emailsRef = useRef(emails)
   useEffect(() => {
@@ -160,19 +171,33 @@ export function useEmailListShortcuts(
     []
   )
 
-  const focusedEmail = (): EmailListItemData | null => {
-    const id = focusedEmailId()
-    return emails.find(email => email.id === id) ?? null
-  }
+  const emailOf = (id: string | null): EmailListItemData | null =>
+    id === null ? null : (emails.find(email => email.id === id) ?? null)
 
-  /** The selection, or else the focused row */
+  /**
+   * The selection, or else the row under the mouse pointer (tracked only
+   * while the preference is on), or else the focused row. A hovered row
+   * the list does not know gives nothing rather than the focused row: the
+   * open email beside the list asks the same `hoveredEmailId` to leave the
+   * keys to the list
+   */
   const targets = (): EmailListItemData[] => {
     if (selection.selected.length > 0) return selection.selected
-    const email = focusedEmail()
+    const email = emailOf(hoveredEmailId() ?? focusedEmailId())
     return email === null ? [] : [email]
   }
 
+  /**
+   * Whether the shortcut acts on the focused row: the focus then moves on
+   * when the row goes away. On a hovered row it stays: the next row comes
+   * under the pointer
+   */
+  const isOnFocusedRow = (): boolean =>
+    selection.selected.length === 0 && hoveredEmailId() === null
+
   const moveFocus = (direction: 1 | -1): void => {
+    // The focus shows the row the next key acts on, until the mouse moves
+    forgetHoveredEmailRow()
     if (scroller.current !== null) {
       moveRowFocus(scroller.current, document.activeElement, direction)
     }
@@ -201,7 +226,7 @@ export function useEmailListShortcuts(
     const isSelection = selection.selected.length > 0
     const leaves = !STAYING_ACTIONS.includes(action)
     // The row goes away: the focus moves on to the next one first
-    if (leaves && !isSelection) focusRow(nextRowId(first.id))
+    if (leaves && isOnFocusedRow()) focusRow(nextRowId(first.id))
     void run({ action, emails: expandTargets(chosen), mailboxId }).then(
       done => {
         if (done && isSelection) selection.clear()
@@ -215,16 +240,24 @@ export function useEmailListShortcuts(
     const first = chosen[0]
     if (first === undefined) return
     const isSelection = selection.selected.length > 0
-    const next = isSelection ? null : nextRowId(first.id)
+    const isFocused = isOnFocusedRow()
+    const next = isFocused ? nextRowId(first.id) : null
     if (!(await removeEmails(expandTargets(chosen), mailboxId))) return
     if (isSelection) {
       selection.clear()
       focusList()
-    } else {
+    } else if (isFocused) {
       focusRow(next)
     }
   }
 
+  /** A row with the focus, or the selection, takes the keys from the open email */
+  const hasListFocus = (): boolean =>
+    openEmailId === null ||
+    focusedEmailId() !== null ||
+    selection.selected.length > 0
+
+  // The moves stay with an open email beside the list, whatever is hovered
   useShortcuts(
     {
       j: () => {
@@ -232,7 +265,13 @@ export function useEmailListShortcuts(
       },
       k: () => {
         moveFocus(-1)
-      },
+      }
+    },
+    hasListFocus
+  )
+
+  useShortcuts(
+    {
       e: () => {
         runOnTargets('archive')
       },
@@ -254,10 +293,8 @@ export function useEmailListShortcuts(
         runOnTargets('markAsUnread')
       }
     },
-    () =>
-      openEmailId === null ||
-      focusedEmailId() !== null ||
-      selection.selected.length > 0
+    // A hovered row takes the actions from the open email too
+    () => hasListFocus() || hoveredEmailId() !== null
   )
 
   return { scrollerRef, focusList, scrollToTop, keepFocusAfterRow }

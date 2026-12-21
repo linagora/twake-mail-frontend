@@ -400,6 +400,11 @@ describe('EmailList', () => {
     const link = await screen.findByRole('link', { name: /Urgent/ })
     expect(link).toHaveAccessibleName(/Important/)
     expect(screen.getAllByTestId('important-flag-icon')).toHaveLength(1)
+    // Drawn as the calendar mark (its height is checked end to end: jsdom
+    // does not resolve 1lh)
+    expect(screen.getByTestId('important-flag-icon')).toHaveStyle({
+      verticalAlign: 'top'
+    })
     unmount()
 
     renderList(

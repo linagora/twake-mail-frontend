@@ -143,6 +143,7 @@ scheme (give the same file twice to keep one logotype). They are mounted with
 | `config.twakeSpaceUrl` | `""` | `TWAKE_SPACE_URL`: no longer read by the app, which learns where TwakeSpace is from its greeting; only serves `frame-ancestors`: allow TwakeSpace in `csp.frameAncestors` |
 | `config.forwardWarningMessage` | `""` | |
 | `config.allowedLanguages` | `""` | `ALLOWED_LANGUAGES`: the languages offered, comma-separated in the order of the picker (`mn,en`); empty offers every language |
+| `config.jmapUpdatedPropertiesEnabled` | `true` | `JMAP_UPDATED_PROPERTIES_ENABLED`: when the folders change, read only the properties that did; `false` for the servers, such as Stalwart, that answer only the id of the folders when `updatedProperties` is null |
 | `config.tdrive.enabled` | `false` | Twake Drive picker of the composer, on the Workplace of the user when Drive is installed there |
 | `config.saveToDrive.enabled` | `false` | `SAVE_TO_DRIVE_ENABLED`: "Save to my Drive" on the attachments, with `config.tdrive.enabled`, when the mail server gives download tokens and Drive is installed |
 | `config.driveViewer.enabled` | `false` | `DRIVE_VIEWER_ENABLED`: with `config.saveToDrive.enabled`, "See in Drive" opens the Drive viewer inside Mail instead of a new tab; needs a Drive that serves the OPEN intent |

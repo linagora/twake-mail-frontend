@@ -951,6 +951,8 @@ Spec: `tests/email-actions.spec.ts`. The reading view is the single email one (`
   - Spec: `tests/list-rows.spec.ts`.
 - [x] `LST-14` Where `position: relative` on a table row is ignored (Safari 18), a click on the sender of the first row opens that email, back shows the top of the list, and a click on a row one screen down opens that row. — web app (issue #1198)
   - Spec: `tests/list-row-click.spec.ts`.
+- [x] `LST-15` On a desktop, the buttons a row shows on hover are the quick actions picked in Settings > Preferences: their lists end where the switches of the page end, choosing "Mark as spam or not spam" for the first button saves `list.quick-actions` on the server, and that button moves the hovered email to Spam. — feature
+  - Spec: `tests/list-rows.spec.ts`.
 - [x] `TRE-01` Each folder tree (the system folders, the folders of the user, a team mailbox) is one tab stop, on the selected folder (else the first), the links and the buttons of the other rows being out of the tab sequence; Down / Up go to the next / previous visible folder (the subfolders of the Inbox, then Starred, then Drafts), Home / End to the first / last, and stop at the ends; the focused row becomes the tab stop; axe. Desktop and folder drawer. — web app, WAI-ARIA APG tree view (issue #102)
   - Spec: `tests/folder-tree-keyboard.spec.ts`.
 - [x] `TRE-02` Right expands a collapsed folder (the focus stays on it), then goes to its first child; Left goes from a child to its parent, collapses an expanded folder; Right on a folder without children does nothing; `aria-level`, `aria-posinset`, `aria-setsize` and `aria-expanded` follow; Enter opens the folder and the drawer closes. — web app, WAI-ARIA APG tree view (issue #102)
@@ -1118,6 +1120,8 @@ Spec: `tests/email-actions.spec.ts`. The reading view is the single email one (`
 - [x] `EML-43` The body of an email is drawn with the Inter the app serves (`/fonts/InterVariable.ttf`), a web font and not a font of the system (`CSS.getPlatformFontsForNode`: `InterVariable`, `isCustomFont`), so it does not change on a machine without Inter. — web app only, no Patrol test
   - Spec: `tests/email.spec.ts`.
 - [x] `EML-47` In a conversation, a long sender address without a hyphen breaks inside the header and stays clear of "Unsubscribe", the date and "To:" (no two line boxes overlap) at 1440, 1000 (list beside the email), 820 and 390 px. — web app only, no Patrol test (issue #1153)
+  - Spec: `tests/reading-view.spec.ts`.
+- [x] `EML-48` An email whose only part is an inline HTML body lists no attachment, draws its Retina header once at its size (`-webkit-background-size`), and keeps its non-ASCII characters. — web app (issue #1394)
   - Spec: `tests/reading-view.spec.ts`.
 - [ ] `SHM-01` A folder another user shares (`Mailbox/set` `sharedWith`, namespace `Delegated[<owner>]`) shows in an "Other users" category below the team mailboxes, with the address of its owner, shown although the user is not subscribed to it; it opens and lists its emails, which have neither Archive nor Spam, and its menu offers neither move, rename, hide, delete nor filter. axe. CI to confirm. — web app only (issue #714), no Patrol test
   - Spec: `tests/shared-mailboxes.spec.ts`.

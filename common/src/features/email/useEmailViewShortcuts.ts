@@ -20,6 +20,10 @@ import {
   mailboxListSource
 } from '@common/features/thread/emailListSource'
 import { useListFilter } from '@common/features/thread/ListFilterProvider'
+import {
+  forgetHoveredEmailRow,
+  hoveredEmailId
+} from '@common/features/thread/hoveredEmailRow'
 import { focusedEmailId } from '@common/features/thread/useEmailListShortcuts'
 import { useJmapClient } from '@common/jmap/JmapClientProvider'
 import { useJmapSession } from '@common/jmap/JmapSessionProvider'
@@ -173,16 +177,22 @@ export function useEmailViewShortcuts({
 
   /** Back to the list, the focus on the row of the email (`focusEmailId`) */
   const backToList = (focusEmailId: string): void => {
+    // The focus shows the row the next key acts on, until the mouse moves
+    forgetHoveredEmailRow()
     void navigate(backPath, {
       state: { focusEmailId } satisfies EmailListLocationState,
       viewTransition: prepareViewTransition('backward')
     })
   }
 
+  // The email shown, not the row the mouse rests on, takes the next keys
+  // until the mouse moves
   const openNext = (): void => {
+    forgetHoveredEmailRow()
     open(neighbors.nextId, 'forward')
   }
   const openPrevious = (): void => {
+    forgetHoveredEmailRow()
     open(neighbors.previousId, 'backward')
   }
 
@@ -203,7 +213,15 @@ export function useEmailViewShortcuts({
       j: openNext,
       ArrowRight: openNext,
       k: openPrevious,
-      ArrowLeft: openPrevious,
+      ArrowLeft: openPrevious
+    },
+    () => focusedEmailId() === null
+  )
+
+  // The actions on the email: a row of the list beside it under the mouse
+  // pointer takes them ("shortcuts on the hovered row")
+  useShortcuts(
+    {
       e: () => {
         if (email) void run({ action: 'archive', emails: [email], mailboxId })
       },
@@ -230,7 +248,7 @@ export function useEmailViewShortcuts({
         backToList(email.id)
       }
     },
-    () => focusedEmailId() === null
+    () => focusedEmailId() === null && hoveredEmailId() === null
   )
 
   const { previousId, nextId } = neighbors

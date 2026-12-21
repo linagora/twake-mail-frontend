@@ -3,10 +3,12 @@ import type { JmapClient } from '@linagora/jmap-client-ts'
 
 import { patchEmailDetail } from '@common/features/email/patchEmailDetail'
 import { emailKeys, type EmailDetail } from '@common/features/email/queries'
-import { patchMailboxes } from '@common/features/mailbox/patchMailboxes'
+import {
+  canPatchMailboxes,
+  patchMailboxes
+} from '@common/features/mailbox/patchMailboxes'
 import {
   mailboxKeys,
-  normalizeMailbox,
   type MailboxListData
 } from '@common/features/mailbox/queries'
 import {
@@ -36,7 +38,11 @@ import {
 } from '@common/features/thread/queries'
 import { refreshQueryList } from '@common/features/thread/refreshQueryList'
 
-import { fetchChanges, type TypeChanges } from './fetchChanges'
+import {
+  fetchChanges,
+  type SyncOptions,
+  type TypeChanges
+} from './fetchChanges'
 import { ownStatesOf } from './ownStates'
 
 /** The JMAP data types the app follows over push */
@@ -158,7 +164,8 @@ function mergeEmailChanges(
 export function createPushSync(
   queryClient: QueryClient,
   client: JmapClient,
-  accountId: string
+  accountId: string,
+  { updatedPropertiesEnabled = true }: SyncOptions = {}
 ): PushSync {
   const cache = queryClient.getQueryCache()
   const ownStates = ownStatesOf(client, accountId)
@@ -456,25 +463,29 @@ export function createPushSync(
 
     const result = await fetchChanges(client, accountId, {
       mailboxSince: mailboxes?.state ?? null,
-      emailSince: emailStates
+      emailSince: emailStates,
+      updatedPropertiesEnabled
     })
     if (isClosed) return
 
     if (mailboxes !== undefined) {
-      const changes = result.mailbox
-      if (changes) {
+      const changes = result.mailbox && {
+        changed: result.mailbox.changed,
+        destroyed: result.mailbox.destroyed,
+        oldState: result.mailbox.sinceState,
+        newState: result.mailbox.newState
+      }
+      const cached = queryClient.getQueryData<MailboxListData>(
+        mailboxKeys.list(accountId)
+      )
+      if (
+        changes &&
+        (cached === undefined || canPatchMailboxes(cached, changes))
+      ) {
         latest.Mailbox = changes.newState
         queryClient.setQueryData<MailboxListData>(
           mailboxKeys.list(accountId),
-          data =>
-            data
-              ? patchMailboxes(data, {
-                  changed: changes.changed.map(normalizeMailbox),
-                  destroyed: changes.destroyed,
-                  oldState: changes.sinceState,
-                  newState: changes.newState
-                })
-              : data
+          data => (data ? patchMailboxes(data, changes) : data)
         )
         // Their rights may have changed with them: only the cached ones
         // are read again, and only when shown

@@ -6,6 +6,7 @@ import { Outlet, Route, useParams } from 'react-router'
 
 import { EmailView } from '@common/features/email/EmailView'
 import { ShortcutsProvider } from '@common/features/shortcuts/ShortcutsProvider'
+import { HOVER_SHORTCUTS_STORAGE_KEY } from '@common/features/shortcuts/shortcutsSetting'
 import { EmailList } from '@common/features/thread/EmailList'
 import { ListFilterProvider } from '@common/features/thread/ListFilterProvider'
 import {
@@ -17,6 +18,7 @@ import {
 } from '@common/testing/fakeJmapServer'
 import { renderWithProviders } from '@common/testing/renderWithProviders'
 import { listEmailsOneByOne } from '@common/testing/emailsOneByOne'
+import { pointMouseAt } from '@common/testing/mousePointer'
 
 function MailScreen(): ReactElement {
   return (
@@ -311,6 +313,244 @@ describe('Previous / Next with the Unread filter', () => {
       expect(screen.getByTestId('email-view-subject')).toHaveTextContent(
         'First'
       )
+    })
+  })
+})
+
+describe('Email keyboard shortcuts on the hovered row', () => {
+  listEmailsOneByOne()
+
+  afterEach(() => {
+    window.localStorage.removeItem(HOVER_SHORTCUTS_STORAGE_KEY)
+    pointMouseAt(null)
+  })
+
+  /** Rests the mouse pointer over the row of `subject` */
+  async function hoverRow(subject: string): Promise<void> {
+    pointMouseAt(row(subject))
+    await userEvent.hover(row(subject))
+  }
+
+  it('acts on the focused row while the preference is off', async () => {
+    const server = makeServer()
+    renderMailScreen(server, '/mailbox/mailbox-inbox')
+    await screen.findByText('First')
+    rowLink('First').focus()
+    await hoverRow('Second')
+
+    await userEvent.keyboard('e')
+
+    await waitFor(() => {
+      expect(screen.queryByText('First')).toBe(null)
+    })
+    expect(screen.getByText('Second')).toBeInTheDocument()
+  })
+
+  it('acts on the row under the mouse pointer before the focused one, and leaves the focus', async () => {
+    window.localStorage.setItem(HOVER_SHORTCUTS_STORAGE_KEY, 'true')
+    const server = makeServer()
+    renderMailScreen(server, '/mailbox/mailbox-inbox')
+    await screen.findByText('First')
+    rowLink('First').focus()
+    await hoverRow('Second')
+
+    await userEvent.keyboard('e')
+
+    await waitFor(() => {
+      expect(screen.queryByText('Second')).toBe(null)
+    })
+    expect(server.emails.find(email => email.id === 'e2')?.mailboxIds).toEqual({
+      'mailbox-archive': true
+    })
+    expect(rowLink('First')).toHaveFocus()
+  })
+
+  it('acts next on the row that came under a pointer at rest, not on the focused one', async () => {
+    window.localStorage.setItem(HOVER_SHORTCUTS_STORAGE_KEY, 'true')
+    const server = makeServer()
+    renderMailScreen(server, '/mailbox/mailbox-inbox')
+    await screen.findByText('First')
+    rowLink('First').focus()
+    await hoverRow('Second')
+    await userEvent.keyboard('e')
+    await waitFor(() => {
+      expect(screen.queryByText('Second')).toBe(null)
+    })
+
+    // No pointer event: the next row took the place of the archived one
+    pointMouseAt(row('Third'))
+    await userEvent.keyboard('e')
+
+    await waitFor(() => {
+      expect(screen.queryByText('Third')).toBe(null)
+    })
+    expect(screen.getByText('First')).toBeInTheDocument()
+  })
+
+  it('acts on the focused row once the keyboard moved it, until the mouse moves', async () => {
+    window.localStorage.setItem(HOVER_SHORTCUTS_STORAGE_KEY, 'true')
+    const server = makeServer()
+    renderMailScreen(server, '/mailbox/mailbox-inbox')
+    await screen.findByText('First')
+    rowLink('First').focus()
+    await hoverRow('Third')
+
+    await userEvent.keyboard('j')
+    expect(rowLink('Second')).toHaveFocus()
+    await userEvent.keyboard('s')
+
+    await waitFor(() => {
+      expect(
+        server.emails.find(email => email.id === 'e2')?.keywords.$flagged
+      ).toBe(true)
+    })
+    expect(
+      server.emails.find(email => email.id === 'e3')?.keywords.$flagged
+    ).toBeUndefined()
+  })
+
+  it('acts on the focused row once an arrow key moved it', async () => {
+    window.localStorage.setItem(HOVER_SHORTCUTS_STORAGE_KEY, 'true')
+    const server = makeServer()
+    renderMailScreen(server, '/mailbox/mailbox-inbox')
+    await screen.findByText('First')
+    rowLink('First').focus()
+    await hoverRow('Third')
+
+    await userEvent.keyboard('{ArrowDown}')
+    expect(rowLink('Second')).toHaveFocus()
+    await userEvent.keyboard('s')
+
+    await waitFor(() => {
+      expect(
+        server.emails.find(email => email.id === 'e2')?.keywords.$flagged
+      ).toBe(true)
+    })
+    expect(
+      server.emails.find(email => email.id === 'e3')?.keywords.$flagged
+    ).toBeUndefined()
+  })
+
+  it('stars the hovered row, then the focused one once the pointer left the window', async () => {
+    window.localStorage.setItem(HOVER_SHORTCUTS_STORAGE_KEY, 'true')
+    const server = makeServer()
+    renderMailScreen(server, '/mailbox/mailbox-inbox')
+    await screen.findByText('First')
+    rowLink('First').focus()
+    await hoverRow('Third')
+
+    await userEvent.keyboard('s')
+    await waitFor(() => {
+      expect(
+        server.emails.find(email => email.id === 'e3')?.keywords.$flagged
+      ).toBe(true)
+    })
+
+    await userEvent.unhover(row('Third'))
+    document.dispatchEvent(
+      new PointerEvent('pointerout', {
+        pointerType: 'mouse',
+        relatedTarget: null
+      })
+    )
+    await userEvent.keyboard('s')
+    await waitFor(() => {
+      expect(
+        server.emails.find(email => email.id === 'e1')?.keywords.$flagged
+      ).toBe(true)
+    })
+  })
+
+  describe('beside an open email', () => {
+    function renderSplitScreen(server: FakeJmapServer): void {
+      renderWithProviders(<MailScreen />, {
+        route: '/mailbox/mailbox-inbox/email/e1',
+        path: '/',
+        withJmapSession: true,
+        jmapServer: server,
+        childRoutes: (
+          <>
+            <Route path="mailbox/:mailboxId" element={<ListPage />} />
+            <Route
+              path="mailbox/:mailboxId/email/:emailId"
+              element={
+                <>
+                  <ListPage />
+                  <ViewPage />
+                </>
+              }
+            />
+          </>
+        )
+      })
+    }
+
+    it('leaves the actions to the hovered row, and the moves to the open email', async () => {
+      window.localStorage.setItem(HOVER_SHORTCUTS_STORAGE_KEY, 'true')
+      const server = makeServer()
+      renderSplitScreen(server)
+      await screen.findByTestId('email-view-subject')
+      await screen.findByText('Third')
+      await hoverRow('Third')
+
+      await userEvent.keyboard('s')
+      await waitFor(() => {
+        expect(
+          server.emails.find(email => email.id === 'e3')?.keywords.$flagged
+        ).toBe(true)
+      })
+      expect(
+        server.emails.find(email => email.id === 'e1')?.keywords.$flagged
+      ).toBeUndefined()
+
+      // j opens the next email, from the open one, whatever is hovered
+      await userEvent.keyboard('j')
+      await waitFor(() => {
+        expect(screen.getByTestId('email-view-subject')).toHaveTextContent(
+          'Second'
+        )
+      })
+    })
+
+    it('leaves the actions to the email j opened, not to the row the mouse rests on', async () => {
+      window.localStorage.setItem(HOVER_SHORTCUTS_STORAGE_KEY, 'true')
+      const server = makeServer()
+      renderSplitScreen(server)
+      await screen.findByTestId('email-view-subject')
+      await screen.findByText('Third')
+      await hoverRow('Third')
+
+      await userEvent.keyboard('j')
+      await waitFor(() => {
+        expect(screen.getByTestId('email-view-subject')).toHaveTextContent(
+          'Second'
+        )
+      })
+      await userEvent.keyboard('s')
+
+      await waitFor(() => {
+        expect(
+          server.emails.find(email => email.id === 'e2')?.keywords.$flagged
+        ).toBe(true)
+      })
+      expect(
+        server.emails.find(email => email.id === 'e3')?.keywords.$flagged
+      ).toBeUndefined()
+    })
+
+    it('leaves the actions to the open email without a hovered row', async () => {
+      window.localStorage.setItem(HOVER_SHORTCUTS_STORAGE_KEY, 'true')
+      const server = makeServer()
+      renderSplitScreen(server)
+      await screen.findByTestId('email-view-subject')
+
+      await userEvent.keyboard('s')
+
+      await waitFor(() => {
+        expect(
+          server.emails.find(email => email.id === 'e1')?.keywords.$flagged
+        ).toBe(true)
+      })
     })
   })
 })

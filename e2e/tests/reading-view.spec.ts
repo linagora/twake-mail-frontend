@@ -300,4 +300,31 @@ test.describe('EML the reading view of the new design', () => {
     await conversation.root.getByTestId('reply-email-button').click()
     await expect(new ComposerPage(page).subjectInput).toHaveValue('Re: Plans')
   })
+
+  test.describe('an email whose only part is an inline HTML body', () => {
+    // The Retina rules of the email apply
+    test.use({ deviceScaleFactor: 2 })
+
+    test('EML-48 lists no attachment, draws its header once at its size, and keeps its characters (issue #1394)', async ({
+      page,
+      user,
+      jmap
+    }) => {
+      await jmap.importEml('html_body_only/html_body_only.eml', 'inbox')
+      const mailbox = await new LoginPage(page).loginAs(user)
+      await mailbox.emailRowLink('Your build has one issue').click()
+
+      const body = page.frameLocator('iframe').first()
+      await expect(body.getByText('Your build was delivered.')).toBeVisible()
+      await expect(page.getByTestId('attachment-list')).toHaveCount(0)
+      // The cell under the image draws the same picture, at the image's size
+      expect(
+        await body
+          .locator('td#header')
+          .evaluate(cell => getComputedStyle(cell).backgroundSize)
+      ).toBe('173px 45px')
+      const text = await body.locator('body').innerText()
+      expect(text).not.toContain('\ufffd')
+    })
+  })
 })

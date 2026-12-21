@@ -827,6 +827,8 @@
       "help": "Afficher les raccourcis clavier"
     },
     "enable": "Activer les raccourcis clavier",
+    "hoverEnable": "Raccourcis sur la ligne survolée",
+    "hoverDescription": "Dans la liste des messages, les raccourcis s'appliquent au message sous le pointeur de la souris, avant celui qui a le focus.",
     "description": "Les raccourcis d'une seule touche fonctionnent hors des champs de saisie. Désactivez-les s'ils gênent votre aide technique.",
     "or": "ou",
     "key": "Touche",
@@ -933,10 +935,19 @@
         "inbox": "Boîte de réception",
         "smartFeatures": "Fonctions intelligentes",
         "writing": "Rédaction",
-        "teamMailboxes": "Boîtes d'équipe"
+        "teamMailboxes": "Boîtes d'équipe",
+        "quickActions": "Actions rapides au survol"
       },
       "anonymousTeamToggle": "Toujours envoyer anonymement au nom d'une boîte d'équipe",
-      "anonymousTeamDescription": "Les messages envoyés depuis une boîte d'équipe n'incluent pas l'en-tête Sender : les destinataires voient l'adresse de l'équipe, pas la vôtre. Vous pouvez toujours changer ce choix message par message dans le composer."
+      "anonymousTeamDescription": "Les messages envoyés depuis une boîte d'équipe n'incluent pas l'en-tête Sender : les destinataires voient l'adresse de l'équipe, pas la vôtre. Vous pouvez toujours changer ce choix message par message dans le composer.",
+      "quickActionSlot": "Bouton %{number}",
+      "quickActionNone": "Aucun",
+      "quickActions": {
+        "toggleSeen": "Marquer comme lu ou non lu",
+        "toggleStar": "Ajouter ou retirer l'étoile",
+        "remove": "Supprimer",
+        "spam": "Signaler comme spam ou non"
+      }
     },
     "backToMail": "Retour aux e-mails",
     "language": {

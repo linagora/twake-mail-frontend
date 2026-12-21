@@ -1,14 +1,12 @@
 import {
+  CalendarToday,
   Icon,
   EmailNotification,
   EmailOpen,
-  FolderMoveto,
   InfoOutlined,
-  Openwith,
   Right,
   Star,
-  StarOutline,
-  Trash
+  StarOutline
 } from '@linagora/twake-icons'
 import {
   Checkbox,
@@ -16,7 +14,7 @@ import {
   type VirtualizedTableColumn,
   type VirtualizedTableRow
 } from '@linagora/twake-mui'
-import type { MouseEvent, ReactElement } from 'react'
+import { Fragment, type MouseEvent, type ReactElement } from 'react'
 import { useHref, useNavigate } from 'react-router'
 
 import { GradientAvatar } from '@/ds/GradientAvatar/GradientAvatar'
@@ -28,7 +26,10 @@ import {
   ReplyOutlineIcon
 } from '@/ds/ListIcons/ListIcons'
 import { MailboxTag } from '@/ds/MailboxTag/MailboxTag'
-import { CalendarEventMark } from '@/ds/CalendarEventMark/CalendarEventMark'
+import {
+  SubjectMark,
+  type SubjectMarkProps
+} from '@/ds/SubjectMark/SubjectMark'
 import {
   COMPACT_ROW_ASIDE_ROOM,
   CompactRowAside
@@ -49,6 +50,10 @@ import {
 import { StatusDot } from '@/ds/StatusDot/StatusDot'
 import type { ScreenSize } from '@/ds/useScreenSize/useScreenSize'
 import { hasCalendarEvent } from '@common/features/calendar/calendarHeader'
+import {
+  emailActionItem,
+  type EmailActionId
+} from '@common/features/emailActions/emailActionItems'
 import { useEmailViewReady } from '@common/features/email/useEmailViewReady'
 import { prepareViewTransition } from '@/ds/ViewTransition/viewTransition'
 import {
@@ -71,6 +76,11 @@ import { ActionRequiredTag } from '@common/features/ai/ActionRequiredTag'
 import { LabelChips, labelsOfEmail } from '@common/features/labels/LabelChips'
 import type { Label } from '@linagora/jmap-client-ts/linagora'
 import { HighlightedText } from '@common/features/search/HighlightedText'
+import {
+  DEFAULT_LIST_QUICK_ACTIONS,
+  type ListQuickActionId
+} from '@common/features/settings/listQuickActions'
+import { LIST_QUICK_ACTION_ITEMS } from '@common/features/settings/listQuickActionItems'
 
 import type { ConversationOpenState } from './conversationTarget'
 import {
@@ -85,6 +95,28 @@ import { useEmailSelectionContext } from './useEmailSelection'
 
 const CHEVRON_ICON_COLOR = 'var(--twake-palette-text-icon)'
 const SECONDARY_ICON_COLOR = 'var(--twake-palette-text-secondary)'
+
+/** The quick actions running an action of the menus, shown only with it */
+type MenuQuickActionId = 'archive' | 'spam' | 'label-as'
+
+const QUICK_ACTION_TEST_IDS: Record<MenuQuickActionId, string> = {
+  archive: 'email-list-item-archive',
+  spam: 'email-list-item-spam',
+  'label-as': 'email-list-item-label'
+}
+
+/**
+ * A quick action a row shows; one of the menus with the action it runs
+ * (Spam: mark as spam, or not spam in Spam)
+ */
+type ShownQuickAction =
+  | { id: MenuQuickActionId; action: EmailActionId }
+  /** Star or unstar the emails of the menu; null, the row alone */
+  | { id: 'toggle-star'; action: 'star' | 'unstar' | null }
+  | {
+      id: Exclude<ListQuickActionId, MenuQuickActionId | 'toggle-star'>
+      action: null
+    }
 
 /**
  * The columns of the email list, in their order, as tmail-flutter: `lead`
@@ -172,11 +204,20 @@ export interface EmailCellProps {
    * AI feature of tmail-flutter, on when the server offers it)
    */
   showActionRequired?: boolean
+  /** Touch screen: the actions are 44 px touch targets (`getHoverActionsRoom`) */
+  isTouch?: boolean
   /**
-   * The room of the actions of a hovered row at the end of the subject
-   * (`getHoverActionsRoom`: 44 px actions on a touch screen)
+   * The actions shown on hover before "More", in their order (Settings >
+   * Preferences); one the row does not offer is left out
    */
-  hoverActionsRoom?: number
+  quickActions?: readonly ListQuickActionId[]
+  /**
+   * The actions of the menus the row offers (`availableEmailActions`):
+   * whether Archive, Spam or "Label as" show. Left out, they never do
+   */
+  getEmailActions?: (email: EmailListItemData) => ReadonlySet<EmailActionId>
+  /** Runs an action of the menus (Archive, Spam, Label as) on the row */
+  onRunAction?: (email: EmailListItemData, id: EmailActionId) => void
   /**
    * The screen size the list is laid out for, read once by the list rather
    * than by each cell (issue #1091)
@@ -217,7 +258,10 @@ export function EmailCell({
   showImportant = true,
   labels = [],
   showActionRequired = false,
-  hoverActionsRoom = getHoverActionsRoom(false),
+  isTouch = false,
+  quickActions = DEFAULT_LIST_QUICK_ACTIONS,
+  getEmailActions,
+  onRunAction,
   screenSize,
   isHandheld,
   row,
@@ -353,7 +397,8 @@ export function EmailCell({
       data-testid="email-list-item-toggle-seen"
     />
   )
-  const openLabel = t('thread.row.openInNewTab')
+  const openItem = LIST_QUICK_ACTION_ITEMS['open-in-new-tab']
+  const openLabel = t(openItem.label)
   // The email in a tab of its own, beside the list: same route as the row
   const handleOpenInNewTab = (): void => {
     window.open(href, '_blank', 'noopener,noreferrer')
@@ -362,7 +407,7 @@ export function EmailCell({
     isDraft || onOpenTemplate ? null : (
       <IconAction
         label={openLabel}
-        icon={Openwith}
+        icon={openItem.icon}
         onClick={handleOpenInNewTab}
         tone="icon"
         iconSize={16}
@@ -370,14 +415,15 @@ export function EmailCell({
         data-testid="email-list-item-open-in-new-tab"
       />
     )
-  const moveLabel = t('emailActions.menu.moveMessage')
+  const moveItem = LIST_QUICK_ACTION_ITEMS.move
+  const moveLabel = t(moveItem.label)
   const handleMove = (): void => {
     onMove(email)
   }
   const moveButton = (
     <IconAction
       label={moveLabel}
-      icon={FolderMoveto}
+      icon={moveItem.icon}
       onClick={handleMove}
       tone="icon"
       iconSize={16}
@@ -396,7 +442,7 @@ export function EmailCell({
   const removeButton = (
     <IconAction
       label={removeLabel}
-      icon={Trash}
+      icon={LIST_QUICK_ACTION_ITEMS.remove.icon}
       onClick={handleRemove}
       tone="icon"
       iconSize={16}
@@ -420,6 +466,107 @@ export function EmailCell({
       data-testid="email-list-item-more"
     />
   )
+  // A toggle keeps its name: aria-pressed carries the state. Run as the
+  // menu does, on the emails the row acts on (the selection it is in)
+  const hoverStarButton = (action: 'star' | 'unstar' | null): ReactElement => {
+    const isPressed = action === null ? isStarred : action === 'unstar'
+    return (
+      <IconAction
+        label={starLabel}
+        icon={isPressed ? Star : StarOutline}
+        aria-pressed={isPressed}
+        onClick={() => {
+          if (action === null) handleToggleStar()
+          else onRunAction?.(email, action)
+        }}
+        tone="icon"
+        iconSize={16}
+        size={ACTION_SIZE}
+        data-testid="email-list-item-hover-star"
+      />
+    )
+  }
+  // An action of the menus, as they name and draw it
+  const menuActionButton = (
+    id: EmailActionId,
+    testId: string
+  ): ReactElement => {
+    const item = emailActionItem(id)
+    return (
+      <IconAction
+        label={t(item.label)}
+        icon={item.icon}
+        onClick={() => {
+          onRunAction?.(email, id)
+        }}
+        tone="icon"
+        iconSize={16}
+        size={ACTION_SIZE}
+        data-testid={testId}
+      />
+    )
+  }
+  /**
+   * The quick actions the row offers, in the order of the settings: the
+   * ones its menu offers for the emails it acts on (folder, rights). Without
+   * the actions of the menu, the ones of the row alone, and none of the
+   * menus
+   */
+  const shownQuickActions = (): readonly ShownQuickAction[] => {
+    const offered =
+      onRunAction === undefined ? null : (getEmailActions?.(email) ?? null)
+    const offers = (...ids: EmailActionId[]): boolean =>
+      offered === null || ids.some(id => offered.has(id))
+    const menuOffers = (id: EmailActionId): boolean => offered?.has(id) === true
+    return quickActions.flatMap((id): ShownQuickAction[] => {
+      switch (id) {
+        case 'archive':
+          return menuOffers('archive') ? [{ id, action: 'archive' }] : []
+        case 'spam':
+          if (menuOffers('not-spam')) return [{ id, action: 'not-spam' }]
+          return menuOffers('mark-as-spam')
+            ? [{ id, action: 'mark-as-spam' }]
+            : []
+        case 'label-as':
+          return menuOffers('label-as') ? [{ id, action: 'label-as' }] : []
+        case 'toggle-star':
+          if (offered === null) return [{ id, action: null }]
+          if (offered.has('unstar')) return [{ id, action: 'unstar' }]
+          return offered.has('star') ? [{ id, action: 'star' }] : []
+        // A draft or a template opens in the composer, not in a tab
+        case 'open-in-new-tab':
+          return openButton === null ? [] : [{ id, action: null }]
+        case 'toggle-seen':
+          return offers('mark-as-read', 'mark-as-unread')
+            ? [{ id, action: null }]
+            : []
+        case 'move':
+          return offers('move') ? [{ id, action: null }] : []
+        case 'remove':
+          return offers('move-to-trash', 'delete-permanently')
+            ? [{ id, action: null }]
+            : []
+      }
+    })
+  }
+  const quickButtonOf = (shown: ShownQuickAction): ReactElement | null => {
+    switch (shown.id) {
+      case 'archive':
+      case 'spam':
+      case 'label-as':
+        return menuActionButton(shown.action, QUICK_ACTION_TEST_IDS[shown.id])
+      case 'toggle-star':
+        return hoverStarButton(shown.action)
+      case 'open-in-new-tab':
+        return openButton
+      case 'toggle-seen':
+        return seenButton
+      case 'move':
+        return moveButton
+      case 'remove':
+        return removeButton
+    }
+  }
   const isSelected = selection?.isSelected(email.id) ?? false
   const handleSelect = (event: MouseEvent<HTMLElement>): void => {
     selection?.toggle(email.id, event.shiftKey)
@@ -483,8 +630,13 @@ export function EmailCell({
       })
     })
   }
-  const wideDateOf = (): ReactElement => (
-    <RowDate isStrong={isUnread} data-testid="email-list-item-date">
+  // A compact row spaces its marks and its date itself
+  const wideDateOf = (isSpaced = true): ReactElement => (
+    <RowDate
+      isStrong={isUnread}
+      isSpaced={isSpaced}
+      data-testid="email-list-item-date"
+    >
       <time
         dateTime={email.receivedAt}
         title={formatFullDate(email.receivedAt, lang)}
@@ -510,19 +662,6 @@ export function EmailCell({
   )
   const mailboxNamesOf = (): string | null => getMailboxNames?.(email) ?? null
   const threadSize = thread !== null && thread.count > 1 ? thread.count : null
-  const threadCount =
-    threadSize === null ? null : (
-      <SecondaryText
-        component="span"
-        className="u-flex-shrink-0 u-ml-half"
-        data-testid="email-list-item-thread-count"
-      >
-        <span aria-hidden="true">{`(${threadSize})`}</span>
-        <span className="u-visuallyhidden">
-          {t('thread.messageCount', { smart_count: threadSize })}
-        </span>
-      </SecondaryText>
-    )
   // As tmail-flutter: the folder of a search result in a pill
   const mailboxLabelOf = (): ReactElement | null => {
     const mailboxNames = mailboxNamesOf()
@@ -535,41 +674,35 @@ export function EmailCell({
     )
   }
   // As tmail-flutter: an email carrying a calendar event shows a calendar
-  // before the subject, said in the name of the row link
-  const eventMark = isEvent ? (
-    <CalendarEventMark
-      gap={
-        // 8 px between the labels, the state icons and the subject of a
-        // wide row
-        column.id === 'subject'
-          ? 8
-          : screenSize === 'desktop'
-            ? 12
-            : screenSize === 'mobile'
-              ? 4
-              : 8
-      }
+  // before the subject, and an email its sender set important an "i"; both
+  // said in the name of the row link
+  const subjectMarkOf = (
+    icon: SubjectMarkProps['icon'],
+    testId: string
+  ): ReactElement => (
+    <SubjectMark
+      icon={icon}
+      // 8 px before the subject, 4 in a compact row on a phone
+      gap={screenSize === 'mobile' && column.id !== 'subject' ? 4 : 8}
       size={screenSize === 'mobile' ? 18 : 20}
-      data-testid="email-list-item-event-icon"
+      data-testid={testId}
     />
-  ) : null
-  // Said in the name of the row link: the icon shows it to the eye
-  const importantIcon = isImportant ? (
-    <Icon
-      icon={InfoOutlined}
-      size={20}
-      color={SECONDARY_ICON_COLOR}
-      aria-hidden="true"
-      className="u-mr-half u-flex-shrink-0"
-      data-testid="important-flag-icon"
-    />
-  ) : null
+  )
+  const eventMark = isEvent
+    ? subjectMarkOf(CalendarToday, 'email-list-item-event-icon')
+    : null
+  const importantIcon = isImportant
+    ? subjectMarkOf(InfoOutlined, 'important-flag-icon')
+    : null
 
   // As tmail-flutter: 8 px after the folder, the date 8 px after it
   // 16 px in the line of a compact row, as the answered state
   const attachmentMark = (size: 16 | 20): ReactElement | null =>
     hasAttachment ? (
-      <span className="u-flex u-flex-shrink-0 u-ml-half">
+      // A compact row (16 px) spaces its marks itself, with its gap
+      <span
+        className={`u-flex u-flex-shrink-0${size === 20 ? ' u-ml-half' : ''}`}
+      >
         <Icon
           icon={AttachmentIcon}
           size={size}
@@ -682,7 +815,14 @@ export function EmailCell({
               // As tmail-flutter: the preview stops before the date of the
               // row, and before the actions on hover (they run out of the
               // narrow cell of the date over this room)
-              <RowHoverSpace gap={HOVER_DATE_GAP} hoverWidth={hoverActionsRoom}>
+              <RowHoverSpace
+                gap={HOVER_DATE_GAP}
+                // The quick actions of the row, then "More"
+                hoverWidth={getHoverActionsRoom(
+                  isTouch,
+                  shownQuickActions().length + 1
+                )}
+              >
                 {mailboxNames === null ? null : (
                   <MailboxTag name={mailboxNames} label={mailboxNames} />
                 )}
@@ -713,7 +853,7 @@ export function EmailCell({
     case 'trailing':
       return (
         // Mounted once the row is hovered or focused: a list mounts its
-        // rows without these five buttons and their tooltips
+        // rows without these buttons and their tooltips
         <RowHoverActions
           lazy
           replaces={
@@ -725,10 +865,9 @@ export function EmailCell({
             </>
           }
         >
-          {openButton}
-          {seenButton}
-          {moveButton}
-          {removeButton}
+          {shownQuickActions().map(shown => (
+            <Fragment key={shown.id}>{quickButtonOf(shown)}</Fragment>
+          ))}
           {moreButton}
         </RowHoverActions>
       )
@@ -767,12 +906,21 @@ export function EmailCell({
               )
             }
             sender={correspondentsOf()}
+            senderCount={
+              threadSize === null ? null : (
+                <>
+                  <span aria-hidden="true">{`(${threadSize})`}</span>
+                  <span className="u-visuallyhidden">
+                    {` ${t('thread.messageCount', { smart_count: threadSize })}`}
+                  </span>
+                </>
+              )
+            }
             senderEnd={
               // Words apart in the name of the link, which the flex row of
               // the marks does not draw
               <>
-                {threadCount} {answeredState} {attachmentMark(16)}{' '}
-                {wideDateOf()}
+                {answeredState} {attachmentMark(16)} {wideDateOf(false)}
               </>
             }
             end={
@@ -812,6 +960,7 @@ export function EmailCell({
             previewEndRoom={isPhone ? COMPACT_ROW_ASIDE_ROOM : 0}
             testIds={{
               sender: 'email-list-item-sender',
+              senderCount: 'email-list-item-thread-count',
               subject: 'email-list-item-subject',
               preview: 'email-list-item-preview'
             }}

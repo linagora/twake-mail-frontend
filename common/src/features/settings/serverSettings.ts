@@ -17,9 +17,12 @@ import { useJmapSession } from '@common/jmap/JmapSessionProvider'
  */
 export type ServerSettingKey =
   | KnownSettingKey
+  | 'list.quick-actions'
   | 'sentry.user-opt-in'
   | typeof REMOTE_IMAGES_SETTING_KEY
   | typeof TEAM_MAILBOX_ANONYMOUS_SETTING_KEY
+  | typeof SHORTCUTS_SETTING_KEY
+  | typeof HOVER_SHORTCUTS_SETTING_KEY
 
 /**
  * Whether the remote content of every email shows without asking ("Block
@@ -35,6 +38,18 @@ export const REMOTE_IMAGES_SETTING_KEY = 'display.remote.images'
  */
 export const TEAM_MAILBOX_ANONYMOUS_SETTING_KEY =
   'team-mailbox.send.anonymously'
+
+/**
+ * Whether the single-key shortcuts are on (not in tmail-flutter): the
+ * switch of Settings > Keyboard shortcuts, for every browser of the user
+ */
+export const SHORTCUTS_SETTING_KEY = 'shortcuts.enabled'
+
+/**
+ * Whether the shortcuts of the email list act on the row under the mouse
+ * pointer ("Shortcuts on the hovered row", not in tmail-flutter)
+ */
+export const HOVER_SHORTCUTS_SETTING_KEY = 'shortcuts.hover.enabled'
 
 /** The settings of the account kept by the server (Linagora `Settings`) */
 export type ServerSettings = Readonly<Record<string, string>>

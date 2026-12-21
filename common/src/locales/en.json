@@ -827,6 +827,8 @@
       "help": "Show the keyboard shortcuts"
     },
     "enable": "Enable keyboard shortcuts",
+    "hoverEnable": "Shortcuts on the hovered row",
+    "hoverDescription": "In the email list, the shortcuts act on the email under the mouse pointer, before the one holding the focus.",
     "description": "Single-key shortcuts work outside text fields. Turn them off if they get in the way of your assistive technology.",
     "or": "or",
     "key": "Key",
@@ -933,10 +935,19 @@
         "inbox": "Inbox",
         "smartFeatures": "Smart features",
         "writing": "Writing",
-        "teamMailboxes": "Team mailboxes"
+        "teamMailboxes": "Team mailboxes",
+        "quickActions": "Quick actions on hover"
       },
       "anonymousTeamToggle": "Always send anonymously as a team mailbox",
-      "anonymousTeamDescription": "Messages sent from a team mailbox do not include the Sender header: recipients see the address of the team, not yours. You can still change this for each message in the composer."
+      "anonymousTeamDescription": "Messages sent from a team mailbox do not include the Sender header: recipients see the address of the team, not yours. You can still change this for each message in the composer.",
+      "quickActionSlot": "Button %{number}",
+      "quickActionNone": "None",
+      "quickActions": {
+        "toggleSeen": "Mark as read or unread",
+        "toggleStar": "Star or unstar",
+        "remove": "Delete",
+        "spam": "Mark as spam or not spam"
+      }
     },
     "backToMail": "Back to mail",
     "language": {

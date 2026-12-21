@@ -35,6 +35,7 @@ config:
   workplaceEmbedding: true
   twakeSpaceUrl: https://space.example.com
   forwardWarningMessage: Do not forward "outside" <example.com>
+  jmapUpdatedPropertiesEnabled: false
   tdrive:
     enabled: true
   saveToDrive:

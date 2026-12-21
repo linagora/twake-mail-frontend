@@ -827,6 +827,8 @@
       "help": "Tastenkürzel anzeigen"
     },
     "enable": "Tastenkürzel aktivieren",
+    "hoverEnable": "Tastenkürzel für die Zeile unter dem Mauszeiger",
+    "hoverDescription": "In der E-Mail-Liste wirken die Tastenkürzel auf die E-Mail unter dem Mauszeiger, vor der E-Mail mit dem Fokus.",
     "description": "Einzeltasten-Kürzel funktionieren außerhalb von Textfeldern. Schalten Sie sie aus, wenn sie Ihre Hilfstechnologie stören.",
     "or": "oder",
     "key": "Taste",
@@ -933,10 +935,19 @@
         "inbox": "Posteingang",
         "smartFeatures": "Intelligente Funktionen",
         "writing": "Schreiben",
-        "teamMailboxes": "Team-Postfächer"
+        "teamMailboxes": "Team-Postfächer",
+        "quickActions": "Schnellaktionen beim Überfahren"
       },
       "anonymousTeamToggle": "Als Team-Postfach immer anonym senden",
-      "anonymousTeamDescription": "Aus einem Team-Postfach gesendete Nachrichten enthalten keinen Sender-Header: Empfänger sehen die Adresse des Teams, nicht Ihre. Sie können dies im Editor für jede Nachricht ändern."
+      "anonymousTeamDescription": "Aus einem Team-Postfach gesendete Nachrichten enthalten keinen Sender-Header: Empfänger sehen die Adresse des Teams, nicht Ihre. Sie können dies im Editor für jede Nachricht ändern.",
+      "quickActionSlot": "Schaltfläche %{number}",
+      "quickActionNone": "Keine",
+      "quickActions": {
+        "toggleSeen": "Als gelesen oder ungelesen markieren",
+        "toggleStar": "Mit Stern markieren oder Stern entfernen",
+        "remove": "Löschen",
+        "spam": "Als Spam oder kein Spam markieren"
+      }
     },
     "backToMail": "Zurück zur Mail",
     "language": {

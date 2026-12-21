@@ -6,6 +6,7 @@ import {
   plainTextToHtml
 } from '@common/features/email/emailBody'
 import { isInlineImageType } from '@common/features/email/attachmentPreview'
+import { withoutBodyParts } from '@common/features/email/bodyParts'
 import type { IdentitySummary } from '@common/features/identities/queries'
 import { normalizeCid } from '@common/features/email/sanitizeEmailHtml'
 import { isRestricted } from '@common/features/labels/restrictedDistribution'
@@ -427,8 +428,9 @@ export async function loadDraftContent(
     fetchHTMLBodyValues: true
   })
   // SAFETY: the header property asked above comes back under its name
-  const email = response.list[0] as DraftEmail | undefined
-  if (!email) throw new Error(`Draft ${draftId} not found`)
+  const found = response.list[0] as DraftEmail | undefined
+  if (!found) throw new Error(`Draft ${draftId} not found`)
+  const email = withoutBodyParts(found)
   // Its HTML comes from the server, maybe from someone else: sanitized as
   // a quote, its own blocks (signature, Drive cards) given back
   const html = sanitizeDraftHtml(draftHtml(email), { isForeign: asNew })

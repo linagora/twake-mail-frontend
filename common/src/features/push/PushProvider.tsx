@@ -11,6 +11,7 @@ import { emailKeys } from '@common/features/email/queries'
 import { syncLabels } from '@common/features/labels/queries'
 import { quotaKeys } from '@common/features/quota/quota'
 import { mailboxKeys } from '@common/features/mailbox/queries'
+import { useUpdatedPropertiesEnabled } from '@common/features/mailbox/useUpdatedPropertiesEnabled'
 import { threadKeys } from '@common/features/thread/queries'
 import { useJmapClient } from '@common/jmap/JmapClientProvider'
 import { useJmapSession } from '@common/jmap/JmapSessionProvider'
@@ -68,6 +69,7 @@ export function PushProvider({
   const { accountId, ownAccountId } = useJmapSession()
   const queryClient = useQueryClient()
   const isDelegated = accountId !== ownAccountId
+  const updatedPropertiesEnabled = useUpdatedPropertiesEnabled()
 
   // In every view: tmail-backend keeps the same session state when its
   // accounts change, so a delegation granted or taken back shows only once
@@ -97,7 +99,9 @@ export function PushProvider({
   // the page comes back to the front
   useEffect(() => {
     if (!isDelegated) return
-    const sync = createPushSync(queryClient, client, accountId)
+    const sync = createPushSync(queryClient, client, accountId, {
+      updatedPropertiesEnabled
+    })
     const catchUp = (): void => {
       sync.catchUp()
     }
@@ -113,11 +117,13 @@ export function PushProvider({
       document.removeEventListener('visibilitychange', handleVisibility)
       sync.close()
     }
-  }, [isDelegated, client, accountId, queryClient])
+  }, [isDelegated, client, accountId, queryClient, updatedPropertiesEnabled])
 
   useEffect(() => {
     if (isDelegated) return
-    const sync = createPushSync(queryClient, client, accountId)
+    const sync = createPushSync(queryClient, client, accountId, {
+      updatedPropertiesEnabled
+    })
     const hasLabels = client.hasCapability(LINAGORA_CAPABILITIES.labels)
     const push = client.connectWebSocket({
       dataTypes: hasLabels ? [...SYNCED_TYPES, 'Label'] : [...SYNCED_TYPES],
@@ -231,7 +237,14 @@ export function PushProvider({
         })
       }
     }
-  }, [isDelegated, client, accountId, queryClient, WebSocket])
+  }, [
+    isDelegated,
+    client,
+    accountId,
+    queryClient,
+    WebSocket,
+    updatedPropertiesEnabled
+  ])
 
   return <>{children}</>
 }

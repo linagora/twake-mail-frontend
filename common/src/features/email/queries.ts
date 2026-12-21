@@ -6,6 +6,7 @@ import type { QueryOptionsFor } from '@common/app/queryOptionsTypes'
 import { PRIORITY_HEADERS, type PriorityHeaders } from './importance'
 import { SMIME_STATUS_HEADER } from './smimeStatus'
 import { CALENDAR_SENDER_MISMATCH_HEADER } from './calendarSenderMismatch'
+import { withoutBodyParts } from './bodyParts'
 import {
   SUSPICIOUS_DISPLAY_NAME_HEADER,
   SUSPICIOUS_DOMAIN_HEADER,
@@ -27,6 +28,9 @@ export const EMAIL_VIEW_PROPERTIES = [
   'bcc',
   'htmlBody',
   'bodyValues',
+  // Before attachments, as tmail-backend expects (#2686): a text/plain
+  // body part listed among them too is told apart (withoutBodyParts)
+  'textBody',
   'attachments',
   'hasAttachment',
   'replyTo',
@@ -47,10 +51,10 @@ export type EmailDetail = Pick<
   Email,
   Exclude<
     (typeof EMAIL_VIEW_PROPERTIES)[number],
-    'replyTo' | 'blobId' | 'sender'
+    'replyTo' | 'blobId' | 'sender' | 'textBody'
   >
 > &
-  Partial<Pick<Email, 'replyTo' | 'blobId' | 'sender'>> &
+  Partial<Pick<Email, 'replyTo' | 'blobId' | 'sender' | 'textBody'>> &
   PriorityHeaders & {
     [LIST_POST_HEADER]?: string[] | null
     [LIST_UNSUBSCRIBE_HEADER]?: string[] | null
@@ -108,7 +112,7 @@ export function emailQueryOptions(
       )
       // SAFETY: the properties asked above, the header under its name
       const email = response.list[0] as EmailDetail | undefined
-      return email ?? null
+      return email ? withoutBodyParts(email) : null
     }
   })
 }
