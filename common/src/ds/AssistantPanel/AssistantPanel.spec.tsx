@@ -140,7 +140,7 @@ describe('AssistantPanel', () => {
       footer: <input aria-label="Reply" />
     })
 
-    const scroller = screen.getByText('An answer').parentElement as HTMLElement
+    const scroller = screen.getByText('An answer').parentElement!
     const allow = screen.getByRole('button', { name: 'Allow' })
     const reply = screen.getByRole('textbox', { name: 'Reply' })
     expect(scroller).not.toContainElement(allow)

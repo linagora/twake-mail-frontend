@@ -1731,9 +1731,9 @@ describe('SearchAssistantCard: the captions of the turns', () => {
 
     const [first, , second] = within(card()).getAllByRole('group')
     expect(first).toHaveAccessibleName('Assistant')
-    expect(within(first as HTMLElement).queryByText('Assistant')).toBe(null)
+    expect(within(first!).queryByText('Assistant')).toBe(null)
     expect(second).toHaveAccessibleName('Assistant')
-    expect(within(second as HTMLElement).getByText('Assistant')).toBeVisible()
+    expect(within(second!).getByText('Assistant')).toBeVisible()
   })
 })
 
