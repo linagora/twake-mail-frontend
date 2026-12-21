@@ -10,7 +10,8 @@ import {
   useRef,
   useState,
   type ReactElement,
-  type ReactNode
+  type ReactNode,
+  type Ref
 } from 'react'
 
 import { AssistantIcon } from '@/ds/AssistantIcon/AssistantIcon'
@@ -59,16 +60,19 @@ const ANSWER_SX = {
 } as const
 
 // One line of constant height that scrolls sideways when it is too narrow
-// (no scrollbar, which would add height); the padding keeps the focus ring
-// of a button from being clipped.
+// (no scrollbar, which would add height). The padding is the room of the
+// focus ring of a button (3 px + 2 px offset, ds/FocusIndicator) that the
+// scrolling box would clip; the equal negative margin gives it back, so the
+// row takes the same place in the card.
 const ACTIONS_SX = {
   display: 'flex',
   flexWrap: 'nowrap',
   alignItems: 'center',
   gap: 1,
-  height: 40,
-  p: '4px',
-  scrollPaddingInline: '4px',
+  height: 52,
+  p: '6px',
+  m: '-6px',
+  scrollPaddingInline: '6px',
   overflowX: 'auto',
   overflowY: 'hidden',
   scrollbarWidth: 'none',
@@ -93,6 +97,8 @@ export interface AssistantPanelProps {
    * last line, where the new answer begins
    */
   scrollKey?: number
+  /** Reaches the toggle, to give it the focus back */
+  toggleRef?: Ref<HTMLButtonElement>
   /** The conversation, shown outside of any live region */
   children?: ReactNode
   /** One line of buttons under the conversation (quick actions, Allow…) */
@@ -136,7 +142,8 @@ export function AssistantPanel({
   hasFooterRoom = false,
   isHeightFixed = false,
   'data-testid': testId,
-  toggleTestId
+  toggleTestId,
+  toggleRef
 }: AssistantPanelProps): ReactElement {
   const contentRef = useRef<HTMLDivElement>(null)
   const [isScrollable, setScrollable] = useState(false)
@@ -162,13 +169,15 @@ export function AssistantPanel({
     }
     measure()
     if (typeof ResizeObserver === 'undefined') return
-    // A narrower window wraps the lines again
+    // A narrower window wraps the lines again; the box of a fixed height does
+    // not change when its text does, so the lines are observed too
     const observer = new ResizeObserver(measure)
     observer.observe(content)
+    for (const line of content.children) observer.observe(line)
     return () => {
       observer.disconnect()
     }
-  }, [announcement, isExpanded, isHeightFixed])
+  }, [announcement, children, isExpanded, isHeightFixed])
 
   return (
     <Box
@@ -178,6 +187,7 @@ export function AssistantPanel({
       data-testid={testId}
     >
       <ButtonBase
+        ref={toggleRef}
         onClick={onToggle}
         aria-expanded={isExpanded}
         sx={TOGGLE_SX}

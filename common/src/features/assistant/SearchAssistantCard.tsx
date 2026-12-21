@@ -59,14 +59,17 @@ function AssistantCard({
   const isCollapsed = assistantCollapsedPreference.useValue()
   const chat = useAssistantConversation(apiUrl, filter, !isCollapsed)
   const inputRef = useRef<HTMLInputElement>(null)
+  const toggleRef = useRef<HTMLButtonElement>(null)
 
   // The account has no assistant: no card, no sign of one
   if (chat.error === 'forbidden') return null
 
   // A button that goes away or is disabled drops the focus: the reply field
-  // gets it back, where the user goes on writing
+  // gets it, where the user goes on writing, or the toggle of the card while
+  // there is no field yet (the first question failed)
   const keepFocus = (): void => {
-    inputRef.current?.focus()
+    const target = inputRef.current ?? toggleRef.current
+    target?.focus()
   }
   const hasAnswered = chat.items.length > 0
   const isWaitingForFirstAnswer =
@@ -83,6 +86,7 @@ function AssistantCard({
       label={t('assistant.name')}
       toggleLabel={t('assistant.name')}
       isExpanded={!isCollapsed}
+      toggleRef={toggleRef}
       onToggle={() => {
         // A folded card sends nothing: not even the question that waits
         if (!isCollapsed) chat.cancelQuestion()
@@ -105,7 +109,10 @@ function AssistantCard({
               keepFocus()
               chat.decide(decision)
             }}
-            onRetry={chat.retry}
+            onRetry={() => {
+              keepFocus()
+              chat.retry()
+            }}
           />
         ) : hasAnswered ? (
           <AssistantQuickActions

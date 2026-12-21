@@ -2,7 +2,7 @@
 // field to talk to an assistant: one line the Enter key sends, a progress
 // while the assistant works. It draws no assistant icon: the card that holds
 // it already has one, and two icons back to back read as a mistake.
-import { Box, CircularProgress, InputBase } from '@linagora/twake-mui'
+import { CircularProgress, InputBase } from '@linagora/twake-mui'
 import {
   useState,
   type KeyboardEvent,
@@ -10,9 +10,9 @@ import {
   type Ref
 } from 'react'
 
+// The pill is the root of the input: the theme draws the focus ring of a
+// field on that root, and a click anywhere on the pill focuses the input
 const FIELD_SX = {
-  display: 'flex',
-  alignItems: 'center',
   gap: 1,
   height: 40,
   px: 2,
@@ -21,8 +21,6 @@ const FIELD_SX = {
   borderColor: 'divider',
   bgcolor: 'background.paper'
 } as const
-
-const INPUT_SX = { flex: 1, minWidth: 0 } as const
 
 /** The text of the field: the caller's when it gives one, else its own */
 function useFieldText(
@@ -87,23 +85,23 @@ export function AssistantField({
   }
 
   return (
-    <Box sx={FIELD_SX}>
-      <InputBase
-        inputRef={inputRef}
-        value={text}
-        placeholder={placeholder}
-        onChange={event => {
-          setText(event.target.value)
-        }}
-        onKeyDown={handleKeyDown}
-        sx={INPUT_SX}
-        inputProps={{
-          'aria-label': label,
-          'aria-busy': isBusy,
-          'data-testid': testIds?.input
-        }}
-      />
-      {isBusy ? <CircularProgress size={20} aria-label={busyLabel} /> : null}
-    </Box>
+    <InputBase
+      inputRef={inputRef}
+      value={text}
+      placeholder={placeholder}
+      onChange={event => {
+        setText(event.target.value)
+      }}
+      onKeyDown={handleKeyDown}
+      sx={FIELD_SX}
+      endAdornment={
+        isBusy ? <CircularProgress size={20} aria-label={busyLabel} /> : null
+      }
+      inputProps={{
+        'aria-label': label,
+        'aria-busy': isBusy,
+        'data-testid': testIds?.input
+      }}
+    />
   )
 }
