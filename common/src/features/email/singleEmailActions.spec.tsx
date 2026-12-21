@@ -328,6 +328,29 @@ describe('actions of an open email', () => {
       // A new message: nothing was created on the server, the email is as it was
       expect(openSpy).not.toHaveBeenCalled()
     })
+
+    it('gives the focus back to "More" once the composer is closed (issue #1141)', async () => {
+      await openEmail(makeServer())
+      const menu = await openMoreMenu()
+      await userEvent.click(
+        within(menu).getByRole('menuitem', { name: 'Edit as new email' })
+      )
+      const composer = await screen.findByRole('dialog', {
+        name: 'Weekly: news / 2'
+      })
+      await within(composer).findByRole('textbox', { name: 'Message body' })
+
+      await userEvent.click(
+        within(composer).getByRole('button', { name: 'Close' })
+      )
+
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).toBe(null)
+      })
+      await waitFor(() => {
+        expect(screen.getByTestId('email-view-more-button')).toHaveFocus()
+      })
+    })
   })
 
   describe('unsubscribe', () => {

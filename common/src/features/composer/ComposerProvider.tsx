@@ -81,6 +81,8 @@ const LazyComposerForm = lazy(loadComposerForm)
 /** The "New message" buttons of the layouts (sidebar, floating button) */
 const COMPOSE_BUTTON_SELECTOR = '[data-testid="compose-email-button"]'
 
+const MENU_SELECTOR = '[role="menu"]'
+
 /** An element the focus can go back to: in the page, not its body */
 const isFocusTarget = (
   element: Element | null | undefined
@@ -301,6 +303,24 @@ export function ComposerProvider({
   }, [entries])
   /** What had the focus when each composer opened */
   const openers = useRef(new Map<string, Element | null>())
+  /** What had the focus when the focus last went into a menu: its button */
+  const menuOpener = useRef<Element | null>(null)
+  useEffect(() => {
+    const onFocusIn = (event: FocusEvent): void => {
+      const from = event.relatedTarget
+      if (
+        event.target instanceof Element &&
+        event.target.closest(MENU_SELECTOR) !== null &&
+        !(from instanceof Element && from.closest(MENU_SELECTOR) !== null)
+      ) {
+        menuOpener.current = from instanceof Element ? from : null
+      }
+    }
+    document.addEventListener('focusin', onFocusIn)
+    return () => {
+      document.removeEventListener('focusin', onFocusIn)
+    }
+  }, [])
   const forms = useRef(new Map<string, ComposerFormHandle>())
   /**
    * The shortcuts are off while a composer opens: a key typed before its
@@ -544,7 +564,12 @@ export function ComposerProvider({
         notify({ message: t('composer.limit', { smart_count: MAX_COMPOSERS }) })
         return
       }
-      const opener = document.activeElement
+      // A menu item goes with its menu: its button opened the composer
+      const focused = document.activeElement
+      const opener =
+        focused !== null && focused.closest(MENU_SELECTOR) !== null
+          ? menuOpener.current
+          : focused
       const releaseShortcuts = suspendShortcuts()
       const add = (release: ReleaseLock | null): void => {
         const id = crypto.randomUUID()
