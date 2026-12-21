@@ -7,7 +7,6 @@ import {
   Box,
   IconButton,
   InputAdornment,
-  MenuItem,
   TextField,
   Tooltip,
   Typography
@@ -21,6 +20,7 @@ import {
   type Ref
 } from 'react'
 
+import { MenuSelect } from '@/ds/MenuSelect/MenuSelect'
 import { TOUCH_MEDIA } from '@/ds/TouchTargets/TouchTargets'
 import { SCREEN_QUERIES, useScreenSize } from '@/ds/useScreenSize/useScreenSize'
 
@@ -250,38 +250,6 @@ export function SettingsSelect({
   )
 }
 
-/** The menu of the language picker, under its field */
-const MENU_PAPER_SX = { mt: '4px' } as const
-
-/** A primary check after the one picked */
-const CHECK_SX = {
-  ml: 'auto',
-  flexShrink: 0,
-  display: 'flex',
-  color: 'primary.main'
-} as const
-
-function CheckedIcon(): ReactElement {
-  return (
-    <svg
-      width={20}
-      height={20}
-      viewBox="0 0 24 24"
-      fill="none"
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="12" r="12" fill="currentColor" />
-      <path
-        d="M6.5 12.5L10 16L17.5 8.5"
-        stroke="white"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
-}
-
 export interface SettingsMenuSelectOption {
   value: string
   /** In the menu, e.g. "French - Français" */
@@ -318,44 +286,18 @@ export function SettingsMenuSelect({
 }: SettingsMenuSelectProps): ReactElement {
   const labelId = useId()
   return (
-    <Box>
+    <Box sx={{ '& .MuiOutlinedInput-input': { px: '12px' } }}>
       <Box id={labelId} sx={{ ...SELECT_LABEL_SX, mb: '15px' }}>
         {label}
       </Box>
-      <TextField
-        select
+      <MenuSelect
+        labelId={labelId}
         value={value}
-        onChange={event => {
-          onChange(event.target.value)
-        }}
-        sx={fieldSx(40, width)}
-        slotProps={{
-          select: {
-            labelId,
-            renderValue: selected =>
-              options.find(option => option.value === selected)?.shortLabel ??
-              '',
-            SelectDisplayProps: { 'data-testid': inputTestId } as Record<
-              string,
-              string | undefined
-            >,
-            MenuProps: {
-              slotProps: { paper: { sx: { ...MENU_PAPER_SX, width } } }
-            }
-          }
-        }}
-      >
-        {options.map(option => (
-          <MenuItem key={option.value} value={option.value} lang={option.lang}>
-            {option.label}
-            {option.value === value ? (
-              <Box component="span" sx={CHECK_SX}>
-                <CheckedIcon />
-              </Box>
-            ) : null}
-          </MenuItem>
-        ))}
-      </TextField>
+        options={options}
+        onChange={onChange}
+        width={width}
+        inputTestId={inputTestId}
+      />
     </Box>
   )
 }
