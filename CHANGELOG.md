@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 New setting: `PRIVACY_NOTICE_URL` (`config.privacyNoticeUrl` in the chart).
 Unset, nothing changes but the texts below.
 
+### Added
+
+- The team mailbox facade opens a new message from the team address at
+  `/embed/team-mailboxes/<id>/compose`, for the "Create" action of Twake
+  Space, then shows the Inbox.
+
 ### Changed
 
 - The label categorisation and AI Scribe options of Settings > Preferences
