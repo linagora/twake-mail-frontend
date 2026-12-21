@@ -773,6 +773,11 @@ describe('ComposerForm', () => {
       expect(within(composer).queryByTestId('composer-show-from-button')).toBe(
         null
       )
+      // The button that held the focus is gone: the line it opens takes it,
+      // or the next keys reach the mail list shortcuts (#1323)
+      expect(
+        within(composer).getByTestId('composer-identity-select')
+      ).toHaveFocus()
     })
 
     it('shows the From line at once in a mailbox delegated to the user (#698)', async () => {
