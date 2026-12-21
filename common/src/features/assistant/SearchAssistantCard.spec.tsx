@@ -1628,6 +1628,12 @@ describe('SearchAssistantCard: the turns of the conversation', () => {
   })
 })
 
+/** The value, or a failure of the spec when there is none */
+function present<T>(value: T | null | undefined): T {
+  if (value === null || value === undefined) throw new Error('Missing')
+  return value
+}
+
 /** The part of the card (a direct child of it) that holds `element` */
 function slotOf(element: HTMLElement): Element | null {
   let slot: HTMLElement | null = element
@@ -1731,9 +1737,9 @@ describe('SearchAssistantCard: the captions of the turns', () => {
 
     const [first, , second] = within(card()).getAllByRole('group')
     expect(first).toHaveAccessibleName('Assistant')
-    expect(within(first!).queryByText('Assistant')).toBe(null)
+    expect(within(present(first)).queryByText('Assistant')).toBe(null)
     expect(second).toHaveAccessibleName('Assistant')
-    expect(within(second!).getByText('Assistant')).toBeVisible()
+    expect(within(present(second)).getByText('Assistant')).toBeVisible()
   })
 })
 

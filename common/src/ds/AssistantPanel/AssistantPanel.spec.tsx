@@ -24,6 +24,12 @@ function renderPanel(props: Partial<AssistantPanelProps> = {}): {
   return { onToggle }
 }
 
+/** The value, or a failure of the spec when there is none */
+function present<T>(value: T | null | undefined): T {
+  if (value === null || value === undefined) throw new Error('Missing')
+  return value
+}
+
 /** What jest-dom takes as not visible: an element that is not in the page */
 const NOT_IN_PAGE = document.createElement('span')
 
@@ -140,7 +146,7 @@ describe('AssistantPanel', () => {
       footer: <input aria-label="Reply" />
     })
 
-    const scroller = screen.getByText('An answer').parentElement!
+    const scroller = present(screen.getByText('An answer').parentElement)
     const allow = screen.getByRole('button', { name: 'Allow' })
     const reply = screen.getByRole('textbox', { name: 'Reply' })
     expect(scroller).not.toContainElement(allow)
