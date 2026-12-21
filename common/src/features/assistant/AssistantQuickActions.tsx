@@ -1,4 +1,4 @@
-import { Button, Stack } from '@linagora/twake-mui'
+import { Button } from '@linagora/twake-mui'
 import type { ReactElement } from 'react'
 
 import type { SearchFilter } from '@common/features/search/searchFilter'
@@ -18,7 +18,8 @@ export interface AssistantQuickActionsProps {
 }
 
 /**
- * The quick actions of the card, one outlined button each. A click sends the
+ * The quick actions of the card, one outlined button each, for its line of
+ * buttons. A click sends the
  * prompt of the action; the conversation shows its label as what the user
  * said.
  *
@@ -34,7 +35,7 @@ export function AssistantQuickActions({
   const actions = isOffered ? quickActionsFor(filter) : []
   if (actions.length === 0) return null
   return (
-    <Stack direction="row" spacing={1} useFlexGap className="u-flex-wrap">
+    <>
       {actions.map(id => (
         <Button
           key={id}
@@ -51,6 +52,6 @@ export function AssistantQuickActions({
           {t(`assistant.quickActions.${id}.label`)}
         </Button>
       ))}
-    </Stack>
+    </>
   )
 }

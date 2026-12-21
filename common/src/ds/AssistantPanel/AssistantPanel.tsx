@@ -1,11 +1,17 @@
 // Upstream to twake-ui: yes. A foldable card, in the flow of the page, that
 // holds the conversation with an assistant: a header that is the toggle, the
 // lines of the conversation in a scroller of bounded height, a hidden polite
-// live region that announces the latest thing said, and a footer of
-// buttons and fields. twake-mui has no such panel.
+// live region that announces the latest thing said, one line of buttons and
+// a footer (the reply field). twake-mui has no such panel.
 import { Icon, Assistant, Bottom, Right } from '@linagora/twake-icons'
 import { Box, ButtonBase, Typography } from '@linagora/twake-mui'
-import { useEffect, useRef, type ReactElement, type ReactNode } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ReactElement,
+  type ReactNode
+} from 'react'
 
 import { VISUALLY_HIDDEN } from '@/ds/MessageAlert/visuallyHidden'
 
@@ -34,28 +40,43 @@ const TOGGLE_SX = {
   color: 'text.primary'
 } as const
 
-// The room of the answer is kept while it loads, so that the results under
-// the card do not move when it arrives; a longer answer scrolls inside.
-const CONTENT_SX = {
+/** Height of the answer until the user says something: 3 lines whole on a phone */
+const FIXED_ANSWER_HEIGHT = '5.5rem'
+
+// Until the user has sent something the answer area has one height, whatever
+// it holds (loading, 3 lines, 15 lines, an error): the results under the card
+// do not move. After that it may grow, up to a bound, and scrolls inside.
+const ANSWER_SX = {
   display: 'flex',
   flexDirection: 'column',
   gap: 1,
-  minHeight: { xs: '3.5rem', md: '4.5rem' },
-  maxHeight: { xs: '6rem', md: '12rem' },
+  minHeight: FIXED_ANSWER_HEIGHT,
+  maxHeight: { xs: '8rem', md: '14rem' },
   overflowY: 'auto',
   px: 0.5,
   overflowWrap: 'anywhere'
 } as const
 
-// The room of the quick actions and of the reply field, kept for the same
-// reason: they come with the first answer.
+// One line of constant height that scrolls sideways when it is too narrow
+// (no scrollbar, which would add height); the padding keeps the focus ring
+// of a button from being clipped.
 const ACTIONS_SX = {
   display: 'flex',
-  flexDirection: 'column',
+  flexWrap: 'nowrap',
+  alignItems: 'center',
   gap: 1,
-  minHeight: '5.5rem',
-  px: 0.5
+  height: 40,
+  p: '4px',
+  scrollPaddingInline: '4px',
+  overflowX: 'auto',
+  overflowY: 'hidden',
+  scrollbarWidth: 'none',
+  '&::-webkit-scrollbar': { display: 'none' },
+  '& > *': { flexShrink: 0, whiteSpace: 'nowrap' }
 } as const
+
+/** The height of the field of `AssistantField`, kept before it shows */
+const FOOTER_HEIGHT = 40
 
 export interface AssistantPanelProps {
   /** Name of the region ("Assistant") */
@@ -73,8 +94,16 @@ export interface AssistantPanelProps {
   scrollKey?: number
   /** The conversation, shown outside of any live region */
   children?: ReactNode
-  /** Quick actions and the reply field, under the conversation */
+  /** One line of buttons under the conversation (quick actions, Allow…) */
   actions?: ReactNode
+  /** Keeps the room of the line of buttons while it has none to show */
+  hasActionsRoom?: boolean
+  /** What closes the card, under the buttons (the reply field) */
+  footer?: ReactNode
+  /** Keeps the room of the footer while it is not shown */
+  hasFooterRoom?: boolean
+  /** The answer has a fixed height (the user has not sent anything yet) */
+  isHeightFixed?: boolean
   'data-testid'?: string
   toggleTestId?: string
 }
@@ -85,9 +114,10 @@ export interface AssistantPanelProps {
  * is mounted even while folded and empty (a live region only announces what
  * changes in an element that was already there): it holds the latest thing
  * said, so that the buttons and the older lines are never read again. The
- * browsers let the keyboard scroll the conversation (it holds no control of
- * its own); the card never takes the focus when it shows. No
- * animation, so nothing to calm under `prefers-reduced-motion`.
+ * answer area is a tab stop only while it overflows (it holds no control, and
+ * Safari does not focus a scroller by itself); the card never takes the focus
+ * when it shows. No animation, so nothing to calm under
+ * `prefers-reduced-motion`.
  *
  * Used by: SearchAssistantCard
  */
@@ -100,10 +130,15 @@ export function AssistantPanel({
   scrollKey,
   children,
   actions,
+  hasActionsRoom = false,
+  footer,
+  hasFooterRoom = false,
+  isHeightFixed = false,
   'data-testid': testId,
   toggleTestId
 }: AssistantPanelProps): ReactElement {
   const contentRef = useRef<HTMLDivElement>(null)
+  const [isScrollable, setScrollable] = useState(false)
 
   // Scrolls the scroller itself, not the page (`scrollIntoView` would move
   // the results the user is reading); a jump, so no motion to calm
@@ -115,6 +150,24 @@ export function AssistantPanel({
     content.scrollTop +=
       last.getBoundingClientRect().top - content.getBoundingClientRect().top
   }, [scrollKey, isExpanded])
+
+  // The keyboard reaches a scroller that overflows, in every browser (Safari
+  // does not make it a tab stop by itself); one that does not, takes none
+  useEffect(() => {
+    const content = contentRef.current
+    if (content === null) return
+    const measure = (): void => {
+      setScrollable(content.scrollHeight > content.clientHeight)
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    // A narrower window wraps the lines again
+    const observer = new ResizeObserver(measure)
+    observer.observe(content)
+    return () => {
+      observer.disconnect()
+    }
+  }, [announcement, isExpanded, isHeightFixed])
 
   return (
     <Box
@@ -140,10 +193,24 @@ export function AssistantPanel({
       </Box>
       {isExpanded ? (
         <>
-          <Box ref={contentRef} sx={CONTENT_SX}>
+          <Box
+            ref={contentRef}
+            role={isScrollable ? 'group' : undefined}
+            aria-label={isScrollable ? label : undefined}
+            tabIndex={isScrollable ? 0 : undefined}
+            sx={{
+              ...ANSWER_SX,
+              ...(isHeightFixed ? { height: FIXED_ANSWER_HEIGHT } : {})
+            }}
+          >
             {children}
           </Box>
-          <Box sx={ACTIONS_SX}>{actions}</Box>
+          {actions || hasActionsRoom ? (
+            <Box sx={ACTIONS_SX}>{actions}</Box>
+          ) : null}
+          {footer || hasFooterRoom ? (
+            <Box sx={{ minHeight: FOOTER_HEIGHT }}>{footer}</Box>
+          ) : null}
         </>
       ) : null}
     </Box>

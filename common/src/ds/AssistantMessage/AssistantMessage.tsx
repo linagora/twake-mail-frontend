@@ -2,7 +2,7 @@
 // user's on the right in a tinted bubble and in secondary text, the
 // assistant's on the left in body text, each under a caption that names who
 // speaks, so that nothing relies on the colour or the side alone. Several
-// lines (answer, request, failure) share one turn, and buttons can end it.
+// lines (answer, request, failure) share one turn.
 import { Box, Typography } from '@linagora/twake-mui'
 import { Children, type ReactElement, type ReactNode } from 'react'
 
@@ -25,13 +25,13 @@ export interface AssistantMessageProps {
   label: string
   /** The lines of the turn: each child is one line, e.g. a text */
   children: ReactNode
-  /** Buttons that end the turn (Allow, Refuse, Retry) */
-  actions?: ReactNode
+  /** No visible caption: the group keeps its name, and something else says who speaks */
+  hasHiddenCaption?: boolean
 }
 
 /**
  * One turn of the conversation: a named group (`role="group"`) holding a
- * caption, its lines and its buttons. The caption is hidden from screen
+ * caption and its lines. The caption is hidden from screen
  * readers, the group's name says it.
  *
  * Used by: AssistantTurns
@@ -40,7 +40,7 @@ export function AssistantMessage({
   author,
   label,
   children,
-  actions
+  hasHiddenCaption = false
 }: AssistantMessageProps): ReactElement {
   const isUser = author === 'user'
   const lines = Children.toArray(children)
@@ -50,9 +50,11 @@ export function AssistantMessage({
       aria-label={label}
       sx={{ ...ITEM_SX, alignItems: isUser ? 'flex-end' : 'flex-start' }}
     >
-      <Typography variant="caption" color="text.secondary" aria-hidden="true">
-        {label}
-      </Typography>
+      {hasHiddenCaption ? null : (
+        <Typography variant="caption" color="text.secondary" aria-hidden="true">
+          {label}
+        </Typography>
+      )}
       <Box sx={isUser ? BUBBLE_SX : undefined}>
         {lines.map((line, index) => (
           <Typography
@@ -66,7 +68,6 @@ export function AssistantMessage({
           </Typography>
         ))}
       </Box>
-      {actions}
     </Box>
   )
 }

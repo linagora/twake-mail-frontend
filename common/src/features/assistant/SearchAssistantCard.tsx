@@ -12,6 +12,7 @@ import { useI18n } from '@common/i18n/useI18n'
 import { useJmapSession } from '@common/jmap/JmapSessionProvider'
 
 import { AssistantQuickActions } from './AssistantQuickActions'
+import { AssistantTurnActions } from './AssistantTurnActions'
 import { AssistantTurns } from './AssistantTurns'
 import { assistantCollapsedPreference } from './collapsedPreference'
 import { useAssistantApiUrl } from './useAssistantApiUrl'
@@ -70,6 +71,12 @@ function AssistantCard({
   const hasAnswered = chat.items.length > 0
   const isWaitingForFirstAnswer =
     chat.isBusy && !hasAnswered && chat.error === null
+  const hasSent = chat.items.some(
+    item => item.kind === 'user' || item.kind === 'refused'
+  )
+  const isAsking = chat.pending !== null && !chat.canRetry
+  // Allow, Refuse or Retry take the place of the quick actions
+  const isAnswering = isAsking || chat.canRetry
 
   return (
     <AssistantPanel
@@ -83,42 +90,52 @@ function AssistantCard({
       }}
       announcement={announcementOf(chat, t('assistant.working'), isCollapsed)}
       scrollKey={chat.items.length}
+      isHeightFixed={!hasSent}
+      hasActionsRoom={hasResults || isAnswering}
+      hasFooterRoom
       data-testid="assistant-card"
       toggleTestId="assistant-card-toggle"
       actions={
+        isAnswering ? (
+          <AssistantTurnActions
+            isAsking={isAsking}
+            canRetry={chat.canRetry}
+            isBusy={chat.isBusy}
+            onDecide={decision => {
+              keepFocus()
+              chat.decide(decision)
+            }}
+            onRetry={chat.retry}
+          />
+        ) : hasAnswered ? (
+          <AssistantQuickActions
+            filter={filter}
+            isOffered={hasResults}
+            isBusy={chat.isBusy}
+            onPick={(prompt, label) => {
+              keepFocus()
+              chat.ask(prompt, label)
+            }}
+          />
+        ) : null
+      }
+      footer={
         hasAnswered ? (
-          <>
-            <AssistantQuickActions
-              filter={filter}
-              isOffered={hasResults && chat.pending === null}
-              isBusy={chat.isBusy}
-              onPick={(prompt, label) => {
-                keepFocus()
-                chat.ask(prompt, label)
-              }}
-            />
-            <AssistantField
-              inputRef={inputRef}
-              value={chat.draft}
-              onValueChange={chat.setDraft}
-              label={t('assistant.reply')}
-              placeholder={t('assistant.replyPlaceholder')}
-              busyLabel={t('assistant.working')}
-              isBusy={chat.isBusy}
-              onSubmit={chat.reply}
-              testIds={{ input: 'assistant-input' }}
-            />
-          </>
+          <AssistantField
+            inputRef={inputRef}
+            value={chat.draft}
+            onValueChange={chat.setDraft}
+            label={t('assistant.reply')}
+            placeholder={t('assistant.replyPlaceholder')}
+            busyLabel={t('assistant.working')}
+            isBusy={chat.isBusy}
+            onSubmit={chat.reply}
+            testIds={{ input: 'assistant-input' }}
+          />
         ) : null
       }
     >
-      <AssistantTurns
-        chat={chat}
-        onDecide={decision => {
-          keepFocus()
-          chat.decide(decision)
-        }}
-      />
+      <AssistantTurns chat={chat} />
       {isWaitingForFirstAnswer ? (
         <Typography variant="body2" color="text.secondary">
           {t('assistant.working')}

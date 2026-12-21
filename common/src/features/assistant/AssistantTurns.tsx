@@ -5,7 +5,6 @@ import { AssistantMessage } from '@/ds/AssistantMessage/AssistantMessage'
 import { useI18n, type I18nApi } from '@common/i18n/useI18n'
 
 import type { AssistantError } from './harnessApi'
-import { AssistantTurnActions } from './AssistantTurnActions'
 import type { ChatItem } from './conversation'
 import type { AssistantConversation } from './useAssistantConversation'
 
@@ -64,22 +63,17 @@ function speakerOf(
 
 export interface AssistantTurnsProps {
   chat: AssistantConversation
-  onDecide: (decision: 'approve' | 'refuse') => void
 }
 
 /**
- * The conversation: a turn per author, the failure and the buttons in the
- * last assistant turn.
+ * The conversation: a turn per author, the failure in the last assistant
+ * turn. The buttons are the card's (`AssistantTurnActions`).
  *
  * Used by: SearchAssistantCard
  */
-export function AssistantTurns({
-  chat,
-  onDecide
-}: AssistantTurnsProps): ReactElement {
+export function AssistantTurns({ chat }: AssistantTurnsProps): ReactElement {
   const { t } = useI18n()
   const turns = toTurns(chat.items, chat.error !== null)
-  const isAsking = chat.pending !== null && !chat.canRetry
 
   return (
     <>
@@ -91,15 +85,8 @@ export function AssistantTurns({
             // The list only grows: a turn keeps its place
             key={index}
             {...speakerOf(turn, t)}
-            actions={
-              <AssistantTurnActions
-                isAsking={isLastAssistant && isAsking}
-                canRetry={isLastAssistant && chat.canRetry}
-                isBusy={chat.isBusy}
-                onDecide={onDecide}
-                onRetry={chat.retry}
-              />
-            }
+            // The header of the card already says who answers first
+            hasHiddenCaption={index === 0}
           >
             {lines}
           </AssistantMessage>

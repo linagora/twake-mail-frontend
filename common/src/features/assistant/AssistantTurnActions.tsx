@@ -1,4 +1,4 @@
-import { Button, Stack } from '@linagora/twake-mui'
+import { Button } from '@linagora/twake-mui'
 import type { ReactElement } from 'react'
 
 import { useI18n } from '@common/i18n/useI18n'
@@ -14,10 +14,11 @@ export interface AssistantTurnActionsProps {
 }
 
 /**
- * The buttons that end an assistant turn: Allow / Refuse for an action to
- * approve, Retry for a failed call.
+ * The buttons that answer the assistant: Allow / Refuse for an action to
+ * approve, Retry for a failed call. They go in the line of buttons of the
+ * card, in place of the quick actions.
  *
- * Used by: AssistantTurns
+ * Used by: SearchAssistantCard
  */
 export function AssistantTurnActions({
   isAsking,
@@ -29,10 +30,11 @@ export function AssistantTurnActions({
   const { t } = useI18n()
   if (!isAsking && !canRetry) return null
   return (
-    <Stack direction="row" spacing={1}>
+    <>
       {isAsking ? (
         <>
           <Button
+            size="small"
             variant="contained"
             disabled={isBusy}
             onClick={() => {
@@ -43,6 +45,7 @@ export function AssistantTurnActions({
             {t('assistant.allow')}
           </Button>
           <Button
+            size="small"
             variant="outlined"
             disabled={isBusy}
             onClick={() => {
@@ -56,6 +59,7 @@ export function AssistantTurnActions({
       ) : null}
       {canRetry ? (
         <Button
+          size="small"
           variant="outlined"
           disabled={isBusy}
           onClick={onRetry}
@@ -64,6 +68,6 @@ export function AssistantTurnActions({
           {t('assistant.retry')}
         </Button>
       ) : null}
-    </Stack>
+    </>
   )
 }

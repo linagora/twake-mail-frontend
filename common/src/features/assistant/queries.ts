@@ -142,11 +142,9 @@ export function conversationQueryOptions(
     queryKey: assistantKeys.search(params.accountId, params.filter),
     queryFn: askFirstQuestion(params),
     enabled: params.enabled,
+    // A question is not asked twice behind the user's back: Retry is theirs
     retry: false,
     staleTime: Infinity,
-    gcTime: CONVERSATION_GC_TIME,
-    refetchOnMount: false,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false
+    gcTime: CONVERSATION_GC_TIME
   })
 }
