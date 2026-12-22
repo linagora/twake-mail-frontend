@@ -587,7 +587,9 @@ describe('SearchAssistantCard: the question', () => {
 
     expect(screen.queryByRole('group', { name: 'You' })).toBe(null)
     expect(
-      within(card()).queryByText(translation('assistant.ask'), { exact: false })
+      within(card()).queryByText(translation('assistant.ask'), {
+        exact: false
+      })
     ).toBe(null)
   })
 
@@ -1913,4 +1915,200 @@ describe('SearchAssistantCard: live regions (RGAA)', () => {
       'Found 3 emails'
     )
   })
+})
+
+function authorizationOf(call: HarnessCall | undefined): string | null {
+  return new Headers(call?.init.headers).get('Authorization')
+}
+
+describe('SearchAssistantCard: a conversation the Harness has forgotten', () => {
+  async function sendReply(
+    user: ReturnType<typeof userEvent.setup>
+  ): Promise<void> {
+    await user.type(replyField(), 'And from Alice?{Enter}')
+  }
+
+  async function pickQuickAction(
+    user: ReturnType<typeof userEvent.setup>
+  ): Promise<void> {
+    await user.click(
+      screen.getByRole('button', { name: 'What do I need to do?' })
+    )
+  }
+
+  it.each([
+    ['reply', sendReply],
+    ['quick action', pickQuickAction]
+  ])(
+    'says the conversation expired after a %s, and "Retry" starts it again from the first question',
+    async (_name, followUp) => {
+      const { calls } = mockHarness(
+        answer('Found 3 emails'),
+        json({}, 404),
+        answer('Found 4 emails', { session_id: 's2' }),
+        answer('Two of them', { session_id: 's2' })
+      )
+      await mountAnswered(search())
+      await visibleText('Found 3 emails')
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime })
+
+      await followUp(user)
+
+      const alert = await within(card()).findByRole('alert')
+      expect(alert).toHaveTextContent(/expired/i)
+      expect(alert).toHaveTextContent(translation('assistant.error.expired'))
+
+      await user.click(screen.getByRole('button', { name: 'Retry' }))
+      await elapse(600)
+
+      await visibleText('Found 4 emails')
+      expect(bodyOf(calls[2])).toEqual({ message: messageOf(calls[0]) })
+      expect(visibleMatches('Found 3 emails')).toHaveLength(0)
+      expect(screen.queryByRole('group', { name: 'You' })).toBe(null)
+      expect(within(card()).queryByRole('alert')).toBe(null)
+
+      await user.type(replyField(), 'Which ones?{Enter}')
+      await visibleText('Two of them')
+      expect(bodyOf(calls[3])).toEqual({
+        message: 'Which ones?',
+        session_id: 's2'
+      })
+    }
+  )
+})
+
+describe('SearchAssistantCard: an expired token (401)', () => {
+  const GENERIC = 'The assistant did not answer. Try again.'
+
+  /** An auth service whose token is renewed, or not, when asked to */
+  function expiringAuth(isRenewable: boolean): AuthService {
+    const authService = makeFakeOidcAuthService()
+    let token = 'Bearer expired'
+    jest
+      .mocked(authService.getAuthorizationHeader)
+      .mockImplementation(() => Promise.resolve(token))
+    jest.mocked(authService.onUnauthorized).mockImplementation(() => {
+      if (isRenewable) token = 'Bearer renewed'
+      return Promise.resolve(isRenewable)
+    })
+    return authService
+  }
+
+  function expectSentAgain(
+    first: HarnessCall | undefined,
+    second: HarnessCall | undefined
+  ): void {
+    expect(second?.url).toBe(first?.url)
+    expect(bodyOf(second)).toEqual(bodyOf(first))
+    expect(authorizationOf(first)).toBe('Bearer expired')
+    expect(authorizationOf(second)).toBe('Bearer renewed')
+  }
+
+  it('renews the token and sends the first question once more', async () => {
+    const authService = expiringAuth(true)
+    const { calls } = mockHarness(json({}, 401), answer('Found 3 emails'))
+
+    await mountAnswered(search(), { authService })
+
+    await visibleText('Found 3 emails')
+    expect(calls).toHaveLength(2)
+    expectSentAgain(calls[0], calls[1])
+    expect(authService.onUnauthorized).toHaveBeenCalledTimes(1)
+    expect(within(card()).queryByRole('alert')).toBe(null)
+  })
+
+  it('renews the token and sends a reply once more, in the same session', async () => {
+    const authService = expiringAuth(true)
+    const { calls } = mockHarness(
+      answer('Found 3 emails'),
+      json({}, 401),
+      answer('From Alice: one')
+    )
+    await mountAnswered(search(), { authService })
+
+    await userEvent
+      .setup({ advanceTimers: jest.advanceTimersByTime })
+      .type(replyField(), 'And from Alice?{Enter}')
+
+    await visibleText('From Alice: one')
+    expect(calls).toHaveLength(3)
+    expectSentAgain(calls[1], calls[2])
+    expect(within(card()).queryByRole('alert')).toBe(null)
+  })
+
+  it.each([
+    ['Allow', answer('Done'), 'Done'],
+    ['Refuse', json({ status: 'refused' }), 'Refused']
+  ])(
+    'renews the token and sends the %s decision once more',
+    async (name, outcome, text) => {
+      const authService = expiringAuth(true)
+      const { calls } = mockHarness(
+        answer('I need your OK', { pending_call: PENDING_CALL }),
+        json({}, 401),
+        outcome
+      )
+      await mountAnswered(search(), { authService })
+
+      await userEvent
+        .setup({ advanceTimers: jest.advanceTimersByTime })
+        .click(await screen.findByRole('button', { name }))
+
+      await visibleText(text)
+      expect(calls).toHaveLength(3)
+      expectSentAgain(calls[1], calls[2])
+      expect(within(card()).queryByRole('alert')).toBe(null)
+    }
+  )
+
+  it('fails without sending again when the token cannot be renewed', async () => {
+    const authService = expiringAuth(false)
+    const { calls } = mockHarness(json({}, 401), answer('never'))
+
+    await mountAnswered(search(), { authService })
+
+    expect(await within(card()).findByRole('alert')).toHaveTextContent(GENERIC)
+    expect(authService.onUnauthorized).toHaveBeenCalledTimes(1)
+    expect(calls).toHaveLength(1)
+  })
+
+  it('fails after one retry when the Harness answers 401 again', async () => {
+    const authService = expiringAuth(true)
+    const { calls } = mockHarness(json({}, 401), json({}, 401), answer('never'))
+
+    await mountAnswered(search(), { authService })
+
+    expect(await within(card()).findByRole('alert')).toHaveTextContent(GENERIC)
+    expect(calls).toHaveLength(2)
+    expect(authService.onUnauthorized).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('SearchAssistantCard: while the names of the search load', () => {
+  it.each<[string, string, Partial<SearchFilter>]>([
+    [
+      'folder',
+      'Mailbox/get',
+      { scope: { kind: 'mailbox', mailboxId: 'mailbox-receipts' } }
+    ],
+    ['label', 'Label/get', { label: 'work-projects' }]
+  ])(
+    'says "Working…" in the card while the name of the %s loads',
+    async (_name, method, criteria) => {
+      const { calls } = mockHarness(answer('Found'))
+      const jmapServer = makeServer()
+      const release = jmapServer.holdRequests(method)
+      renderCard(search(criteria), { jmapServer })
+      await cardShown()
+      await elapse(5000)
+
+      expect(calls).toHaveLength(0)
+      expect(visibleMatches('Working…')).toHaveLength(1)
+
+      release()
+      await elapse(600)
+      await visibleText('Found')
+      expect(visibleMatches('Working…')).toHaveLength(0)
+    }
+  )
 })

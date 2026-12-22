@@ -153,7 +153,11 @@ describe('sendAssistantMessage', () => {
     ['429', json({}, 429), { ok: false, error: 'busy' }],
     ['403', json({}, 403), { ok: false, error: 'forbidden' }],
     ['401', json({}, 401), { ok: false, error: 'failed' }],
-    ['404', json({}, 404), { ok: false, error: 'failed' }],
+    [
+      '404, a session the Harness no longer knows',
+      json({}, 404),
+      { ok: false, error: 'expired' }
+    ],
     ['502', json({}, 502), { ok: false, error: 'failed' }],
     [
       'a network error',
@@ -311,15 +315,20 @@ describe('answerPendingCall', () => {
     )
   })
 
-  it.each(['approve', 'refuse'] as const)(
-    'reports a call already answered or expired (409) on %s',
-    async decision => {
+  it.each([
+    ['approve', 409],
+    ['refuse', 409],
+    ['approve', 404],
+    ['refuse', 404]
+  ] as const)(
+    'reports a call that can no longer be answered on %s (%s)',
+    async (decision, status) => {
       const result = await answerPendingCall(
         BASE,
         AUTHORIZATION,
         'call-1',
         decision,
-        { fetchFunction: fetchReturning(json({}, 409)) }
+        { fetchFunction: fetchReturning(json({}, status)) }
       )
 
       expect(result).toEqual({ ok: false, error: 'closed' })
