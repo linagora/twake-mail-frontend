@@ -68,7 +68,8 @@ describe('scribe', () => {
     )
     expect(user).toEqual({
       role: 'user',
-      content: 'INSTRUCTION:\nTranslate the text to French.\n\nTEXT:\nHello\n'
+      content:
+        'INSTRUCTION:\nTranslate the text to French.\n\nTEXT:\n<text>\nHello\n</text>\n'
     })
     expect(
       promptMessages(
@@ -77,7 +78,7 @@ describe('scribe', () => {
         '',
         'Thank Bob'
       )?.[1]?.content
-    ).toBe('INSTRUCTION:\nThank Bob\n\nTEXT:\n')
+    ).toBe('INSTRUCTION:\nThank Bob\n\nTEXT:\n<text>\n\n</text>')
   })
 
   it('reads the answer of the assistant, with the JMAP credentials', async () => {

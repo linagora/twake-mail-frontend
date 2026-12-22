@@ -48,7 +48,9 @@ type OftenLeftOut = 'role' | 'parentId' | 'namespace' | 'isSubscribed'
 export type RawMailbox = Omit<MailboxSummary, OftenLeftOut> &
   Partial<Pick<MailboxSummary, OftenLeftOut>>
 
-export function normalizeMailbox(mailbox: RawMailbox): MailboxSummary {
+export function normalizeMailbox<T extends Partial<RawMailbox>>(
+  mailbox: T
+): T & Pick<MailboxSummary, OftenLeftOut> {
   return {
     ...mailbox,
     role: mailbox.role ?? null,
@@ -84,6 +86,23 @@ export const mailboxKeys = {
   ]
 }
 
+/** Every mailbox of the account as the server has them now, past the cache */
+export async function fetchMailboxList(
+  client: JmapClient,
+  accountId: string,
+  signal?: AbortSignal
+): Promise<MailboxListData> {
+  const response = await client.call(
+    'Mailbox/get',
+    { accountId, ids: null, properties: [...MAILBOX_PROPERTIES] },
+    { signal }
+  )
+  return {
+    state: response.state,
+    list: response.list.map(normalizeMailbox)
+  }
+}
+
 /**
  * Every mailbox of the account (`Mailbox/get`), in no particular order, with
  * their state: push patches them from `Mailbox/changes` (`features/push/`)
@@ -94,17 +113,7 @@ export function mailboxesQueryOptions(
 ): QueryOptionsFor<MailboxListData, MailboxListKey> {
   return queryOptions({
     queryKey: mailboxKeys.list(accountId),
-    queryFn: async ({ signal }) => {
-      const response = await client.call(
-        'Mailbox/get',
-        { accountId, ids: null, properties: [...MAILBOX_PROPERTIES] },
-        { signal }
-      )
-      return {
-        state: response.state,
-        list: response.list.map(normalizeMailbox)
-      }
-    }
+    queryFn: ({ signal }) => fetchMailboxList(client, accountId, signal)
   })
 }
 

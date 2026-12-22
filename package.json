@@ -13,14 +13,14 @@
     "build": "npm run build -w @mail/private",
     "serve": "npx serve -s apps/private/dist -l 5000",
     "test": "jest",
-    "lint": "rs lint --singleThreaded apps common scripts",
+    "lint": "rs lint --singleThreaded --type-check apps common scripts",
     "lint:fix": "rs lint --singleThreaded --fix apps common scripts",
     "format": "rs fmt",
     "format:check": "rs fmt --check",
     "typecheck": "tsc -b",
     "copy-from-common": "node scripts/copy-from-common.js",
     "import-flutter-arb": "node scripts/import-flutter-arb.mjs",
-    "test:scripts": "node --test 'scripts/**/*.spec.mjs'"
+    "test:scripts": "node --test --experimental-test-module-mocks 'scripts/**/*.spec.mjs' 'common/*.spec.mjs'"
   },
   "browserslist": {
     "production": [
@@ -37,9 +37,11 @@
     ]
   },
   "engines": {
-    "node": "24.x"
+    "node": "^24.15.0"
   },
   "devDependencies": {
+    "@jest/environment": "^30.5.2",
+    "@jest/environment-jsdom-abstract": "^30.5.2",
     "@swc/core": "^1.16.22",
     "@swc/jest": "^0.2.39",
     "@tanstack/eslint-plugin-query": "^5.107.1",
@@ -48,13 +50,14 @@
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.12",
     "@types/jest": "^30.0.0",
+    "@types/jsdom": "^30.0.0",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.2.3",
     "eslint-plugin-react-hooks": "^7.1.1",
     "fake-indexeddb": "^6.2.8",
     "jest": "^30.5.2",
-    "jest-environment-jsdom": "^30.5.2",
+    "jsdom": "^31.3.0",
     "rstack": "0.10.1",
     "typescript": "~7.0.2"
   },

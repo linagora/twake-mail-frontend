@@ -56,7 +56,7 @@ export interface ForwardRecipientFieldProps {
   onChange: (values: string[]) => void
   inputValue: string
   onInputChange: (value: string) => void
-  /** Already forwarded to: their suggestions are ticked */
+  /** Already forwarded to: left out of the suggestions */
   forwards: readonly string[]
   hasError: boolean
   describedBy?: string
@@ -68,7 +68,7 @@ export interface ForwardRecipientFieldProps {
  * `AutocompleteContactTextFieldWithTags`: tags, the contacts suggested as
  * the user types (`TMailContact/autocomplete`), a pasted list split into
  * tags, invalid addresses in red and said so; the ones already forwarded
- * to, or already tags, ticked in the suggestions.
+ * to, or already tags, left out of the suggestions.
  */
 export function ForwardRecipientField({
   inputId,

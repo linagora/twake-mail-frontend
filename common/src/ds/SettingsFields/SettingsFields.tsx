@@ -417,6 +417,9 @@ const ROW_SX = {
   mb: '12px',
   [`@media ${SCREEN_QUERIES.mobile}`]: {
     flexDirection: 'column',
+    // A wrapping column grows a segmented Tabs past its 40 px tabs, their
+    // labels then sit too high in it
+    flexWrap: 'nowrap',
     alignItems: 'stretch',
     gap: 1
   }

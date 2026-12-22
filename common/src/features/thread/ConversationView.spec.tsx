@@ -22,6 +22,7 @@ import { AI_LABEL_CATEGORIZATION_KEY } from '@common/features/settings/serverSet
 import { NEEDS_ACTION } from '@common/features/email/keywords'
 import { ComposerProvider } from '@common/features/composer/ComposerProvider'
 import { LabelActionsProvider } from '@common/features/labels/LabelActionsProvider'
+import { TeamMailboxEmbedProvider } from '@common/features/teamMailboxEmbed/TeamMailboxEmbedContext'
 import { TeamMailboxPane } from '@common/layout/TeamMailboxPane'
 
 import { ConversationView } from './ConversationView'
@@ -489,6 +490,81 @@ describe('ConversationView', () => {
     })
     expect(server.emails.find(email => email.id === 'a')?.mailboxIds).toEqual({
       'mailbox-trash': true
+    })
+  })
+
+  describe('a conversation mixing a team email and a personal reply', () => {
+    function makeMixedServer(): FakeJmapServer {
+      return makeFakeJmapServer({
+        mailboxes: [...makeDefaultMailboxes(), ...makeTeamMailboxes()],
+        emails: [
+          makeEmailWithBody(
+            {
+              id: 'team-mail',
+              threadId: THREAD,
+              subject: 'Team question',
+              receivedAt: '2026-10-01T08:00:00Z',
+              keywords: { $seen: true },
+              mailboxIds: { 'team-inbox': true },
+              from: [{ name: 'Bob Dupont', email: 'bob@example.com' }]
+            },
+            { text: 'Body of the team mail' }
+          ),
+          // The reply sent from the personal address, in the personal Sent
+          makeEmailWithBody(
+            {
+              id: 'personal-reply',
+              threadId: THREAD,
+              subject: 'Re: Team question',
+              receivedAt: '2026-10-02T08:00:00Z',
+              keywords: { $seen: true },
+              mailboxIds: { 'mailbox-sent': true },
+              from: [{ name: 'Me Myself', email: FAKE_USERNAME }],
+              to: [{ name: 'Bob Dupont', email: 'bob@example.com' }]
+            },
+            { text: 'Body of the personal reply' }
+          )
+        ]
+      })
+    }
+
+    it('shows only the messages of the team mailbox in its facade', async () => {
+      renderWithProviders(
+        <TeamMailboxEmbedProvider rootId="team">
+          <ConversationView
+            threadId={THREAD}
+            emailId="team-mail"
+            mailboxId="team-inbox"
+            onBack={jest.fn()}
+          />
+        </TeamMailboxEmbedProvider>,
+        { withJmapSession: true, jmapServer: makeMixedServer() }
+      )
+
+      const list = await screen.findByRole('list', {
+        name: 'Messages of the conversation'
+      })
+      expect(within(list).getAllByRole('listitem')).toHaveLength(1)
+      expect(toggle(/Bob Dupont/)).toBeInTheDocument()
+      expect(screen.queryByText(/Me Myself/)).toBe(null)
+      expect(screen.queryByText('Body of the personal reply')).toBe(null)
+    })
+
+    it('shows the personal reply too in the webmail', async () => {
+      renderWithProviders(
+        <ConversationView
+          threadId={THREAD}
+          emailId="team-mail"
+          mailboxId="team-inbox"
+          onBack={jest.fn()}
+        />,
+        { withJmapSession: true, jmapServer: makeMixedServer() }
+      )
+
+      const list = await screen.findByRole('list', {
+        name: 'Messages of the conversation'
+      })
+      expect(within(list).getAllByRole('listitem')).toHaveLength(2)
     })
   })
 
@@ -1350,7 +1426,9 @@ describe('ConversationView, an expanded message', () => {
         name: 'Draft actions'
       })
       expect(
-        screen.queryByRole('group', { name: /^Actions on the message from Me/ })
+        screen.queryByRole('group', {
+          name: /^Actions on the message from Me/
+        })
       ).toBe(null)
 
       await userEvent.click(

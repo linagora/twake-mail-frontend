@@ -160,6 +160,61 @@ describe('sanitizeEmailHtml', () => {
 
       expect(clean(once)).toBe(once)
     })
+
+    describe('<style> in foreign content (SVG, MathML)', () => {
+      /** The event handlers of the tree the reader frame would build */
+      function eventHandlersOf(html: string): string[] {
+        const parsed = new DOMParser().parseFromString(
+          `<!doctype html><body>${html}`,
+          'text/html'
+        )
+        return Array.from(parsed.body.querySelectorAll('*')).flatMap(element =>
+          element
+            .getAttributeNames()
+            .filter(name => name.toLowerCase().startsWith('on'))
+        )
+      }
+
+      it.each([
+        [
+          'svg + style',
+          '<svg><style><img src=x onerror=alert(1)></style></svg>'
+        ],
+        [
+          'svg + style break-out',
+          '<svg></p><style><a id="</style><img src=x onerror=alert(1)>"></style></svg>'
+        ],
+        [
+          'svg + style + foreignObject',
+          '<svg><foreignObject><style><img src=x onerror=alert(1)></style></foreignObject></svg>'
+        ],
+        [
+          'math + style',
+          '<math><style><img src=x onerror=alert(1)></style></math>'
+        ],
+        [
+          'math + mtext + style',
+          '<math><mtext><table><mglyph><style><img src=x onerror=alert(1)>'
+        ],
+        [
+          'math + mi + style',
+          '<math><mi><style><a title="</style><img src=x onerror=alert(1)>"></a></style></mi></math>'
+        ],
+        [
+          'style + svg',
+          '<style><svg><style><img src=x onerror=alert(1)></style></svg></style>'
+        ]
+      ])(
+        'leaves no event handler for %s, and parses back into the same tree',
+        (_name, html) => {
+          const once = clean(html)
+
+          expect(once).not.toMatch(/onerror|alert\(/i)
+          expect(eventHandlersOf(once)).toEqual([])
+          expect(clean(once)).toBe(once)
+        }
+      )
+    })
   })
 
   describe('allow-list of tmail-flutter', () => {
@@ -330,13 +385,32 @@ describe('sanitizeEmailHtml', () => {
 
     it('drops a scoped selector holding a string, a comment or a url(, which could close the @scope', () => {
       const result = sanitizeEmailHtml(
-        '<style>p"\n" { font-family: x"\n"\ny } b /* { color: red } a[x=\'y\'] { color: red } i\\"x" { color: red } s URL( { color: rgb(1, 2, 3) } u { color: blue }</style><p>x</p>',
+        '<style>p" " { color: red } b /* { color: red } a[x=\'y\'] { color: red } i\\"x" { color: red } s URL(x) { color: rgb(1, 2, 3) } u { color: blue }</style><p>x</p>',
         { styleScope: '.content' }
       )
 
       expect(result.html).toBe(
         '<style>@scope (.content) {\nu { color: blue }\n}</style><p>x</p>'
       )
+    })
+
+    it('drops a scoped sheet unbalanced by strings a browser ends at a newline', () => {
+      // The browser reads `" { font-family: x"` as a string: the `}` is alone
+      const result = sanitizeEmailHtml(
+        '<style>p"\n" { font-family: x"\n"\ny } u { color: blue }</style><p>x</p>',
+        { styleScope: '.content' }
+      )
+
+      expect(result.html).toBe('<style></style><p>x</p>')
+    })
+
+    it('reads nothing in a scoped sheet whose selector leaves a url( open', () => {
+      const result = sanitizeEmailHtml(
+        '<style>s URL( { color: rgb(1, 2, 3) } u { color: blue }</style><p>x</p>',
+        { styleScope: '.content' }
+      )
+
+      expect(result.html).toBe('<style></style><p>x</p>')
     })
 
     it('drops a value holding a comment left open past the comment pattern', () => {

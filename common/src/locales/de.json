@@ -277,7 +277,8 @@
       "openInNewTab": "In neuem Tab öffnen",
       "noRecipient": "Kein Empfänger",
       "noSender": "Kein Absender"
-    }
+    },
+    "unavailable": "Diese Nachricht ist nicht verfügbar"
   },
   "push": {
     "newMessages": "Sie haben neue Nachrichten"
@@ -511,7 +512,10 @@
       "restrictedDistributionDisabled": "Eingeschränkte Verteilung ist deaktiviert",
       "sendAnonymously": "Anonym senden",
       "anonymousEnabled": "Anonymes Senden ist aktiviert",
-      "anonymousDisabled": "Anonymes Senden ist deaktiviert"
+      "anonymousDisabled": "Anonymes Senden ist deaktiviert",
+      "sendOnBehalf": "Im Auftrag senden",
+      "sendOnBehalfEnabled": "Ihre Adresse wird als Absender angezeigt",
+      "sendOnBehalfDisabled": "Die Nachricht wird im Namen des Postfachinhabers gesendet"
     },
     "attachmentReminder": {
       "title": "Anhang vergessen?",
@@ -543,7 +547,17 @@
         "delete": "Speichern und Entwurf löschen",
         "keep": "Speichern und Entwurf behalten"
       },
-      "saving": "Vorlage wird gespeichert"
+      "saving": "Vorlage wird gespeichert",
+      "untitled": "Neue Vorlage",
+      "saveButton": "Speichern",
+      "waitForUploads": "Warten Sie, bis die Anhänge hochgeladen sind",
+      "waitForInsertion": "Warten Sie, bis die Vorlage eingefügt ist",
+      "close": {
+        "title": "Änderungen an dieser Vorlage speichern?",
+        "message": "Ihre Änderungen an dieser Vorlage sind noch nicht gespeichert.",
+        "save": "Speichern",
+        "discard": "Verwerfen"
+      }
     },
     "drive": {
       "attach": "Aus Drive anhängen",
@@ -796,6 +810,8 @@
       "help": "Tastenkürzel anzeigen"
     },
     "enable": "Tastenkürzel aktivieren",
+    "hoverEnable": "Tastenkürzel für die Zeile unter dem Mauszeiger",
+    "hoverDescription": "In der E-Mail-Liste wirken die Tastenkürzel auf die E-Mail unter dem Mauszeiger, vor der E-Mail mit dem Fokus.",
     "description": "Einzeltasten-Kürzel funktionieren außerhalb von Textfeldern. Schalten Sie sie aus, wenn sie Ihre Hilfstechnologie stören.",
     "or": "oder",
     "key": "Taste",
@@ -892,19 +908,29 @@
       "themeAuto": "Automatisch",
       "errorReportingDescription": "Absturz- und Fehlerberichte senden, damit das Support-Team Probleme diagnostizieren kann, auf die Sie stoßen. Ihre E-Mails, deren Inhalt und deren Empfänger sind niemals enthalten.",
       "errorReportingToggle": "Fehlerberichte senden",
-      "aiLabelCategorizationDescription": "Meine Labels anhand ihrer Beschreibung auf eingehende E-Mails anwenden",
+      "aiLabelCategorizationDescription": "Jede eingehende E-Mail wird mit ihrem Inhalt an den KI-Dienst Ihrer Organisation gesendet, um Ihre Labels anhand ihrer Beschreibung anzuwenden. Zum Beenden deaktivieren.",
       "aiLabelCategorizationToggle": "Kategorisierung mit Labels aktivieren",
-      "aiScribeDescription": "KI zum Schreiben und Verbessern Ihrer E-Mails verwenden",
+      "aiScribeDescription": "KI zum Schreiben und Verbessern Ihrer E-Mails verwenden. Wenn Sie sie nutzen, wird der Text, an dem sie arbeiten soll, an den KI-Dienst Ihrer Organisation gesendet.",
+      "aiPrivacyNotice": "Wie Ihre Daten verarbeitet werden",
       "aiScribeToggle": "AI Scribe aktivieren",
       "groups": {
         "privacy": "Datenschutz",
         "inbox": "Posteingang",
         "smartFeatures": "Intelligente Funktionen",
         "writing": "Schreiben",
-        "teamMailboxes": "Team-Postfächer"
+        "teamMailboxes": "Team-Postfächer",
+        "quickActions": "Schnellaktionen beim Überfahren"
       },
       "anonymousTeamToggle": "Als Team-Postfach immer anonym senden",
-      "anonymousTeamDescription": "Aus einem Team-Postfach gesendete Nachrichten enthalten keinen Sender-Header: Empfänger sehen die Adresse des Teams, nicht Ihre. Sie können dies im Editor für jede Nachricht ändern."
+      "anonymousTeamDescription": "Aus einem Team-Postfach gesendete Nachrichten enthalten keinen Sender-Header: Empfänger sehen die Adresse des Teams, nicht Ihre. Sie können dies im Editor für jede Nachricht ändern.",
+      "quickActionSlot": "Schaltfläche %{number}",
+      "quickActionNone": "Keine",
+      "quickActions": {
+        "toggleSeen": "Als gelesen oder ungelesen markieren",
+        "toggleStar": "Mit Stern markieren oder Stern entfernen",
+        "remove": "Löschen",
+        "spam": "Als Spam oder kein Spam markieren"
+      }
     },
     "backToMail": "Zurück zur Mail",
     "language": {
@@ -1224,7 +1250,8 @@
       "delete": "Entfernen des Empfängers fehlgeschlagen.",
       "localCopy": "Ändern der lokalen Kopie der Weiterleitung fehlgeschlagen.",
       "load": "Die Weiterleitung konnte nicht geladen werden",
-      "ownAddress": "Sie können Ihre E-Mails nicht an Ihre eigene Adresse weiterleiten"
+      "ownAddress": "Sie können Ihre E-Mails nicht an Ihre eigene Adresse weiterleiten",
+      "alreadyAdded": "Diese Adresse ist bereits in der Empfängerliste"
     },
     "externalWarning": {
       "title": "Sie leiten E-Mails an eine andere Domain weiter.",
@@ -1631,7 +1658,8 @@
       "otherDomain": "Nur Personen aus %{domain} können Zugriff erhalten.",
       "alreadyDelegate": "Diese Person hat bereits Zugriff.",
       "teamMailbox": "Einem Team-Postfach kann kein Zugriff gegeben werden.",
-      "empty": "Geben Sie die Adresse der Person ein, die Zugriff erhalten soll."
+      "empty": "Geben Sie die Adresse der Person ein, die Zugriff erhalten soll.",
+      "sendAs": "Die Einstellung konnte nicht geändert werden."
     },
     "switcher": {
       "own": "Ihr Postfach",
@@ -1644,7 +1672,16 @@
     },
     "banner": {
       "delegated": "Sie befinden sich im Postfach von %{name} (%{email}). E-Mails, die Sie von hier senden, werden im Namen von %{name} verschickt.",
-      "team": "Sie befinden sich im Team-Postfach %{name} (%{email}). E-Mails, die Sie von hier senden, werden von dieser Adresse verschickt."
+      "team": "Sie befinden sich im Team-Postfach %{name} (%{email}). E-Mails, die Sie von hier senden, werden von dieser Adresse verschickt.",
+      "delegatedOnBehalf": "Sie befinden sich im Postfach von %{name} (%{email}). E-Mails, die Sie von hier senden, werden im Auftrag von %{name} verschickt und nennen Sie als Absender."
+    },
+    "sendAs": {
+      "label": "Als ich senden",
+      "of": "%{name} erlauben, als Sie zu senden; wenn aus, zeigen die Nachrichten, dass sie in Ihrem Auftrag gesendet wurden",
+      "asOwner": "Sie senden als diese Person",
+      "onBehalf": "Sie senden im Auftrag dieser Person",
+      "addAsYou": "Diese Person kann E-Mails als Sie senden.",
+      "addOnBehalf": "Diese Person kann E-Mails nur in Ihrem Auftrag senden: ihre E-Mails nennen sie als Absender."
     }
   },
   "restrictedDistribution": {
@@ -1652,5 +1689,18 @@
     "required": "Von der ursprünglichen Nachricht vorgeschrieben",
     "chipRequired": "Eingeschränkte Verteilung, von der ursprünglichen Nachricht vorgeschrieben",
     "bannerDescription": "Diese Nachricht kann weder weitergeleitet noch gedruckt werden. Auch eine Antwort wird mit eingeschränkter Verteilung gesendet, nur an die Teilnehmenden der Unterhaltung."
+  },
+  "templates": {
+    "create": "Erstellen",
+    "createTooltip": "Vorlage erstellen",
+    "empty": {
+      "title": "Noch keine Vorlagen",
+      "text": "Speichern Sie im Editor als Vorlage. Ihre Vorlagen erscheinen hier."
+    },
+    "row": {
+      "use": "Vorlage verwenden",
+      "edit": "Vorlage bearbeiten",
+      "name": "Vorlage"
+    }
   }
 }

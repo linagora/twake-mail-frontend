@@ -12,6 +12,10 @@ import { SecondaryText } from '@/ds/SecondaryText/SecondaryText'
 import { SettingsSubheading } from '@/ds/SettingsHeading/SettingsHeading'
 import { SettingsSwitchRow } from '@/ds/SettingsOption/SettingsOption'
 import { SHORTCUTS_WIDTH, ShortcutList } from '@/ds/ShortcutList/ShortcutList'
+import {
+  HOVER_SHORTCUTS_SETTING_KEY,
+  SHORTCUTS_SETTING_KEY
+} from '@common/features/settings/serverSettings'
 import { useI18n } from '@common/i18n/useI18n'
 
 import {
@@ -21,7 +25,13 @@ import {
   SHORTCUTS,
   type ShortcutCategory
 } from './shortcuts'
-import { useShortcutsEnabled } from './shortcutsSetting'
+import { useSaveShortcutSetting } from './ServerShortcutsSettings'
+import {
+  hoverShortcutsPreference,
+  readShortcutsEnabled,
+  useHoverShortcuts,
+  useShortcutsEnabled
+} from './shortcutsSetting'
 
 /** tmail-flutter's icons of the categories, on phones and tablets */
 const CATEGORY_ICONS: Record<ShortcutCategory, IconProps['icon']> = {
@@ -50,6 +60,23 @@ export function ShortcutsPanel({
 }: ShortcutsPanelProps): ReactElement {
   const { t } = useI18n()
   const [isEnabled, setEnabled] = useShortcutsEnabled()
+  const [isHoverOn, setHoverOn] = useHoverShortcuts()
+  const saveSetting = useSaveShortcutSetting()
+  // Shown at once, saved on the account for the user's other browsers;
+  // back to the previous value if the server refuses it, unless changed
+  // again meanwhile
+  const changeEnabled = (next: boolean): void => {
+    setEnabled(next)
+    saveSetting?.(SHORTCUTS_SETTING_KEY, next, () => {
+      if (readShortcutsEnabled() === next) setEnabled(!next)
+    })
+  }
+  const changeHover = (next: boolean): void => {
+    setHoverOn(next)
+    saveSetting?.(HOVER_SHORTCUTS_SETTING_KEY, next, () => {
+      if (hoverShortcutsPreference.read() === next) setHoverOn(!next)
+    })
+  }
   const composerTitleId = useId()
   const modifier = modifierKeyName(navigator.userAgent)
   // As tmail-flutter: one tab per category
@@ -67,9 +94,19 @@ export function ShortcutsPanel({
       <SettingsSwitchRow
         title={t('shortcuts.enable')}
         isChecked={isEnabled}
-        onChange={setEnabled}
+        onChange={changeEnabled}
         endWidth={SHORTCUTS_WIDTH}
         data-testid="shortcuts-enabled-switch"
+      />
+      <SettingsSwitchRow
+        title={t('shortcuts.hoverEnable')}
+        description={t('shortcuts.hoverDescription')}
+        isChecked={isHoverOn}
+        // Nothing to act on the hovered row without the shortcuts
+        isDisabled={!isEnabled}
+        onChange={changeHover}
+        endWidth={SHORTCUTS_WIDTH}
+        data-testid="shortcuts-hover-switch"
       />
       <Box className="u-mt-1">
         <CategoryTabs

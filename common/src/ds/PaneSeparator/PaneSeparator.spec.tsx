@@ -33,7 +33,7 @@ function renderPanes(): { onCommit: jest.Mock; separator: HTMLElement } {
   }
 }
 
-/** jsdom has no PointerEvent: a mouse event of the pointer type */
+/** A mouse event of the pointer type */
 function firePointer(target: HTMLElement, type: string, clientX: number): void {
   fireEvent(
     target,
@@ -47,6 +47,14 @@ function firePointer(target: HTMLElement, type: string, clientX: number): void {
 }
 
 describe('PaneSeparator', () => {
+  beforeEach(() => {
+    // The events of the specs come from no real pointer, which jsdom refuses
+    // to capture
+    jest
+      .spyOn(Element.prototype, 'setPointerCapture')
+      .mockImplementation(() => undefined)
+  })
+
   it('tells its orientation, value and bounds', () => {
     const { separator } = renderPanes()
 

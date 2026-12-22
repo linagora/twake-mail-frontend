@@ -5,6 +5,7 @@ import { useRef, type ReactElement } from 'react'
 
 import { injectedCss } from '@/ds/testing/injectedCss'
 import { renderDs } from '@/ds/testing/renderDs'
+import { declaredStyle } from '@common/testing/declaredStyle'
 
 import { FloatingActionButton } from './FloatingActionButton'
 
@@ -25,7 +26,7 @@ describe('FloatingActionButton', () => {
     expect(button).toBe(screen.getByTestId('fab'))
     expect(getComputedStyle(button).position).toBe('fixed')
     // The text colour of twake-mui's primary Fab
-    expect(getComputedStyle(button).color).toBe(
+    expect(declaredStyle(button, 'color')).toBe(
       'var(--twake-palette-primary-dark)'
     )
 
@@ -38,10 +39,13 @@ describe('FloatingActionButton', () => {
     renderDs(<FloatingActionButton label="New message" icon={Pen} />)
 
     const button = screen.getByRole('button', { name: 'New message' })
-    const style = getComputedStyle(button)
     // A white label on this background was about 1.3:1 (issue #733)
-    expect(style.color).toBe('var(--twake-palette-primary-dark)')
-    expect(style.backgroundColor).toBe('var(--twake-palette-primary-light)')
+    expect(declaredStyle(button, 'color')).toBe(
+      'var(--twake-palette-primary-dark)'
+    )
+    expect(declaredStyle(button, 'background-color')).toBe(
+      'var(--twake-palette-primary-light)'
+    )
     const [fabClass] = Array.from(button.classList).filter(name =>
       name.startsWith('css-')
     )

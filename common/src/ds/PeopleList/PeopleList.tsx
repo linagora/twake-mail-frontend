@@ -73,6 +73,8 @@ export interface Person {
   name: string
   /** Under the name; none when the name is the address */
   address?: string | null
+  /** Under the address, e.g. what the person may do */
+  detail?: string | null
   /** Picks the colour of the avatar, e.g. the address */
   avatarKey: string
 }
@@ -104,6 +106,15 @@ export function PersonSummary({ person }: { person: Person }): ReactElement {
         {person.address === null || person.address === undefined ? null : (
           <Typography component="span" sx={ADDRESS_SX}>
             {person.address}
+          </Typography>
+        )}
+        {person.detail === null || person.detail === undefined ? null : (
+          <Typography
+            component="span"
+            sx={ADDRESS_SX}
+            data-testid="people-list-detail"
+          >
+            {person.detail}
           </Typography>
         )}
       </Box>

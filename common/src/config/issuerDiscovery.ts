@@ -100,8 +100,8 @@ function readString(value: unknown, key: string): unknown {
  * The issuer of the SSO of a JMAP server, as tmail-flutter asks for it: the
  * WebFinger of the origin of the server, `GET
  * <serverUrl>/.well-known/webfinger?resource=<origin>&rel=<issuer relation>`.
- * The link of the issuer relation, else the first one (tmail-flutter takes
- * that one).
+ * Only the link of the issuer relation: unlike tmail-flutter, never another
+ * link of the document, which may point anywhere.
  */
 export async function findIssuerByWebFinger(
   serverUrl: string,
@@ -119,10 +119,9 @@ export async function findIssuerByWebFinger(
     'application/jrd+json, application/json'
   )
   if (!document.ok) return document
-  const links = readLinks(document.value)
-  const link =
-    links.find(candidate => readString(candidate, 'rel') === ISSUER_REL) ??
-    links[0]
+  const link = readLinks(document.value).find(
+    candidate => readString(candidate, 'rel') === ISSUER_REL
+  )
   const issuer = toHttpUrl(readString(link, 'href'))
   return issuer === null
     ? ABSENT
@@ -130,8 +129,24 @@ export async function findIssuerByWebFinger(
 }
 
 /**
+ * Whether two issuer URLs are the same once normalised by the URL parser
+ * (case of the scheme and host, default port), trailing slashes aside
+ */
+function isSameIssuer(issuer: unknown, issuerUrl: string): boolean {
+  const found = toHttpUrl(issuer)
+  const expected = toHttpUrl(issuerUrl)
+  return (
+    found !== null &&
+    expected !== null &&
+    removeTrailingSlashes(found.href) === removeTrailingSlashes(expected.href)
+  )
+}
+
+/**
  * Whether a URL is the issuer of an OpenID Connect provider: its
- * `/.well-known/openid-configuration` answers with a document. A JMAP
+ * `/.well-known/openid-configuration` answers with a document whose `issuer`
+ * is that URL (OpenID Connect Discovery §4.3; trailing slashes aside); one
+ * naming another issuer is `unavailable`, a misconfiguration. A JMAP
  * server without SSO seldom answers CORS there: an answer the browser
  * blocks counts as none, not as an outage (WebFinger tells those).
  */
@@ -146,7 +161,11 @@ export async function isOpenIdIssuer(
     ABSENT
   )
   if (!document.ok) return document
-  return typeof readString(document.value, 'issuer') === 'string'
+  const issuer = readString(document.value, 'issuer')
+  if (typeof issuer !== 'string') return ABSENT
+  // Another issuer: a misconfigured SSO, told as such rather than taken for
+  // no SSO, which would fall back to the password form without a word
+  return isSameIssuer(issuer, issuerUrl)
     ? { ok: true, value: true }
-    : ABSENT
+    : UNAVAILABLE
 }

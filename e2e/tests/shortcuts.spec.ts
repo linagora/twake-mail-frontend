@@ -127,4 +127,45 @@ test.describe('KBD keyboard shortcuts', () => {
       }
     }
   )
+  test('KBD-07 with "Shortcuts on the hovered row", a key acts on the row under the mouse pointer', async ({
+    page,
+    user,
+    jmap
+  }) => {
+    await jmap.sendEmail({ to: user.email, subject: 'hover older', text: 'one' })
+    const older = await jmap.waitForEmail({ subject: 'hover older' })
+    await jmap.sendEmail({ to: user.email, subject: 'hover newer', text: 'two' })
+    await jmap.waitForEmail({ subject: 'hover newer' })
+    const archive = await jmap.findMailboxByRole('archive')
+
+    const mailbox = await new LoginPage(page).loginAs(user)
+    const viewport = page.viewportSize()
+    test.skip(
+      viewport === null || viewport.width < 1000,
+      'compact rows of phones and tablets'
+    )
+    await expect(mailbox.emailRow('hover older')).toBeVisible()
+    await page.keyboard.press('?')
+    const dialog = page.getByRole('dialog', { name: 'Keyboard shortcuts' })
+    const hover = dialog.getByRole('switch', {
+      name: 'Shortcuts on the hovered row'
+    })
+    await expect(hover).not.toBeChecked()
+    await hover.click()
+    await expect(hover).toBeChecked()
+    await expectNoA11yViolations(page)
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+
+    await mailbox.emailRowLink('hover newer').focus()
+    await mailbox.emailRow('hover older').hover()
+    await page.keyboard.press('e')
+
+    await expect(mailbox.emailRow('hover older')).toBeHidden()
+    await expect
+      .poll(async () => Object.keys((await jmap.getEmail(older.id)).mailboxIds))
+      .toEqual([archive.id])
+    // The focused row stays, with the focus
+    await expect(mailbox.emailRowLink('hover newer')).toBeFocused()
+  })
 })

@@ -33,6 +33,11 @@ export const delegationKeys = {
   ]
 }
 
+/** Whether the delegate may send as the owner, a missing `sendAs` saying so */
+export function isSendingAs(delegation: Delegation): boolean {
+  return delegation.sendAs !== false
+}
+
 function byUsername(left: Delegation, right: Delegation): number {
   return left.username.localeCompare(right.username)
 }
@@ -80,10 +85,15 @@ export function delegatedAccountsQueryOptions(
 export async function addDelegates(
   client: JmapClient,
   ownAccountId: string,
-  usernames: readonly string[]
+  usernames: readonly string[],
+  /** False: they send only on behalf of the user; left out when true */
+  sendAs = true
 ): Promise<string[]> {
   const create = Object.fromEntries(
-    usernames.map((username, index) => [`d${index}`, { username }])
+    usernames.map((username, index) => [
+      `d${index}`,
+      sendAs ? { username } : { username, sendAs }
+    ])
   )
   const response = await client.call('Delegate/set', {
     accountId: ownAccountId,
@@ -92,6 +102,23 @@ export async function addDelegates(
   return usernames.filter(
     (_, index) => response.created?.[`d${index}`] === undefined
   )
+}
+
+/**
+ * Lets a delegate send as the user, or only on their behalf
+ * (`Delegate/set` update): whether it changed
+ */
+export async function setDelegateSendAs(
+  client: JmapClient,
+  ownAccountId: string,
+  id: string,
+  sendAs: boolean
+): Promise<boolean> {
+  const response = await client.call('Delegate/set', {
+    accountId: ownAccountId,
+    update: { [id]: { sendAs } }
+  })
+  return response.updated?.[id] !== undefined
 }
 
 /** Takes their access back from a delegate (`Delegate/set` destroy) */

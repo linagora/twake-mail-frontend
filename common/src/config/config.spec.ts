@@ -68,7 +68,9 @@ describe('resolveConfig', () => {
         saveToDriveEnabled: false,
         driveViewerEnabled: false,
         appGridAvailable: false,
+        jmapUpdatedPropertiesEnabled: true,
         newVersionCheckEnabled: false,
+        basicSessionSharingTimeoutMs: 400,
         appVersion: 'dev'
       })
     })
@@ -109,9 +111,79 @@ describe('resolveConfig', () => {
       warn
     )
 
-    expect(result).toMatchObject({ ok: true, value: { releaseNotesUrl: null } })
+    expect(result).toMatchObject({
+      ok: true,
+      value: { releaseNotesUrl: null }
+    })
     expect(warn).toHaveBeenCalledWith(
       'RELEASE_NOTES_URL must be an absolute http(s) URL, no link is shown'
+    )
+  })
+
+  it('reads PRIVACY_NOTICE_URL, none by default', () => {
+    expect(resolveConfig(OIDC_SOURCE, ORIGIN)).toMatchObject({
+      value: { privacyNoticeUrl: null }
+    })
+    expect(
+      resolveConfig(
+        { ...OIDC_SOURCE, PRIVACY_NOTICE_URL: ' https://example.com/privacy ' },
+        ORIGIN
+      )
+    ).toMatchObject({
+      value: { privacyNoticeUrl: 'https://example.com/privacy' }
+    })
+  })
+
+  it('reads BASIC_SESSION_SHARING_TIMEOUT_MS, as a number or a string', () => {
+    expect(
+      resolveConfig(
+        { ...OIDC_SOURCE, BASIC_SESSION_SHARING_TIMEOUT_MS: 250 },
+        ORIGIN
+      )
+    ).toMatchObject({ value: { basicSessionSharingTimeoutMs: 250 } })
+    expect(
+      resolveConfig(
+        { ...OIDC_SOURCE, BASIC_SESSION_SHARING_TIMEOUT_MS: ' 500 ' },
+        ORIGIN
+      )
+    ).toMatchObject({ value: { basicSessionSharingTimeoutMs: 500 } })
+  })
+
+  it.each(['-1', 'soon', 1.5, 60_000, true])(
+    'keeps the default BASIC_SESSION_SHARING_TIMEOUT_MS for %p, with a warning',
+    raw => {
+      const warn = jest.fn()
+
+      const result = resolveConfig(
+        { ...OIDC_SOURCE, BASIC_SESSION_SHARING_TIMEOUT_MS: raw },
+        ORIGIN,
+        warn
+      )
+
+      expect(result).toMatchObject({
+        value: { basicSessionSharingTimeoutMs: 400 }
+      })
+      expect(warn).toHaveBeenCalledWith(
+        'BASIC_SESSION_SHARING_TIMEOUT_MS must be a whole number of milliseconds from 0 to 10000, 400 is used'
+      )
+    }
+  )
+
+  it('drops a PRIVACY_NOTICE_URL that is not http(s), with a warning', () => {
+    const warn = jest.fn()
+
+    const result = resolveConfig(
+      { ...OIDC_SOURCE, PRIVACY_NOTICE_URL: 'javascript:alert(1)' },
+      ORIGIN,
+      warn
+    )
+
+    expect(result).toMatchObject({
+      ok: true,
+      value: { privacyNoticeUrl: null }
+    })
+    expect(warn).toHaveBeenCalledWith(
+      'PRIVACY_NOTICE_URL must be an absolute http(s) URL, no link is shown'
     )
   })
 
@@ -146,6 +218,25 @@ describe('resolveConfig', () => {
       resolveConfig({ ...FLUTTER_ENV_FILE, ALLOWED_LANGUAGES: '' }, ORIGIN)
     ).toMatchObject({ value: { allowedLanguages: SUPPORTED_LANGUAGES } })
   })
+
+  it.each([
+    [undefined, true],
+    ['', true],
+    ['true', true],
+    [true, true],
+    ['false', false],
+    [false, false]
+  ])(
+    'reads JMAP_UPDATED_PROPERTIES_ENABLED %j as %j',
+    (value, jmapUpdatedPropertiesEnabled) => {
+      expect(
+        resolveConfig(
+          { ...OIDC_SOURCE, JMAP_UPDATED_PROPERTIES_ENABLED: value },
+          ORIGIN
+        )
+      ).toMatchObject({ value: { jmapUpdatedPropertiesEnabled } })
+    }
+  )
 
   it('turns the Drive picker on with TDRIVE_ENABLED', () => {
     expect(
@@ -480,7 +571,10 @@ describe('resolveConfig', () => {
       })
 
       expect(result).toMatchObject({
-        value: { sentryDsn: SENTRY.SENTRY_DSN, sentryEnvironment: 'production' }
+        value: {
+          sentryDsn: SENTRY.SENTRY_DSN,
+          sentryEnvironment: 'production'
+        }
       })
       expect(warnings).toEqual([
         'SENTRY_DSN without SENTRY_ENABLED is deprecated, set SENTRY_ENABLED=true'

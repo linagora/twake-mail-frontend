@@ -105,9 +105,13 @@ export function hasFixedWidth(element: HTMLElement): boolean {
   )
 }
 
-/** A length, not a percentage or a keyword (`fit-content`, `inherit`...) */
+/**
+ * A length, not a percentage or a keyword (`fit-content`, `inherit`...).
+ * The integer part and the leading dot are two alternatives that never
+ * overlap, so a long digit run from the email's styles cannot backtrack.
+ */
 export function isLength(value: string): boolean {
-  return /^\d*\.?\d+[a-z]+$/i.test(value)
+  return /^(?:\d+(?:\.\d+)?|\.\d+)[a-z]+$/i.test(value)
 }
 
 /**

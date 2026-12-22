@@ -162,12 +162,32 @@ const MODES: readonly string[] = ['normal', 'minimized', 'fullscreen']
  */
 function isSameMessage(first: ComposerInit, second: ComposerInit): boolean {
   const { reply, templateId } = first
-  if (templateId !== undefined) return second.templateId === templateId
+  // A template being edited and the same template used in a message are
+  // two composers
+  if (templateId !== undefined) {
+    return (
+      second.templateId === templateId &&
+      isTemplateEditor(second) === isTemplateEditor(first)
+    )
+  }
   return (
     reply !== undefined &&
     second.reply?.emailId === reply.emailId &&
     second.reply.action === reply.action
   )
+}
+
+function isTemplateEditor(init: ComposerInit): boolean {
+  return init.asTemplate === true
+}
+
+/** The title of a composer without subject: a message, or a template */
+function untitledKey(
+  entry: ComposerEntry
+): 'composer.template.untitled' | 'composer.newMessage' {
+  return isTemplateEditor(entry.init)
+    ? 'composer.template.untitled'
+    : 'composer.newMessage'
 }
 
 function isEntry(value: unknown): value is ComposerEntry {
@@ -286,6 +306,19 @@ export function ComposerProvider({
   useEffect(() => {
     entriesRef.current = entries
   })
+  /**
+   * Focus moves waiting for the closed windows to leave the page: before, the
+   * focus is still in the window, so nothing moves it, and the window then
+   * takes it away with it
+   */
+  const pendingFocus = useRef<(() => void)[]>([])
+  useEffect(() => {
+    const moves = pendingFocus.current
+    pendingFocus.current = []
+    moves.forEach(move => {
+      move()
+    })
+  }, [entries])
   /** What had the focus when each composer opened */
   const openers = useRef(new Map<string, Element | null>())
   const forms = useRef(new Map<string, ComposerFormHandle>())
@@ -594,11 +627,10 @@ export function ComposerProvider({
       // synchronous, the delete may be cut short by a reload
       buryComposer(accountId, id)
       void removeComposer(accountId, id)
-      setEntries(current => current.filter(entry => entry.id !== id))
-      // Once the window is gone
-      requestAnimationFrame(() => {
+      pendingFocus.current.push(() => {
         focusAfterClose(opener, isOpenerLeaving)
       })
+      setEntries(current => current.filter(entry => entry.id !== id))
     },
     [accountId, settleOpening]
   )
@@ -669,7 +701,7 @@ export function ComposerProvider({
     .filter((_entry, index) => fittedModes[index] === 'overflow')
     .map(entry => ({
       id: entry.id,
-      label: describeEntry(entry) ?? t('composer.newMessage')
+      label: describeEntry(entry) ?? t(untitledKey(entry))
     }))
   const overflowMenu =
     overflowItems.length === 0 ? null : (
@@ -822,7 +854,7 @@ function ComposerSlot({
       }}
     >
       <DockedWindow
-        title={entry.title === '' ? t('composer.newMessage') : entry.title}
+        title={entry.title === '' ? t(untitledKey(entry)) : entry.title}
         mode={mode ?? 'minimized'}
         // Out of the dock (overflow menu): no focus trap fighting the one
         // of the window shown

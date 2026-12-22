@@ -11,7 +11,7 @@ name: twakemail-e2e
 
 services:
   james:
-    image: linagora/tmail-backend:memory-1.0.23.1
+    image: linagora/tmail-backend:memory-1.0.24.1
     # Copied from tmail-flutter backend-docker/, see e2e/docker/james/
     volumes:
       - ./.generated/jwt_publickey:/root/conf/jwt_publickey:ro
@@ -21,6 +21,7 @@ services:
       - ./james/imapserver.xml:/root/conf/imapserver.xml:ro
       - ./james/deletedMessageVault.properties:/root/conf/deletedMessageVault.properties:ro
       - ./james/listeners.xml:/root/conf/listeners.xml:ro
+      - ./james/usersrepository.xml:/root/conf/usersrepository.xml:ro
       - ./james/linagora-ecosystem.properties:/root/conf/linagora-ecosystem.properties:ro
       - ./james/openpaas.properties:/root/conf/openpaas.properties:ro
     environment:

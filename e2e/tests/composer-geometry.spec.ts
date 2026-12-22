@@ -2,6 +2,7 @@ import type { Locator } from '@playwright/test'
 
 import { LoginPage } from '../pages'
 import { expect, test } from '../support/fixtures'
+import type { JmapClient } from '../support/jmap'
 
 interface Box {
   x: number
@@ -21,6 +22,38 @@ async function styleOf(locator: Locator, property: string): Promise<string> {
     (element, name) => getComputedStyle(element).getPropertyValue(name),
     property
   )
+}
+
+/** Sets the HTML signature of the default identity */
+async function setSignature(jmap: JmapClient, html: string): Promise<void> {
+  const accountId = await jmap.accountId()
+  const [identities] = await jmap.request([
+    ['Identity/get', { accountId, ids: null }, 'i']
+  ])
+  const id = (identities?.[1].list as { id: string }[])[0]?.id ?? ''
+  await jmap.request([
+    [
+      'Identity/set',
+      { accountId, update: { [id]: { htmlSignature: html } } },
+      's'
+    ]
+  ])
+}
+
+/** The area the message is written in: the scrolling ancestor of the editing area */
+async function bodyAreaOf(editor: Locator): Promise<Box> {
+  return editor.evaluate(element => {
+    let area: HTMLElement | null = element.parentElement
+    while (
+      area !== null &&
+      !['auto', 'scroll'].includes(getComputedStyle(area).overflowY)
+    ) {
+      area = area.parentElement
+    }
+    if (area === null) throw new Error('No scrolling body')
+    const box = area.getBoundingClientRect()
+    return { x: box.x, y: box.y, width: box.width, height: box.height }
+  })
 }
 
 test.describe('CMP: geometry of the composer (Figma "Composer_open_dialog_default")', () => {
@@ -138,19 +171,7 @@ test.describe('CMP: geometry of the composer (Figma "Composer_open_dialog_defaul
           (_, index) => `${prefix}${index}@example.com`
         ).join(', ')
       const to = composer.root.getByTestId('composer-to-field')
-      // The area the message is written in: the scrolling ancestor of the editing area
-      const body = async (): Promise<Box> =>
-        composer.editor.evaluate(element => {
-          let area: HTMLElement | null = element.parentElement
-          while (
-            area !== null &&
-            !['auto', 'scroll'].includes(getComputedStyle(area).overflowY)
-          ) {
-            area = area.parentElement
-          }
-          const box = (area ?? element).getBoundingClientRect()
-          return { x: box.x, y: box.y, width: box.width, height: box.height }
-        })
+      const body = (): Promise<Box> => bodyAreaOf(composer.editor)
 
       const before = await body()
       await composer.recipientInput('to').fill(addresses('to'))
@@ -208,4 +229,82 @@ test.describe('CMP: geometry of the composer (Figma "Composer_open_dialog_defaul
       expect(full.height).toBeGreaterThanOrEqual(80)
     }
   )
+
+  test(
+    'CMP-115 a click in the empty part of the body, below a short message, puts the caret in the editor',
+    { tag: '@mobile' },
+    async ({ page, user }) => {
+      const mailbox = await new LoginPage(page).loginAs(user)
+      const composer = await mailbox.compose()
+      await composer.subjectInput.focus()
+
+      // The editing area fills the body even when the message is short
+      const area = await bodyAreaOf(composer.editor)
+      const editor = await boxOf(composer.editor)
+      expect(editor.height).toBeGreaterThanOrEqual(area.height - 1)
+      const clickY = area.y + area.height - 8
+      const contentBottom = await composer.editor.evaluate(
+        element => element.lastElementChild?.getBoundingClientRect().bottom ?? 0
+      )
+      expect(contentBottom).toBeLessThan(clickY)
+
+      await page.mouse.click(area.x + area.width / 2, clickY)
+      await expect(composer.editor).toBeFocused()
+      await page.keyboard.type('Typed below')
+      await expect(composer.editor).toContainText('Typed below')
+    }
+  )
+
+  test(
+    'CMP-116 a click in the empty part of the body, below a short signature, writes above the signature',
+    { tag: '@mobile' },
+    async ({ page, user, jmap }) => {
+      await setSignature(jmap, '<p>SIGNATURE_MARKER</p>')
+      const mailbox = await new LoginPage(page).loginAs(user)
+      const composer = await mailbox.compose()
+      await expect(composer.editor).toContainText('SIGNATURE_MARKER')
+      await composer.subjectInput.focus()
+
+      const area = await bodyAreaOf(composer.editor)
+      const clickY = area.y + area.height - 8
+      const contentBottom = await composer.editor.evaluate(
+        element => element.lastElementChild?.getBoundingClientRect().bottom ?? 0
+      )
+      expect(contentBottom).toBeLessThan(clickY)
+
+      await page.mouse.click(area.x + area.width / 2, clickY)
+      await expect(composer.editor).toBeFocused()
+      await page.keyboard.type('Typed below')
+      const html = await composer.editorHtml()
+      expect(html.indexOf('Typed below')).toBeGreaterThan(-1)
+      expect(html.indexOf('Typed below')).toBeLessThan(
+        html.indexOf('SIGNATURE_MARKER')
+      )
+    }
+  )
+
+  test('CMP-118 a drag that selects text and ends in the empty part of the body keeps the selection', async ({
+    page,
+    user
+  }) => {
+    const mailbox = await new LoginPage(page).loginAs(user)
+    const composer = await mailbox.compose()
+    await composer.editor.click()
+    await page.keyboard.type('Hello world')
+    const before = await composer.editorHtml()
+
+    const text = await boxOf(composer.editor.locator('p').first())
+    const area = await bodyAreaOf(composer.editor)
+    await page.mouse.move(text.x + 1, text.y + text.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(area.x + area.width / 2, area.y + area.height - 8, {
+      steps: 5
+    })
+    await page.mouse.up()
+
+    expect(await page.evaluate(() => window.getSelection()?.toString())).toBe(
+      'Hello world'
+    )
+    expect(await composer.editorHtml()).toBe(before)
+  })
 })

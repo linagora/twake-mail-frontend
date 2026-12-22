@@ -102,8 +102,14 @@ describe('AttachmentCard save action', () => {
     return { onSave, onOpenSaved }
   }
 
-  it('saves the file, before the download action', async () => {
+  it('saves the file, shown with the focus before the download action', async () => {
     const { onSave, onOpenSaved } = renderSave('idle')
+    // At rest the name keeps the room of the action
+    expect(
+      screen.queryByRole('button', { name: 'Save to my Drive report.pdf' })
+    ).toBe(null)
+
+    await userEvent.tab()
     const buttons = screen.getAllByRole('button')
 
     expect(buttons.map(button => button.getAttribute('aria-label'))).toEqual([

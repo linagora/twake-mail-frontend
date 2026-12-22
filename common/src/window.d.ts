@@ -58,6 +58,11 @@ declare global {
     WORKPLACE_EMBEDDING?: boolean | string
     /** Same as WORKPLACE_EMBEDDING, as named by tmail-flutter */
     COZY_INTEGRATION?: boolean | string
+    /**
+     * tmail-flutter: false for the servers that answer the ids of the
+     * updated mailboxes alone when `updatedProperties` is null
+     */
+    JMAP_UPDATED_PROPERTIES_ENABLED?: boolean | string
     /** The Twake Drive picker of the composer (as Twake Calendar) */
     TDRIVE_ENABLED?: boolean | string
     /** "Save to my Drive" on the attachments, with TDRIVE_ENABLED */
@@ -68,6 +73,10 @@ declare global {
     NEW_VERSION_CHECK_ENABLED?: boolean | string
     /** Where users read every change, linked under the release notes */
     RELEASE_NOTES_URL?: string
+    /** Basic mode: how long a new tab waits for another tab's session, in ms */
+    BASIC_SESSION_SHARING_TIMEOUT_MS?: number | string
+    /** The privacy notice of the deployment, linked next to the AI features */
+    PRIVACY_NOTICE_URL?: string
 
     APP_VERSION?: string
 

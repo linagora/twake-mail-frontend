@@ -96,15 +96,14 @@ describe('findIssuerByWebFinger', () => {
     })
   })
 
-  it('takes the first link when none has the relation, as tmail-flutter', async () => {
+  it('takes no other link when none has the relation, unlike tmail-flutter', async () => {
     const fetchFn = makeFetch(
       Response.json({ links: [{ rel: 'x', href: 'https://sso.example.com' }] })
     )
 
-    await expect(findIssuerByWebFinger(SERVER, fetchFn)).resolves.toEqual({
-      ok: true,
-      value: 'https://sso.example.com'
-    })
+    await expect(findIssuerByWebFinger(SERVER, fetchFn)).resolves.toEqual(
+      ABSENT
+    )
   })
 
   it('reads the document it was redirected to (RFC 7033 §4.2)', async () => {
@@ -197,6 +196,14 @@ describe('isOpenIdIssuer', () => {
     )
   })
 
+  it('takes the server written with another case or its default port as its issuer', async () => {
+    const fetchFn = makeFetch(Response.json({ issuer: SERVER }))
+
+    await expect(
+      isOpenIdIssuer('https://JMAP.Example.com:443', fetchFn)
+    ).resolves.toEqual({ ok: true, value: true })
+  })
+
   it('is true when the OpenID configuration answers after a redirection', async () => {
     const fetchFn = makeFetch(redirected(JSON.stringify({ issuer: SERVER })))
 
@@ -219,15 +226,22 @@ describe('isOpenIdIssuer', () => {
   })
 
   it.each([
+    // The document of another issuer: a misconfiguration, not a server
+    // without SSO
+    Response.json({ issuer: 'https://sso.example.org' }),
+    Response.json({ issuer: `${SERVER}/realms/other` }),
     new Response('', { status: 503 }),
     new Response('', { status: 401 }),
     new Response('', { status: 403 }),
     redirected('<form>'),
     htmlPage(),
     Object.assign(new Error('timed out'), { name: 'TimeoutError' })
-  ])('is unavailable when the server does not answer', async response => {
-    await expect(isOpenIdIssuer(SERVER, makeFetch(response))).resolves.toEqual(
-      UNAVAILABLE
-    )
-  })
+  ])(
+    'is unavailable when the server does not answer, or names another issuer',
+    async response => {
+      await expect(
+        isOpenIdIssuer(SERVER, makeFetch(response))
+      ).resolves.toEqual(UNAVAILABLE)
+    }
+  )
 })

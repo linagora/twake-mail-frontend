@@ -6,6 +6,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+New setting: `PRIVACY_NOTICE_URL` (`config.privacyNoticeUrl` in the chart).
+Unset, nothing changes but the texts below.
+
+### Changed
+
+- The label categorisation and AI Scribe options of Settings > Preferences
+  say that email content is sent to the AI service of the organisation, and
+  link to the privacy notice of the deployment (`PRIVACY_NOTICE_URL`).
+
+### Fixed
+
+- Removing an attachment while a draft is being saved, or an upload ending
+  meanwhile, no longer gives an attachment the content of another one.
+- The quoted history of an email with misnested formatting is shown unfolded
+  instead of behind an unnamed "Details" button.
+- The CSS of an email with a `[` or a `(` left open is cut where the browser
+  cuts it: the value is dropped, and a style sheet with such a selector is
+  ignored.
+
+### Security
+
+- The CSS of an email can no longer hide declarations from the sanitizer
+  behind a quoted string that spans a newline (#1339).
+
 ## [0.20.0] - 2026-12-07
 
 No new setting since 0.19.0. Restricted distribution shows only for an

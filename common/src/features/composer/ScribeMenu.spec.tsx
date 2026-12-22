@@ -187,7 +187,7 @@ describe('ScribeMenu', () => {
         {
           role: 'user',
           content:
-            'INSTRUCTION:\nTranslate the text to German.\n\nTEXT:\nHello Bob\n'
+            'INSTRUCTION:\nTranslate the text to German.\n\nTEXT:\n<text>\nHello Bob\n</text>\n'
         }
       ]
     })
@@ -215,7 +215,7 @@ describe('ScribeMenu', () => {
         {
           role: 'user',
           content:
-            'INSTRUCTION:\nTranslate the text to French.\n\nTEXT:\nHello Bob, thanks!\n'
+            'INSTRUCTION:\nTranslate the text to French.\n\nTEXT:\n<text>\nHello Bob, thanks!\n</text>\n'
         }
       ]
     })
@@ -339,7 +339,7 @@ describe('ScribeMenu', () => {
         {
           role: 'user',
           content:
-            'INSTRUCTION:\nCorrect the grammar and spelling of the text.\n\nTEXT:\nHello\n'
+            'INSTRUCTION:\nCorrect the grammar and spelling of the text.\n\nTEXT:\n<text>\nHello\n</text>\n'
         }
       ]
     })

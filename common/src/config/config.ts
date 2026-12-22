@@ -1,3 +1,4 @@
+import { SESSION_REQUEST_TIMEOUT_MS } from '@common/features/auth/basicSessionSharing'
 import {
   parseAllowedLanguages,
   type SupportedLanguage
@@ -103,6 +104,12 @@ export interface AppConfig {
    */
   appGridAvailable: boolean
   /**
+   * A resync reads only the properties of the mailboxes that changed
+   * (`JMAP_UPDATED_PROPERTIES_ENABLED`, on by default): off for the servers
+   * that answer the ids alone when `updatedProperties` is null
+   */
+  jmapUpdatedPropertiesEnabled: boolean
+  /**
    * Reads `/version.json` and offers a reload when it names another build
    * than the bundle's (`NEW_VERSION_CHECK_ENABLED`)
    */
@@ -112,6 +119,17 @@ export interface AppConfig {
    * new version dialog (`RELEASE_NOTES_URL`); no link when null
    */
   releaseNotesUrl: string | null
+  /**
+   * The privacy notice of the deployment (`PRIVACY_NOTICE_URL`), linked
+   * next to the AI features that send emails to an AI service; no link
+   * when null
+   */
+  privacyNoticeUrl: string | null
+  /**
+   * In Basic mode, how long a new tab waits for a signed-in tab to share its
+   * session before showing the login form (`BASIC_SESSION_SHARING_TIMEOUT_MS`)
+   */
+  basicSessionSharingTimeoutMs: number
   appVersion: string
 }
 
@@ -128,6 +146,7 @@ export type FlutterConfigKey =
   | 'ALLOWED_LANGUAGES'
   | 'COZY_INTEGRATION'
   | 'APP_GRID_AVAILABLE'
+  | 'JMAP_UPDATED_PROPERTIES_ENABLED'
   | 'SENTRY_ENABLED'
   | 'SENTRY_DSN'
   | 'SENTRY_ENVIRONMENT'
@@ -155,6 +174,8 @@ export type RuntimeConfigKey =
   | 'DRIVE_VIEWER_ENABLED'
   | 'NEW_VERSION_CHECK_ENABLED'
   | 'RELEASE_NOTES_URL'
+  | 'PRIVACY_NOTICE_URL'
+  | 'BASIC_SESSION_SHARING_TIMEOUT_MS'
   | 'APP_VERSION'
 
 /**
@@ -200,14 +221,42 @@ function isAbsoluteHttpUrl(value: string): boolean {
 }
 
 /** An http(s) URL only: it ends up in the href of a link */
-function resolveReleaseNotesUrl(
+function resolveLinkUrl(
   source: RuntimeConfigSource,
+  key: 'RELEASE_NOTES_URL' | 'PRIVACY_NOTICE_URL',
   warn: DeprecationWarner
 ): string | null {
-  const url = normalizeString(source.RELEASE_NOTES_URL)
+  const url = normalizeString(source[key])
   if (url === null || isAbsoluteHttpUrl(url)) return url
-  warn('RELEASE_NOTES_URL must be an absolute http(s) URL, no link is shown')
+  warn(`${key} must be an absolute http(s) URL, no link is shown`)
   return null
+}
+
+/** The longest wait that still makes sense before the login form */
+const MAX_SESSION_SHARING_TIMEOUT_MS = 10_000
+
+/** A whole number of milliseconds, else the default with a warning */
+function resolveSessionSharingTimeout(
+  source: RuntimeConfigSource,
+  warn: DeprecationWarner
+): number {
+  const raw = source.BASIC_SESSION_SHARING_TIMEOUT_MS
+  if (raw === undefined || raw === null || raw === '') {
+    return SESSION_REQUEST_TIMEOUT_MS
+  }
+  const value = typeof raw === 'string' ? Number(raw.trim()) : raw
+  if (
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= 0 &&
+    value <= MAX_SESSION_SHARING_TIMEOUT_MS
+  ) {
+    return value
+  }
+  warn(
+    `BASIC_SESSION_SHARING_TIMEOUT_MS must be a whole number of milliseconds from 0 to ${MAX_SESSION_SHARING_TIMEOUT_MS}, ${SESSION_REQUEST_TIMEOUT_MS} is used`
+  )
+  return SESSION_REQUEST_TIMEOUT_MS
 }
 
 function toAuthMode(value: unknown): AuthMode | null {
@@ -219,6 +268,11 @@ function toAuthMode(value: unknown): AuthMode | null {
 
 function toBoolean(value: unknown): boolean {
   return value === true || value === 'true'
+}
+
+/** A key on by default: only `false` turns it off */
+function isNotFalse(value: unknown): boolean {
+  return value !== false && normalizeString(value) !== 'false'
 }
 
 function removeTrailingSlashes(value: string): string {
@@ -459,8 +513,13 @@ export function resolveConfig(
       saveToDriveEnabled: toBoolean(source.SAVE_TO_DRIVE_ENABLED),
       driveViewerEnabled: toBoolean(source.DRIVE_VIEWER_ENABLED),
       appGridAvailable: source.APP_GRID_AVAILABLE === 'supported',
+      jmapUpdatedPropertiesEnabled: isNotFalse(
+        source.JMAP_UPDATED_PROPERTIES_ENABLED
+      ),
       newVersionCheckEnabled: toBoolean(source.NEW_VERSION_CHECK_ENABLED),
-      releaseNotesUrl: resolveReleaseNotesUrl(source, warn),
+      releaseNotesUrl: resolveLinkUrl(source, 'RELEASE_NOTES_URL', warn),
+      privacyNoticeUrl: resolveLinkUrl(source, 'PRIVACY_NOTICE_URL', warn),
+      basicSessionSharingTimeoutMs: resolveSessionSharingTimeout(source, warn),
       appVersion: normalizeString(source.APP_VERSION) ?? 'dev'
     }
   }

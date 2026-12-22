@@ -10,6 +10,7 @@ import {
 import { expectNoA11yViolations } from '../support/a11y'
 import { makePng } from '../support/clipboard'
 import { expect, test } from '../support/fixtures'
+import { recordJmapTraffic } from '../support/jmapTraffic'
 import type { JmapClient, MailboxRole } from '../support/jmap'
 import { blockRemoteContent } from '../support/remoteContent'
 
@@ -692,6 +693,86 @@ test.describe('CMP: the quote', () => {
       last: true,
       after: false
     })
+  })
+
+  for (const signature of [null, '<p>SIGNATURE_MARKER</p>']) {
+    test(
+      `CMP-117 a click in the empty part of the body, below a short quote, writes on a new line after the quote (${signature === null ? 'no signature' : 'with a signature'})`,
+      { tag: '@mobile' },
+      async ({ page, user, users, jmap, jmapFor }) => {
+        if (signature !== null) await setSignature(jmap, signature)
+        const bob = await users.create({ prefix: 'bob' })
+        await jmapFor(bob).sendEmail({
+          to: user.email,
+          subject: 'Short quote',
+          html: '<p>QUOTED_LINE</p>'
+        })
+        const mailbox = await new LoginPage(page).loginAs(user)
+        const composer = await (
+          await openReceived(mailbox, 'Short quote')
+        ).reply()
+        await expect(composer.quote).toContainText('QUOTED_LINE')
+
+        const editorBox = await composer.editor.boundingBox()
+        if (editorBox === null) throw new Error('No editor box')
+        const clickY = editorBox.y + editorBox.height - 8
+        const quoteBox = await composer.quote.boundingBox()
+        expect((quoteBox?.y ?? 0) + (quoteBox?.height ?? 0)).toBeLessThan(
+          clickY
+        )
+
+        await page.mouse.click(editorBox.x + editorBox.width / 2, clickY)
+        await expect(composer.editor).toBeFocused()
+        await page.keyboard.type('TYPED_AFTER')
+        const typed = composer.editor.locator('p', {
+          hasText: 'TYPED_AFTER'
+        })
+        await expect(typed).toHaveCount(1)
+        expect(
+          await typed.evaluate(
+            line => line.closest('blockquote, [data-html-block]') === null
+          )
+        ).toBe(true)
+        const html = await composer.editorHtml()
+        expect(html.indexOf('TYPED_AFTER')).toBeGreaterThan(
+          html.indexOf('QUOTED_LINE')
+        )
+      }
+    )
+  }
+
+  test('CMP-119 a click below the quote, without typing, saves no draft', async ({
+    page,
+    user,
+    users,
+    jmapFor
+  }) => {
+    await page.clock.install()
+    const bob = await users.create({ prefix: 'bob' })
+    await jmapFor(bob).sendEmail({
+      to: user.email,
+      subject: 'Short quote',
+      html: '<p>QUOTED_LINE</p>'
+    })
+    const mailbox = await new LoginPage(page).loginAs(user)
+    const composer = await (await openReceived(mailbox, 'Short quote')).reply()
+    await expect(composer.quote).toContainText('QUOTED_LINE')
+    const traffic = recordJmapTraffic(page)
+
+    const editorBox = await composer.editor.boundingBox()
+    if (editorBox === null) throw new Error('No editor box')
+    await page.mouse.click(
+      editorBox.x + editorBox.width / 2,
+      editorBox.y + editorBox.height - 8
+    )
+    await expect(composer.editor).toBeFocused()
+    // The empty line the click adds after the quote
+    await expect
+      .poll(() => composer.editorHtml())
+      .toMatch(/<p>(<br[^>]*>)?<\/p>$/)
+    await composer.idle()
+
+    expect(traffic.writes().total).toBe(0)
   })
 
   test('CMP-40 a reply saved as a draft reopens with its quote, and is sent in the thread, the original answered', async ({

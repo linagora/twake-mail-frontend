@@ -12,6 +12,7 @@
 //   GET      /api/users?email=<email>               the OpenPaaS user
 //   PROPFIND /                                      the principal (auto-provisioning)
 //   PROPFIND /calendars/<id>                        the calendars of the user
+//   POST     /calendars/<id>/events                 the hrefs of the event of a UID (JSON)
 //   REPORT   /calendars/<id>/<id>/                  the event of a UID (calendar-query)
 //   GET|PUT  /calendars/<id>/<id>/<uid>.ics         an event (ETag, If-Match)
 //   POST     /calendars/freebusy                    never busy
@@ -105,6 +106,25 @@ const handle = async (req, res) => {
         )
       ]),
       xml
+    )
+  }
+
+  // The event of a UID in every calendar of the user (tmail-backend 1.0.24+):
+  // the hrefs of the matching objects, which tmail-backend then GETs
+  const events = /^\/calendars\/([^/]+)\/events$/.exec(path)
+  if (events !== null && req.method === 'POST') {
+    const { uid } = JSON.parse(body || '{}')
+    const items = [...objects.keys()]
+      .filter(href => href === `${calendarPath(events[1])}${uid}.ics`)
+      .map(href => ({ _links: { self: { href } } }))
+    return send(
+      res,
+      200,
+      JSON.stringify({
+        _links: { self: { href: path } },
+        _embedded: { 'dav:item': items }
+      }),
+      { 'Content-Type': 'application/json' }
     )
   }
 

@@ -105,6 +105,14 @@ const ALLOWED_PROPERTIES: ReadonlySet<string> = new Set([
   'background-repeat'
 ])
 
+/**
+ * Prefixed properties read as their standard one: Apple's emails size their
+ * Retina images with `-webkit-background-size` only (#1394)
+ */
+const STANDARD_PROPERTIES: ReadonlyMap<string, string> = new Map([
+  ['-webkit-background-size', 'background-size']
+])
+
 const OVERFLOW_PROPERTIES: ReadonlySet<string> = new Set([
   'overflow',
   'overflow-x',
@@ -295,6 +303,68 @@ function isDegenerateLineHeight(value: string): boolean {
   }
 }
 
+/**
+ * Whether `char` ends the string opened by `quote`: the same quote, or a
+ * newline, at which a browser gives the string up (CSS Syntax 3, §4.3.5)
+ */
+function endsString(char: string, quote: string): boolean {
+  return char === quote || char === '\n' || char === '\r' || char === '\f'
+}
+
+const CLOSED_STRING = /"[^"\n\r\f]*"|'[^'\n\r\f]*'/g
+
+/**
+ * Whether a string of the text is never closed, or holds a newline. Kept, it
+ * would shift the strings a browser reads in the rest of the output
+ */
+function hasBrokenString(text: string): boolean {
+  return /["']/.test(text.replace(CLOSED_STRING, ''))
+}
+
+/** The `url` before a `(`, not the end of a longer name (`curl`) */
+const URL_NAME = /(?<![-\w\u0080-\uffff])url$/i
+
+/** Whether the `(` at `index` opens an unquoted `url()`: one single token */
+function opensUnquotedUrl(text: string, index: number): boolean {
+  if (!URL_NAME.test(text.slice(Math.max(0, index - 4), index))) return false
+  const argument = text.charAt(endOfRun(text, SPACES, index + 1))
+  return argument !== '"' && argument !== "'"
+}
+
+/**
+ * Whether a `[` or a `(` outside quotes is left open: the browser reads what
+ * follows the text (`;`, `{` and `}` included) as part of it, up to the
+ * matching bracket or the end of the sheet (CSS Syntax 3, §5.4.8). A closing
+ * bracket that matches nothing swallows nothing
+ */
+function hasUnclosedBracket(text: string): boolean {
+  const closings: string[] = []
+  let quote: string | null = null
+  for (let index = 0; index < text.length; index++) {
+    const char = text.charAt(index)
+    if (char === '\\') {
+      index += 1
+    } else if (quote !== null) {
+      if (endsString(char, quote)) quote = null
+    } else if (char === '"' || char === "'") {
+      quote = char
+    } else if (char === '[') {
+      closings.push(']')
+    } else if (char === '(') {
+      if (opensUnquotedUrl(text, index)) {
+        // The brackets of an unquoted URL are plain characters
+        index = text.indexOf(')', index)
+        if (index === -1) return true
+      } else {
+        closings.push(')')
+      }
+    } else if (char === closings.at(-1)) {
+      closings.pop()
+    }
+  }
+  return closings.length > 0
+}
+
 /** Splits on `separator` outside quotes and parentheses */
 function splitTopLevel(text: string, separator: string): string[] {
   const parts: string[] = []
@@ -302,9 +372,9 @@ function splitTopLevel(text: string, separator: string): string[] {
   let quote: string | null = null
   let start = 0
   for (let index = 0; index < text.length; index++) {
-    const char = text[index]
+    const char = text.charAt(index)
     if (quote !== null) {
-      if (char === quote) quote = null
+      if (endsString(char, quote)) quote = null
     } else if (char === '"' || char === "'") {
       quote = char
     } else if (char === '(') {
@@ -333,13 +403,16 @@ export function sanitizeDeclarations(
   for (const declaration of splitTopLevel(removeComments(declarations), ';')) {
     const colon = declaration.indexOf(':')
     if (colon === -1) continue
-    const property = declaration.slice(0, colon).trim().toLowerCase()
+    const written = declaration.slice(0, colon).trim().toLowerCase()
+    const property = STANDARD_PROPERTIES.get(written) ?? written
     const value = declaration.slice(colon + 1).trim()
     if (!ALLOWED_PROPERTIES.has(property) || value === '') continue
     if (property === 'line-height' && isDegenerateLineHeight(value)) continue
     if (FORBIDDEN_VALUE.test(value) || value.startsWith('//')) continue
     // A comment left open, or longer than MAX_COMMENT_LENGTH
     if (/[<>{}]|\/\*|\*\//.test(value)) continue
+    if (hasBrokenString(value)) continue
+    if (hasUnclosedBracket(value)) continue
     if (
       OVERFLOW_PROPERTIES.has(property) &&
       !OVERFLOW_VALUES.has(
@@ -366,7 +439,10 @@ interface CssBlock {
   body: string
 }
 
-/** Splits a stylesheet in its top-level blocks, null when unbalanced */
+/**
+ * Splits a stylesheet in its top-level blocks, null when unbalanced: braces,
+ * or a prelude whose open bracket swallows its own `{` in a browser
+ */
 function readBlocks(css: string): CssBlock[] | null {
   const blocks: CssBlock[] = []
   let depth = 0
@@ -374,15 +450,18 @@ function readBlocks(css: string): CssBlock[] | null {
   let preludeStart = 0
   let bodyStart = 0
   for (let index = 0; index < css.length; index++) {
-    const char = css[index]
+    const char = css.charAt(index)
     if (quote !== null) {
-      if (char === quote) quote = null
+      if (endsString(char, quote)) quote = null
       continue
     }
     if (char === '"' || char === "'") {
       quote = char
     } else if (char === '{') {
-      if (depth === 0) bodyStart = index + 1
+      if (depth === 0) {
+        if (hasUnclosedBracket(css.slice(preludeStart, index))) return null
+        bodyStart = index + 1
+      }
       depth += 1
     } else if (char === '}') {
       depth -= 1
@@ -426,6 +505,7 @@ function sanitizeRules(
     // A CSS escape (`\3c`) is read back as a raw `<` by whoever parses the
     // sheet and serializes it again (CSSOM): it never survives
     if (selector === '' || /[<{}\\]|-->/.test(selector)) continue
+    if (hasBrokenString(selector)) continue
     // A string, a comment or a url( the browser reads differently from
     // readBlocks could swallow the `{` of the rule and let its `}` close the
     // @scope
@@ -495,6 +575,8 @@ function sanitizeFontFace(body: string): string {
       continue
     }
     if (FORBIDDEN_VALUE.test(value) || /[<>{}]/.test(value)) continue
+    if (hasBrokenString(value)) continue
+    if (hasUnclosedBracket(value)) continue
     if (property === 'src') {
       const urls = readAllUrls(value)?.map(url => url.trim()) ?? []
       if (urls.length === 0 || !urls.every(url => /^https:\/\//i.test(url))) {

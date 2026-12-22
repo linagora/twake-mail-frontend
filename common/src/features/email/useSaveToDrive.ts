@@ -157,7 +157,7 @@ export function useSaveToDrive(
           defaultDirId: first.dirId,
           // A move to a shared drive may give the file a new id
           tabs: ['drive'],
-          theme: { type: colorScheme },
+          theme: { type: colorScheme === 'dark' ? 'dark' : 'light' },
           confirmLabel: t('email.drive.saveTo')
         },
         onDocument: document => {
@@ -333,8 +333,10 @@ export function useSaveToDrive(
     (files: readonly DriveSaveRequest[]): void => {
       if (!isAvailable) return
       const queued = new Set(queueRef.current.map(file => file.blobId))
+      // A download token only for an attachment of this email, whatever asks
       const fresh = files.filter(
         file =>
+          blobIds.includes(file.blobId) &&
           !saved.has(file.blobId) &&
           !saving.has(file.blobId) &&
           !queued.has(file.blobId)
@@ -360,7 +362,7 @@ export function useSaveToDrive(
           isRunningRef.current = false
         })
     },
-    [isAvailable, saved, saving, run]
+    [isAvailable, blobIds, saved, saving, run]
   )
 
   const openSaved = useCallback(

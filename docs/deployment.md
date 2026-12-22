@@ -99,6 +99,23 @@ pushing until `IMAGE_REPOSITORY` is set.
 `version.js` holds the version (`1.2.3` on a tag, `main-<sha>` otherwise),
 also the Sentry release.
 
+## Releasing
+
+A release is a version tag pushed to GitHub: the `Docker image` workflow
+builds the image from it, uploads its source maps to Sentry and publishes it.
+No release image is built by hand.
+
+1. On `main`, with a green CI, rewrite the
+   [release notes](../README.md#release-notes).
+2. Commit `chore(release): X.Y.Z`, signed, with the new version in the three
+   `package.json` files (npm updates `package-lock.json`).
+3. Tag it `vX.Y.Z` (a signed tag) and push the commit and the tag.
+4. The workflow publishes `X.Y.Z` and `X.Y` to `IMAGE_REPOSITORY`, with the
+   source maps of the release `X.Y.Z` in Sentry
+   ([Source maps](sentry.md#source-maps)). `publish-manifest.yml` publishes
+   the manifest on the dev channel of the registry.
+5. Deploy `X.Y.Z`, the immutable tag, never `main` nor `latest`.
+
 ## Runtime configuration
 
 `.env.js`, mounted next to `index.html`: the settings, documented in
@@ -129,6 +146,7 @@ configuration serves both apps. The values of an `env.file` are strings
 | `APP_GRID_AVAILABLE` | `supported` loads `configurations/app_dashboard.json` into the app grid, anything else hides it | Same file and format (`appName`, `appLink`, `icon` naming a tmail-flutter icon, or `publicIconUri`), at `/assets/configurations/app_dashboard.json`, used on a desktop when the Workplace is out of reach; with the Workplace, the [platform top bar](#platform-top-bar) lists its apps. The `linagora/tmail-frontend` chart writes the file from `config.appGrid` |
 | `FORWARD_WARNING_MESSAGE` | Warning of Settings > Forwarding | Same |
 | `ALLOWED_LANGUAGES` | Comma-separated languages offered on the web (`mn,en`), in the order of the picker; a language not listed is skipped at start-up (English if listed, else the first one); unset or no known code: every language | Same; the language of the account is never overwritten |
+| `JMAP_UPDATED_PROPERTIES_ENABLED` | `false` reads the updated mailboxes whole; on when unset | Same: when the folders change, the app reads only the properties that did (`updatedProperties` of `Mailbox/changes`). Set it to `false` for the servers, such as Stalwart, that answer only the id of the folders when `updatedProperties` is null |
 | `SENTRY_FEEDBACK_ENABLED` | Not in tmail-flutter | `true` offers the draggable user feedback button (position kept per browser, moved from the keyboard with Shift+F10) to the users who opted in to error reporting (off by default; Sentry 24.4.2 or later). See [sentry.md](sentry.md) |
 | `SENTRY_ENABLED`, `SENTRY_DSN`, `SENTRY_ENVIRONMENT` | Sentry starts with `SENTRY_ENABLED=true` and a DSN and an environment; a reporting preference, and the ecosystem as a fallback | Same sources: one filled key makes the configuration come from the environment (even off), none leaves it to the ecosystem of the server. Starts with `SENTRY_ENABLED=true` and a DSN, and **never before the user opted in** (Settings > Preferences, stored in the account). Without `SENTRY_ENABLED` a DSN alone still starts it, with a console warning. See [sentry.md](sentry.md) |
 | `FCM_AVAILABLE`, `IOS_FCM`, `FIREBASE_*` | Push notifications of the mobile apps | Ignored |
@@ -143,7 +161,11 @@ looked for and the credentials form shows when there is none, as in
 tmail-flutter), `SSO_BASE_URL` (the issuer; overrides the WebFinger lookup), `SSO_REDIRECT_URI`,
 `SSO_POST_LOGOUT_REDIRECT`, `DEBUG`, `LANG`, `CALENDAR_SPA_URL`,
 `CHAT_SPA_URL`, `WORKPLACE_FQDN_FALLBACK`, `WORKPLACE_EMBEDDING`,
-`TDRIVE_ENABLED`, `SAVE_TO_DRIVE_ENABLED`, `DRIVE_VIEWER_ENABLED`, `NEW_VERSION_CHECK_ENABLED`, `RELEASE_NOTES_URL`. tmail-flutter takes the calendar and
+`TDRIVE_ENABLED`, `SAVE_TO_DRIVE_ENABLED`, `DRIVE_VIEWER_ENABLED`, `NEW_VERSION_CHECK_ENABLED`, `RELEASE_NOTES_URL`, `BASIC_SESSION_SHARING_TIMEOUT_MS` (Basic mode: how long
+a new tab waits for a signed-in tab to share its session before the login
+form, 400 ms by default; the e2e suite lowers it), `PRIVACY_NOTICE_URL` (the
+privacy notice of the deployment, linked next to the AI options of Settings >
+Preferences; no link when unset). tmail-flutter takes the calendar and
 the Workplace host from the `.well-known/linagora-ecosystem` document of the
 server; this app reads that document only for error reporting and the storage
 upgrade (below), not for the calendar nor the Workplace of the user.
@@ -225,7 +247,8 @@ generated `/.env.js` when the `env.file` has no such key, as are
 `TWAKE_SPACE_URL`, `TDRIVE_ENABLED` (the
 [Twake Drive picker](#twake-drive-picker)), `SAVE_TO_DRIVE_ENABLED` and
 `DRIVE_VIEWER_ENABLED` ([Save to my Drive](#save-to-my-drive)), `NEW_VERSION_CHECK_ENABLED` and
-`RELEASE_NOTES_URL` ([New version available](#new-version-available)).
+`RELEASE_NOTES_URL` ([New version available](#new-version-available)),
+`PRIVACY_NOTICE_URL` and `JMAP_UPDATED_PROPERTIES_ENABLED`.
 
 ### Custom logotype
 
@@ -279,7 +302,7 @@ an organisation that names its team mailboxes after its units. Mount
 [`public/i18n-overrides.example.js`](../public/i18n-overrides.example.js):
 per language, the dotted path of each text in
 [`common/src/locales/<lang>.json`](../common/src/locales/) and the text to
-show instead.
+show instead. Without the file, the image serves an empty script.
 
 ```js
 var I18N_OVERRIDES = {
@@ -377,9 +400,8 @@ helm install twake-mail deploy/helm/twake-mail-frontend \
 
 The `Helm chart` workflow lints it, validates the rendered manifests with
 kubeconform, installs it in a kind cluster with the image of the same commit
-(`helm test`), and publishes it as an OCI artifact on a push to `main`
-(`oci://ghcr.io/<owner>/charts`, or the repository variable
-`CHART_REPOSITORY`; same restriction on the owner name as the image).
+(`helm test`). It is not published: Linagora deploys with
+`linagora/tmail-frontend` (below), released from GitLab.
 
 ## Deploy with linagora/tmail-frontend
 

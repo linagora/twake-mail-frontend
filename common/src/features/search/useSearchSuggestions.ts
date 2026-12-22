@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import {
   LINAGORA_CAPABILITIES,
   type TMailContact
@@ -12,6 +12,7 @@ import type {
 import { foldText } from '@/ds/graphemes/graphemes'
 import { useJmapClient } from '@common/jmap/JmapClientProvider'
 import { useJmapSession } from '@common/jmap/JmapSessionProvider'
+import { useDebouncedValue } from '@common/utils/useDebouncedValue'
 
 import {
   contactSuggestionsQueryOptions,
@@ -42,19 +43,6 @@ export interface SearchSuggestions {
   contacts: TMailContact[]
   emails: EmailSuggestion[]
   isLoading: boolean
-}
-
-function useDebouncedValue(value: string, delay: number): string {
-  const [debounced, setDebounced] = useState(value)
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebounced(value)
-    }, delay)
-    return () => {
-      clearTimeout(timer)
-    }
-  }, [value, delay])
-  return debounced
 }
 
 function readMinInputLength(capability: unknown): number | null {

@@ -11,7 +11,7 @@ import { ReadingToolbar } from './ReadingToolbar'
 const NO_NAVIGATION = { openPrevious: null, openNext: null }
 
 /** The subject, header and body shapes, announced as loading */
-function ReadingShapes(): ReactElement {
+export function ReadingShapes(): ReactElement {
   useLoadingAnnouncement(true)
   return <ReadingSkeleton data-testid="email-view-loading" />
 }

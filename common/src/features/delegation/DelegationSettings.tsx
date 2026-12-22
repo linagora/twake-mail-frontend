@@ -1,5 +1,14 @@
 import { Icon, Plus, Trash } from '@linagora/twake-icons'
-import { Alert, Box, Button, Tab, Tabs, Typography } from '@linagora/twake-mui'
+import {
+  Alert,
+  Box,
+  Button,
+  FormControlLabel,
+  Switch,
+  Tab,
+  Tabs,
+  Typography
+} from '@linagora/twake-mui'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useRef, useState, type ReactElement } from 'react'
 
@@ -27,7 +36,10 @@ import { SettingsSectionLayout } from '@common/features/settings/SettingsSection
 import { useI18n } from '@common/i18n/useI18n'
 import { useJmapClient } from '@common/jmap/JmapClientProvider'
 import { useJmapSession } from '@common/jmap/JmapSessionProvider'
-import { TEAM_MAILBOXES_CAPABILITY } from '@common/jmap/methodCapabilities'
+import {
+  isSendAsSupported,
+  TEAM_MAILBOXES_CAPABILITY
+} from '@common/jmap/methodCapabilities'
 import { reloadSession } from '@common/jmap/queries'
 
 import { AddDelegatesDialog } from './AddDelegatesDialog'
@@ -36,9 +48,11 @@ import {
   delegatedAccountsQueryOptions,
   delegatesQueryOptions,
   delegationKeys,
+  isSendingAs,
   leaveTeamMailbox,
   removeDelegate,
   removeDelegatedAccount,
+  setDelegateSendAs,
   type Delegation
 } from './queries'
 import { RemoveAccessDialog } from './RemoveAccessDialog'
@@ -93,6 +107,8 @@ export function DelegationSettings({
     delegatedAccountsQueryOptions(client, ownAccountId)
   )
   const isTeamOffered = TEAM_MAILBOXES_CAPABILITY in session.capabilities
+  // Before the server has it, every delegate sends as the owner
+  const isSendAsOffered = isSendAsSupported(session)
   const ownMailboxes = useQuery({
     ...mailboxesQueryOptions(client, ownAccountId),
     enabled: isTeamOffered
@@ -163,10 +179,16 @@ export function DelegationSettings({
 
   const handleAdd = async (
     addresses: readonly string[],
-    addedNames: Readonly<Record<string, string>>
+    addedNames: Readonly<Record<string, string>>,
+    sendAs: boolean
   ): Promise<void> => {
     try {
-      const refused = await addDelegates(client, ownAccountId, addresses)
+      const refused = await addDelegates(
+        client,
+        ownAccountId,
+        addresses,
+        sendAs
+      )
       await refresh()
       const added = addresses.filter(address => !refused.includes(address))
       if (added.length > 0) {
@@ -274,6 +296,63 @@ export function DelegationSettings({
     }
   }
 
+  // The delegations being changed: several at once, each switch waits for
+  // its own
+  const [changingSendAs, setChangingSendAs] = useState<ReadonlySet<string>>(
+    () => new Set()
+  )
+  /** Lets a delegate send as the user, or only on their behalf */
+  const changeSendAs = async (
+    delegation: Delegation,
+    sendAs: boolean
+  ): Promise<void> => {
+    setChangingSendAs(current => new Set([...current, delegation.id]))
+    try {
+      const isChanged = await setDelegateSendAs(
+        client,
+        ownAccountId,
+        delegation.id,
+        sendAs
+      )
+      if (!isChanged) throw new Error('Delegate/set update refused')
+      await refresh()
+    } catch {
+      notify({ message: t('delegation.errors.sendAs'), severity: 'error' })
+    } finally {
+      setChangingSendAs(current => {
+        const next = new Set(current)
+        next.delete(delegation.id)
+        return next
+      })
+    }
+  }
+
+  // Off: the delegate is named in Sender, on behalf of the user
+  const sendAsSwitch = (delegation: Delegation): ReactElement => (
+    <FormControlLabel
+      label={t('delegation.sendAs.label')}
+      labelPlacement="start"
+      className="u-mr-half"
+      control={
+        <Switch
+          checked={isSendingAs(delegation)}
+          disabled={changingSendAs.has(delegation.id)}
+          onChange={event => {
+            void changeSendAs(delegation, event.target.checked)
+          }}
+          slotProps={{
+            input: {
+              'aria-label': t('delegation.sendAs.of', {
+                name: nameOf(delegation.username)
+              })
+            }
+          }}
+          data-testid="delegation-send-as-switch"
+        />
+      }
+    />
+  )
+
   const removeButton = (removal: Removal): ReactElement => (
     <IconAction
       label={removeLabel(removal)}
@@ -350,9 +429,12 @@ export function DelegationSettings({
         people={delegates.data.map(personOf)}
         renderAction={person => {
           const delegation = delegates.data.find(one => one.id === person.id)
-          return delegation === undefined
-            ? null
-            : removeButton(delegationRemoval(delegation, 'delegates'))
+          return delegation === undefined ? null : (
+            <>
+              {isSendAsOffered ? sendAsSwitch(delegation) : null}
+              {removeButton(delegationRemoval(delegation, 'delegates'))}
+            </>
+          )
         }}
         data-testid="delegation-delegates-list"
         itemTestId="delegation-delegate-item"
@@ -373,7 +455,15 @@ export function DelegationSettings({
           label={t('delegation.delegated.listTitle', {
             smart_count: delegated.data.length
           })}
-          people={delegated.data.map(personOf)}
+          people={delegated.data.map(delegation => ({
+            ...personOf(delegation),
+            // Said by the owner of the mailbox (sendAs)
+            detail: !isSendAsOffered
+              ? null
+              : isSendingAs(delegation)
+                ? t('delegation.sendAs.asOwner')
+                : t('delegation.sendAs.onBehalf')
+          }))}
           renderAction={person => {
             const delegation = delegated.data.find(one => one.id === person.id)
             return delegation === undefined
@@ -406,7 +496,11 @@ export function DelegationSettings({
             const team = teams.find(one => one.id === person.id)
             return team === undefined
               ? null
-              : removeButton({ of: 'team', id: team.id, address: team.address })
+              : removeButton({
+                  of: 'team',
+                  id: team.id,
+                  address: team.address
+                })
           }}
           data-testid="delegation-team-list"
           itemTestId="delegation-team-item"
@@ -483,6 +577,7 @@ export function DelegationSettings({
       {isAdding ? (
         <AddDelegatesDialog
           ownAddress={session.username}
+          isSendAsOffered={isSendAsOffered}
           delegates={(delegates.data ?? []).map(one => one.username)}
           teamMailboxes={teams.map(team => team.address)}
           onAdd={handleAdd}

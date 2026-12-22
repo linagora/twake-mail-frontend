@@ -1,7 +1,10 @@
 import type { IconProps } from '@linagora/twake-icons'
 import type { ReactElement } from 'react'
 
-import { SettingsOption } from '@/ds/SettingsOption/SettingsOption'
+import {
+  SettingsOption,
+  type SettingsOptionLink
+} from '@/ds/SettingsOption/SettingsOption'
 
 export interface PreferenceOptionProps {
   /** Before the text, on a desktop only */
@@ -14,6 +17,8 @@ export interface PreferenceOptionProps {
   onChange: (isChecked: boolean) => void
   /** Under the text, in orange: what the choice made costs */
   warning?: string | null
+  /** Under the text: a page that tells more, opened in a new tab */
+  link?: SettingsOptionLink | null
   'data-testid': string
 }
 

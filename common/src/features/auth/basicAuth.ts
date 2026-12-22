@@ -36,10 +36,12 @@ export interface BasicDependencies {
   sessionSharing?: BasicSessionSharing | null
 }
 
-function makeDefaultDependencies(): BasicDependencies {
+function makeDefaultDependencies(
+  sessionSharingTimeoutMs: number | undefined
+): BasicDependencies {
   return {
     fetch: (input, init) => fetch(input, init),
-    sessionSharing: makeBasicSessionSharing()
+    sessionSharing: makeBasicSessionSharing(sessionSharingTimeoutMs)
   }
 }
 
@@ -107,8 +109,14 @@ export async function validateBasicCredentials(
  * asks for them again when there is none.
  */
 export function createBasicAuthService(
-  config: { jmapSessionUrl: string },
-  dependencies: BasicDependencies = makeDefaultDependencies()
+  config: {
+    jmapSessionUrl: string
+    /** How long a new tab waits for another tab's session, default 400 ms */
+    sessionSharingTimeoutMs?: number
+  },
+  dependencies: BasicDependencies = makeDefaultDependencies(
+    config.sessionSharingTimeoutMs
+  )
 ): BasicAuthService {
   const store = makeAuthStore()
   const sessionSharing = dependencies.sessionSharing ?? null

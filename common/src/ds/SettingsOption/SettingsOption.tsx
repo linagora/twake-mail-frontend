@@ -9,9 +9,11 @@ import {
   Avatar,
   Box,
   FormControlLabel,
+  Link,
   Radio,
   RadioGroup,
   Switch,
+  TextField,
   Typography,
   radius
 } from '@linagora/twake-mui'
@@ -189,7 +191,19 @@ export interface SettingsOptionProps {
   warning?: string | null
   /** Before the text, on a desktop only: a phone keeps the room for the text */
   icon?: IconProps['icon']
+  /**
+   * A page that tells more, under the text, opened in a new tab; null for
+   * none. `accessibleName` says it opens in a new tab
+   */
+  link?: SettingsOptionLink | null
   /** On the switch */
+  'data-testid'?: string
+}
+
+export interface SettingsOptionLink {
+  href: string
+  label: string
+  accessibleName: string
   'data-testid'?: string
 }
 
@@ -206,6 +220,7 @@ export function SettingsOption({
   onChange,
   warning = null,
   icon,
+  link = null,
   'data-testid': testId
 }: SettingsOptionProps): ReactElement {
   const isDesktop = useScreenSize() === 'desktop'
@@ -247,6 +262,19 @@ export function SettingsOption({
         <Typography id={descriptionId} component="p" sx={OPTION_DESCRIPTION_SX}>
           {description}
         </Typography>
+        {link === null ? null : (
+          <Typography component="p" sx={OPTION_DESCRIPTION_SX}>
+            <Link
+              href={link.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={link.accessibleName}
+              data-testid={link['data-testid']}
+            >
+              {link.label}
+            </Link>
+          </Typography>
+        )}
         {/* Kept in the page, so that the warning is announced as it appears */}
         <Box role="status">
           {warning === null ? null : (
@@ -384,6 +412,75 @@ export function SettingsChoiceOption<Value extends string>({
           />
         ))}
       </RadioGroup>
+    </Box>
+  )
+}
+
+// A list as wide as the longest choices of the settings, in the place of
+// the switch of the other rows: it ends where the track of the switch ends,
+// 6 px inside its box. On a narrow screen it shrinks before the label gets
+// narrower than its longest word
+const SELECT_SX = { width: 240, minWidth: 0, flexShrink: 1, mr: '6px' } as const
+
+export interface SettingsSelectOptionProps {
+  /** At the start of the row; names the list */
+  label: string
+  value: string
+  isDisabled?: boolean
+  onChange: (value: string) => void
+  /** The value as the list shows it, e.g. with the icon of the choice */
+  renderValue?: (value: unknown) => ReactNode
+  /** The choices, `MenuItem`s */
+  children: ReactNode
+  /** On the list */
+  'data-testid'?: string
+}
+
+/**
+ * An option of the settings picked in a list, one row as `SettingsOption`:
+ * its label, then the list at the end, where the other rows have their
+ * switch
+ */
+export function SettingsSelectOption({
+  label,
+  value,
+  isDisabled = false,
+  onChange,
+  renderValue,
+  children,
+  'data-testid': testId
+}: SettingsSelectOptionProps): ReactElement {
+  const labelId = useId()
+
+  return (
+    <Box sx={OPTION_SX}>
+      <Box
+        id={labelId}
+        component="span"
+        sx={{
+          ...ROW_TITLE_SX,
+          flex: 1,
+          minWidth: 'min-content',
+          cursor: 'default',
+          ...(isDisabled ? { color: 'text.disabled' } : {})
+        }}
+      >
+        {label}
+      </Box>
+      <TextField
+        select
+        size="small"
+        value={value}
+        disabled={isDisabled}
+        onChange={event => {
+          onChange(event.target.value)
+        }}
+        slotProps={{ select: { labelId, renderValue } }}
+        sx={SELECT_SX}
+        data-testid={testId}
+      >
+        {children}
+      </TextField>
     </Box>
   )
 }

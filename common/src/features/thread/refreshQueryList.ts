@@ -107,6 +107,9 @@ export async function refreshQueryList(
   const threads = new Map<string, readonly ThreadMember[]>(
     data.pages.flatMap(page => Object.entries(page.threads ?? {}))
   )
+  const unavailable = new Set(
+    data.pages.flatMap(page => page.unavailable ?? [])
+  )
   if (missing.length > 0) {
     // The new ids (up to MAX_REFRESHED_RESULTS) and their snippets, in
     // chunks of `maxObjectsInGet`
@@ -183,6 +186,9 @@ export async function refreshQueryList(
       const email = known.get(id)
       return email ? [email] : []
     })
+    const lost = slice.flatMap(email =>
+      unavailable.has(email.id) ? [email.id] : []
+    )
     const page: EmailListPage = {
       emails: slice,
       position,
@@ -190,6 +196,7 @@ export async function refreshQueryList(
       total,
       isLast: index === pageCount - 1 && isComplete,
       state,
+      ...(lost.length > 0 ? { unavailable: lost } : {}),
       snippets: Object.fromEntries(
         slice.flatMap(email => {
           const snippet = snippets.get(email.id)

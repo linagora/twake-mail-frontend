@@ -513,3 +513,68 @@ describe('listedTotal', () => {
     expect(listedTotal([page(3, 1, null)])).toBe(null)
   })
 })
+
+describe('an email the server cannot read', () => {
+  function makeInbox(count: number): FakeEmail[] {
+    return Array.from({ length: count }, (_, index) =>
+      makeEmail({
+        id: `e${index}`,
+        subject: `Email ${index}`,
+        receivedAt: new Date(Date.UTC(2026, 0, 1, 0, 0, count - index))
+          .toISOString()
+          .replace('.000', '')
+      })
+    )
+  }
+
+  async function fetchInbox(client: JmapClient): Promise<EmailListPage> {
+    return fetchEmailListPage(
+      client,
+      FAKE_ACCOUNT_ID,
+      'mailbox-inbox',
+      0,
+      new AbortController().signal
+    )
+  }
+
+  it('is listed as unavailable with the others, the emails read a few calls per request', async () => {
+    const emails = makeInbox(20)
+    const server = makeFakeJmapServer({ emails })
+    server.lostContents.add('e1')
+
+    const page = await fetchInbox(makeClient(server))
+
+    expect(page.emails.map(email => email.id)).toEqual(
+      emails.map(email => email.id)
+    )
+    expect(page.unavailable).toEqual(['e1'])
+    expect(page.emails[1]?.subject).toBe(null)
+    expect(page.emails[2]?.subject).toBe('Email 2')
+    expect(server.requests.length).toBeLessThan(emails.length)
+  })
+
+  it('stays unavailable when the list is queried again', async () => {
+    const server = makeFakeJmapServer({ emails: makeInbox(3) })
+    server.lostContents.add('e1')
+    const client = makeClient(server)
+    const page = await fetchInbox(client)
+    server.addEmail(
+      makeEmail({ id: 'new', receivedAt: '2026-02-01T00:00:00Z' })
+    )
+
+    const refreshed = await refreshQueryList(
+      client,
+      FAKE_ACCOUNT_ID,
+      { filter: { inMailbox: 'mailbox-inbox' }, sort: MAILBOX_SORT },
+      { pages: [page], pageParams: [0] }
+    )
+
+    expect(refreshed?.pages[0]?.emails.map(email => email.id)).toEqual([
+      'new',
+      'e0',
+      'e1',
+      'e2'
+    ])
+    expect(refreshed?.pages[0]?.unavailable).toEqual(['e1'])
+  })
+})

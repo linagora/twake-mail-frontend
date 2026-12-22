@@ -46,4 +46,20 @@ describe('parseCalendarSenderMismatch', () => {
     expect(organizer).toBe('boss@example.com')
     expect(Array.from(sender ?? '')).toHaveLength(321)
   })
+
+  it('trims the spaces inside the brackets', () => {
+    expect(
+      parseCalendarSenderMismatch('sender=<  intruder@example.org  >')
+    ).toEqual({ organizer: null, sender: 'intruder@example.org' })
+  })
+
+  it('reads a long run of inner spaces without a closing bracket in linear time', () => {
+    const start = performance.now()
+    const { sender } = parseCalendarSenderMismatch(
+      `sender=<a${' '.repeat(100_000)}b`
+    )
+    expect(performance.now() - start).toBeLessThan(1000)
+    expect(sender?.startsWith('a ')).toBe(true)
+    expect(sender?.endsWith('…')).toBe(true)
+  })
 })

@@ -9,6 +9,7 @@ import {
 } from '@common/features/settings/sections'
 import {
   FAKE_DELEGATION_CAPABILITIES,
+  FAKE_DELEGATION_CAPABILITIES_WITHOUT_SEND_AS,
   FAKE_TEAM_MAILBOXES_CAPABILITIES,
   installFakeDelegation,
   installFakeTeamMailboxRevoke
@@ -36,7 +37,8 @@ function setup({
   delegatedAccounts = [],
   refused = [],
   teams = [],
-  refusedTeams = []
+  refusedTeams = [],
+  isSendAsOffered = true
 }: {
   delegates?: string[]
   delegatedAccounts?: FakeDelegatedAccount[]
@@ -45,13 +47,17 @@ function setup({
   teams?: string[]
   /** The team mailboxes the server does not let them leave */
   refusedTeams?: string[]
+  /** False: a server that predates sendAs */
+  isSendAsOffered?: boolean
 } = {}): ReturnType<typeof installFakeDelegation> & {
   server: FakeJmapServer
   queryClient: QueryClient
 } {
   const server = makeFakeJmapServer({
     capabilities: {
-      ...FAKE_DELEGATION_CAPABILITIES,
+      ...(isSendAsOffered
+        ? FAKE_DELEGATION_CAPABILITIES
+        : FAKE_DELEGATION_CAPABILITIES_WITHOUT_SEND_AS),
       ...FAKE_TEAM_MAILBOXES_CAPABILITIES,
       'com:linagora:params:jmap:contact:autocomplete': { minInputLength: 1 }
     },
@@ -121,6 +127,137 @@ describe('DelegationSettings', () => {
     expect(
       within(list).getAllByRole('button', { name: /^Remove the access of/ })
     ).toHaveLength(2)
+  })
+
+  it('lets a delegate send only on behalf of the user, and back', async () => {
+    const fake = setup({ delegates: ['bob@example.com'] })
+
+    const sendAs = await screen.findByRole('switch', {
+      name: /^Let Bob Assistant send as you/
+    })
+    expect(sendAs).toBeChecked()
+
+    await userEvent.click(sendAs)
+    await waitFor(() => {
+      expect(fake.sendAs()).toEqual({ 'bob@example.com': false })
+    })
+    await waitFor(() => {
+      expect(sendAs).not.toBeChecked()
+    })
+
+    await userEvent.click(sendAs)
+    await waitFor(() => {
+      expect(fake.sendAs()).toEqual({ 'bob@example.com': true })
+    })
+  })
+
+  it('keeps the switch of each delegate disabled while its own change is saved', async () => {
+    const { server } = setup({
+      delegates: ['bob@example.com', 'carol@example.com']
+    })
+    const bob = await screen.findByRole('switch', {
+      name: /^Let Bob Assistant send as you/
+    })
+    const carol = screen.getByRole('switch', {
+      name: /^Let carol@example.com send as you/
+    })
+    const release = server.holdRequests('Delegate/set')
+
+    await userEvent.click(bob)
+    await waitFor(() => {
+      expect(bob).toBeDisabled()
+    })
+    await userEvent.click(carol)
+    await waitFor(() => {
+      expect(carol).toBeDisabled()
+    })
+    // Bob's change is still in flight
+    expect(bob).toBeDisabled()
+
+    release()
+    await waitFor(() => {
+      expect(bob).toBeEnabled()
+    })
+    await waitFor(() => {
+      expect(carol).toBeEnabled()
+    })
+  })
+
+  it('says whether the user sends as the owners of the mailboxes delegated to them, or on their behalf', async () => {
+    const server = makeFakeJmapServer({
+      capabilities: FAKE_DELEGATION_CAPABILITIES,
+      delegatedAccounts: [
+        { accountId: 'account-boss', name: 'boss@example.com' },
+        { accountId: 'account-chief', name: 'chief@example.com' }
+      ]
+    })
+    installFakeDelegation(server, { onBehalfOf: ['chief@example.com'] })
+    renderWithProviders(<DelegationSettings section={delegationSection()} />, {
+      jmapServer: server,
+      withJmapSession: true
+    })
+    await userEvent.click(
+      await screen.findByRole('tab', { name: 'Delegated to me' })
+    )
+
+    const items = await screen.findAllByTestId('delegation-delegated-item')
+    expect(items.map(item => item.textContent)).toEqual([
+      expect.stringContaining('You send as them'),
+      expect.stringContaining('You send on their behalf')
+    ])
+  })
+
+  it('adds a delegate who sends only on behalf of the user', async () => {
+    const fake = setup()
+
+    await userEvent.click(await screen.findByTestId('delegation-add-button'))
+    const dialog = screen.getByRole('dialog', { name: 'Delegate access' })
+    const sendAs = within(dialog).getByRole('switch', { name: 'Send as me' })
+    expect(sendAs).toBeChecked()
+    expect(sendAs).toHaveAccessibleDescription('They can send emails as you.')
+    await userEvent.click(sendAs)
+    expect(sendAs).toHaveAccessibleDescription(
+      'They can send emails only on your behalf: their emails show them as the sender.'
+    )
+    await userEvent.type(
+      within(dialog).getByRole('combobox'),
+      'carol@example.com,'
+    )
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add' }))
+
+    await waitFor(() => {
+      expect(fake.sendAs()).toEqual({ 'carol@example.com': false })
+    })
+  })
+
+  it('offers no choice between sending as the user and on their behalf on a server without sendAs', async () => {
+    setup({
+      delegates: ['bob@example.com'],
+      delegatedAccounts: [
+        { accountId: 'account-boss', name: 'boss@example.com' }
+      ],
+      isSendAsOffered: false
+    })
+
+    const list = await screen.findByRole('list', {
+      name: 'Who has access to me'
+    })
+    expect(
+      within(list).getAllByRole('button', { name: /^Remove the access of/ })
+    ).toHaveLength(1)
+    expect(within(list).queryByRole('switch')).toBe(null)
+
+    await userEvent.click(screen.getByTestId('delegation-add-button'))
+    const dialog = screen.getByRole('dialog', { name: 'Delegate access' })
+    expect(within(dialog).queryByRole('switch')).toBe(null)
+    await userEvent.click(
+      within(dialog).getByTestId('delegation-add-cancel-button')
+    )
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Delegated to me' }))
+    const delegated = await screen.findAllByTestId('delegation-delegated-item')
+    expect(delegated).toHaveLength(1)
+    expect(screen.queryByTestId('people-list-detail')).toBe(null)
   })
 
   it('suggests the people of the domain only, and adds them in one step', async () => {

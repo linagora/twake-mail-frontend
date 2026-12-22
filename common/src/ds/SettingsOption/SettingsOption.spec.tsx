@@ -6,6 +6,7 @@ import { useState, type ReactElement } from 'react'
 
 import { mockViewport, resetViewport } from '@/ds/testing/mockViewport'
 import { renderDs } from '@/ds/testing/renderDs'
+import { declaredStyle } from '@common/testing/declaredStyle'
 
 import {
   SettingsOption,
@@ -55,10 +56,12 @@ describe('SettingsOption', () => {
       />
     )
 
-    const tile = getComputedStyle(screen.getByTestId('settings-option-icon'))
+    const tile = screen.getByTestId('settings-option-icon')
     // common.white, not primary.contrastText, which is dark in dark mode
-    expect(tile.color).toBe('var(--twake-palette-common-white)')
-    expect(tile.borderRadius).toBe(radius.lg)
+    expect(declaredStyle(tile, 'color')).toBe(
+      'var(--twake-palette-common-white)'
+    )
+    expect(getComputedStyle(tile).borderRadius).toBe(radius.lg)
   })
 
   it('names its switch by its label and describes it by its text', async () => {
@@ -111,6 +114,42 @@ describe('SettingsOption', () => {
 
     await userEvent.click(toggle)
     expect(status).toBeEmptyDOMElement()
+  })
+
+  it('links to a page that tells more, in a new tab', () => {
+    renderDs(
+      <SettingsOption
+        description="Sent to the AI service"
+        toggleLabel="Enable AI"
+        isChecked={false}
+        onChange={jest.fn()}
+        link={{
+          href: 'https://example.com/privacy',
+          label: 'Privacy notice',
+          accessibleName: 'Privacy notice (opens in a new tab)'
+        }}
+      />
+    )
+
+    const link = screen.getByRole('link', {
+      name: 'Privacy notice (opens in a new tab)'
+    })
+    expect(link).toHaveAttribute('href', 'https://example.com/privacy')
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveTextContent('Privacy notice')
+  })
+
+  it('has no link by default', () => {
+    renderDs(
+      <SettingsOption
+        description="View related emails together"
+        toggleLabel="Enable thread"
+        isChecked={false}
+        onChange={jest.fn()}
+      />
+    )
+
+    expect(screen.queryByRole('link')).toBe(null)
   })
 
   it('names the switch of a row by its title', async () => {

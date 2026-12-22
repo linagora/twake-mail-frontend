@@ -30,8 +30,12 @@ import {
 
 /** Timeout of the discovery, then of every request to the SSO, in seconds */
 const SSO_TIMEOUT_S = 10
-/** Tolerated clock difference between the browser and the SSO, in seconds */
-const CLOCK_SKEW_S = 300
+/**
+ * Leeway on the times of the tokens (`iat`, `exp`, `nbf`), in seconds: a
+ * browser whose clock is a few minutes off still signs in. A tolerance, not
+ * openid-client's `clockSkew`, which shifts the local clock.
+ */
+const CLOCK_TOLERANCE_S = 300
 /** Tokens are renewed this long before they expire */
 const REFRESH_AHEAD_MS = 60_000
 /** A token closer than this to its expiry is renewed before being sent */
@@ -125,7 +129,7 @@ async function discoverConfiguration(
   return client.discovery(
     issuer,
     config.clientId,
-    { [client.clockSkew]: CLOCK_SKEW_S },
+    { [client.clockTolerance]: CLOCK_TOLERANCE_S },
     client.None(),
     {
       timeout: SSO_TIMEOUT_S,

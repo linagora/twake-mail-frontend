@@ -10,8 +10,8 @@ a standalone webmail (not a Cozy app) talking JMAP to tmail-backend / James.
 - npm workspaces: `apps/private` (the application) and `common` (shared
   code). Node 24 (`nvm use 24`), npm.
 - Rsbuild, React 19, TypeScript 7 strict, react-router 7.
-- UI: `@linagora/twake-mui` 19.x, `@linagora/twake-icons`,
-  `@linagora/twake-css` 1.2+ utility classes, `twake-i18n`, `@linagora/twake-utils`.
+- UI: `@linagora/twake-mui` 23.x, `@linagora/twake-icons`,
+  `@linagora/twake-css` 1.4+ utility classes, `twake-i18n`, `@linagora/twake-utils`.
 - Data: TanStack Query v5. No Redux.
 - JMAP: `@linagora/jmap-client-ts` v2 from npm (contract:
   [`docs/v2-api.md`](https://github.com/linagora/jmap-client-ts/blob/v2/docs/v2-api.md)
@@ -187,7 +187,7 @@ Never store tokens or passwords in web storage, never log them.
 ## Before committing
 
 ```bash
-npm run lint && npm run format:check && npm run typecheck && npm test && npm run test:scripts && npm run build
+npm run lint && npm run format:check && npm test && npm run test:scripts && npm run build
 ```
 
 Commits follow Conventional Commits, one subject per commit

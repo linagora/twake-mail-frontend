@@ -16,12 +16,7 @@ helm install twake-mail deploy/helm/twake-mail-frontend \
   -f my-values.yaml
 ```
 
-The chart is also published as an OCI artifact by the CI of the repository
-when its owner can publish packages (see `docs/deployment.md`):
-
-```bash
-helm install twake-mail oci://ghcr.io/<owner>/charts/twake-mail-frontend --version 0.20.0 -f my-values.yaml
-```
+The chart is not published: install it from a clone of the repository.
 
 Minimal values, JMAP and the SSO on their own hosts:
 
@@ -147,11 +142,13 @@ scheme (give the same file twice to keep one logotype). They are mounted with
 | `config.twakeSpaceUrl` | `""` | `TWAKE_SPACE_URL`: no longer read by the app, which learns where TwakeSpace is from its greeting; only serves `frame-ancestors`: allow TwakeSpace in `csp.frameAncestors` |
 | `config.forwardWarningMessage` | `""` | |
 | `config.allowedLanguages` | `""` | `ALLOWED_LANGUAGES`: the languages offered, comma-separated in the order of the picker (`mn,en`); empty offers every language |
+| `config.jmapUpdatedPropertiesEnabled` | `true` | `JMAP_UPDATED_PROPERTIES_ENABLED`: when the folders change, read only the properties that did; `false` for the servers, such as Stalwart, that answer only the id of the folders when `updatedProperties` is null |
 | `config.tdrive.enabled` | `false` | Twake Drive picker of the composer, on the Workplace of the user when Drive is installed there |
 | `config.saveToDrive.enabled` | `false` | `SAVE_TO_DRIVE_ENABLED`: "Save to my Drive" on the attachments, with `config.tdrive.enabled`, when the mail server gives download tokens and Drive is installed |
 | `config.driveViewer.enabled` | `false` | `DRIVE_VIEWER_ENABLED`: with `config.saveToDrive.enabled`, "See in Drive" opens the Drive viewer inside Mail instead of a new tab; needs a Drive that serves the OPEN intent |
 | `config.newVersionCheck.enabled` | `false` | `NEW_VERSION_CHECK_ENABLED`: an open tab offers a reload once the image serves another build (`/version.json`) |
 | `config.newVersionCheck.releaseNotesUrl` | `""` | `RELEASE_NOTES_URL`: http(s) page where users read every change, linked under the release notes of the dialog; no link when empty |
+| `config.privacyNoticeUrl` | `""` | `PRIVACY_NOTICE_URL`: http(s) privacy notice of the deployment, linked next to the AI options of Settings > Preferences; no link when empty |
 | `config.extraEnvJs` | `""` | JavaScript appended to `.env.js` as is |
 | `logotype.configMap` | `""` | See [Logotype](#logotype) |
 | `csp.autoConnectSrc` | `true` | See above |

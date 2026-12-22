@@ -4,7 +4,9 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  FormControlLabel,
   FormHelperText,
+  Switch,
   Typography
 } from '@linagora/twake-mui'
 import { useId, useRef, useState, type ReactElement } from 'react'
@@ -28,13 +30,17 @@ export interface AddDelegatesDialogProps {
   delegates: readonly string[]
   /** The team mailboxes of the user: not people, never given access */
   teamMailboxes: readonly string[]
+  /** Whether the server lets the delegate send only on behalf of the user */
+  isSendAsOffered: boolean
   /**
    * Gives them access, given their names as the contacts know them;
    * resolves once done (the dialog then closes)
    */
   onAdd: (
     addresses: readonly string[],
-    names: Readonly<Record<string, string>>
+    names: Readonly<Record<string, string>>,
+    /** False: they send only on behalf of the user */
+    sendAs: boolean
   ) => Promise<void>
   onClose: () => void
 }
@@ -48,6 +54,7 @@ export function AddDelegatesDialog({
   ownAddress,
   delegates,
   teamMailboxes,
+  isSendAsOffered,
   onAdd,
   onClose
 }: AddDelegatesDialogProps): ReactElement {
@@ -61,6 +68,8 @@ export function AddDelegatesDialog({
   const [typed, setTyped] = useState('')
   const [problem, setProblem] = useState<TranslationKey | null>(null)
   const [isSaving, setIsSaving] = useState(false)
+  const [sendAs, setSendAs] = useState(true)
+  const sendAsHelpId = useId()
   const domain = domainOf(ownAddress)
   // The chips, and what is still typed (an address not yet a chip)
   const candidates = mergeEmails(picked, emailsOf(typed))
@@ -101,7 +110,7 @@ export function AddDelegatesDialog({
       return
     }
     setIsSaving(true)
-    onAdd(candidates, names)
+    onAdd(candidates, names, sendAs)
       .catch((error: unknown) => {
         console.error('[delegation] Cannot add the delegates', error)
       })
@@ -156,6 +165,29 @@ export function AddDelegatesDialog({
             {t(shownProblem, { domain })}
           </FormHelperText>
         )}
+        {isSendAsOffered ? (
+          <>
+            <FormControlLabel
+              className="u-mt-1"
+              label={t('delegation.sendAs.label')}
+              control={
+                <Switch
+                  checked={sendAs}
+                  onChange={event => {
+                    setSendAs(event.target.checked)
+                  }}
+                  slotProps={{ input: { 'aria-describedby': sendAsHelpId } }}
+                  data-testid="delegation-add-send-as-switch"
+                />
+              }
+            />
+            <FormHelperText id={sendAsHelpId}>
+              {sendAs
+                ? t('delegation.sendAs.addAsYou')
+                : t('delegation.sendAs.addOnBehalf')}
+            </FormHelperText>
+          </>
+        ) : null}
       </DialogContent>
       <DialogActions>
         <Button

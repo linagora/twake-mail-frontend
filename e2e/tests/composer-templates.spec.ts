@@ -72,6 +72,18 @@ async function saveAsTemplate(
   )
 }
 
+/** "Save" of a template being edited: saved as updated, the window goes */
+async function saveEditedTemplate(
+  composer: ComposerPage,
+  mailbox: MailboxPage
+): Promise<void> {
+  await composer.root.getByTestId('composer-save-template-button').click()
+  await expect(mailbox.toast).toContainText(
+    'Update message to template folder successfully'
+  )
+  await expect(composer.root).toBeHidden()
+}
+
 /** Opens a template of the Templates folder in the composer */
 async function openTemplate(
   mailbox: MailboxPage,
@@ -104,9 +116,7 @@ test.describe('CMP composer: templates and mailto links', () => {
 
     composer = await openTemplate(mailbox, 'test subject')
     await composer.subjectInput.fill('test subject updated')
-    await saveAsTemplate(composer, mailbox, 'updated')
-    await composer.close()
-    await expect(composer.root).toBeHidden()
+    await saveEditedTemplate(composer, mailbox)
 
     await expect(mailbox.emailRow('test subject updated')).toBeVisible()
     await expect(mailbox.emailRow('test subject')).toBeHidden()
@@ -149,11 +159,13 @@ test.describe('CMP composer: templates and mailto links', () => {
       await composer.close()
       await expect(composer.root).toBeHidden()
 
-      composer = await openTemplate(mailbox, subject)
+      let saved = subject
       for (const added of [' edited', ' again']) {
+        composer = await openTemplate(mailbox, saved)
         await composer.subjectInput.press('End')
         await composer.subjectInput.pressSequentially(added)
-        await saveAsTemplate(composer, mailbox, 'updated')
+        await saveEditedTemplate(composer, mailbox)
+        saved += added
       }
 
       const [template] = await readTemplatesSettled(jmap, 1)
@@ -520,7 +532,7 @@ test.describe('CMP composer: templates follow-ups', () => {
   })
 
   test(
-    'CMP-97 the Insert template picker opens as a sheet on a phone and a dialog elsewhere, and works by touch',
+    'CMP-97 the Insert template picker opens as a sheet on a phone and a card above More elsewhere, and works by touch',
     { tag: '@mobile' },
     async ({ page, user, jmap }) => {
       await seedTemplates(jmap, await ownTemplatesFolder(jmap), {
@@ -544,9 +556,17 @@ test.describe('CMP composer: templates follow-ups', () => {
           })
           .toBe(size.height)
       } else {
-        // A dialog, centred
-        const middle = (box?.x ?? 0) + (box?.width ?? 0) / 2
-        expect(Math.abs(middle - size.width / 2)).toBeLessThan(2)
+        // A card above the More button it opens from
+        const more = await composer.moreButton.boundingBox()
+        expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(
+          (more?.y ?? 0) + 1
+        )
+        expect(box?.x ?? 0).toBeLessThanOrEqual(
+          (more?.x ?? 0) + (more?.width ?? 0)
+        )
+        expect((box?.x ?? 0) + (box?.width ?? 0)).toBeGreaterThanOrEqual(
+          more?.x ?? 0
+        )
       }
       await expectNoA11yViolations(page)
       await composer.templatePickerInput.fill('welc')

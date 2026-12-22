@@ -49,6 +49,8 @@ import {
 } from '@common/features/emailActions/useRemoveEmails'
 import { EmailLabels } from '@common/features/labels/EmailLabels'
 import { useSpaceScrollRef } from '@common/features/teamMailboxEmbed/SpaceScrollContext'
+import { useTeamMailboxRoot } from '@common/features/teamMailboxEmbed/TeamMailboxEmbedContext'
+import { hasTeamFolder } from '@common/features/teamMailboxEmbed/teamMailbox'
 import { useI18n } from '@common/i18n/useI18n'
 import { useJmapClient } from '@common/jmap/JmapClientProvider'
 import { useJmapSession } from '@common/jmap/JmapSessionProvider'
@@ -465,6 +467,7 @@ export function ConversationView({
   )
   const mailboxes = useMailboxes()
   const mailboxList = mailboxes.data ?? []
+  const teamRoot = useTeamMailboxRoot()
   const sentId = findMailboxIdByRole(mailboxList, 'sent')
   const sides = useMemo(
     () => getFolderSides(mailboxes.data ?? []),
@@ -499,9 +502,17 @@ export function ConversationView({
   const hasNoFolders =
     mailboxes.data === undefined && mailboxes.errorUpdateCount > 0
   const emails = useMemo(() => {
-    const all = query.data?.emails ?? []
+    const loaded = query.data?.emails ?? []
     // Without the folders, the sides are unknown: the opened message alone
-    if (hasNoFolders) return all.filter(email => email.id === emailId)
+    if (hasNoFolders) return loaded.filter(email => email.id === emailId)
+    // Bound to a team mailbox (facade, switcher), its messages only: never
+    // a personal reply of the same conversation
+    const all =
+      teamRoot === null
+        ? loaded
+        : loaded.filter(email =>
+            hasTeamFolder(email.mailboxIds, mailboxes.data ?? [], teamRoot)
+          )
     return onSide(
       withoutTeamCopies(all, emailId, getTeamMailboxIds(mailboxes.data ?? [])),
       side,
@@ -515,6 +526,7 @@ export function ConversationView({
     hasNoFolders,
     emailId,
     mailboxes.data,
+    teamRoot,
     side,
     sides,
     sentId,

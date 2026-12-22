@@ -5,10 +5,7 @@ import { defineConfig } from '@rsbuild/core'
 import { pluginReact } from '@rsbuild/plugin-react'
 
 import { getInjectedAliases } from '../../common/injectedAliases'
-import {
-  isSentryConfigured,
-  setupSentryPlugin
-} from '../../common/sentryBuildUtils'
+import { pluginSentrySourceMaps } from '../../common/sentryBuildUtils'
 import { injectedAliases } from './injectedAliases'
 import { makeJmapDevProxy } from './jmapDevProxy'
 
@@ -17,9 +14,12 @@ const require = createRequire(import.meta.url)
 const pdfjsVersion = (require('pdfjs-dist/package.json') as { version: string })
   .version
 const assetsDir = 'static/assets'
+// Also the Sentry release: the Dockerfile writes it to version.js, which the
+// app gives to Sentry.init
+const buildVersion = process.env.BUILD_VERSION ?? 'dev'
 
 export default defineConfig({
-  plugins: [pluginReact()],
+  plugins: [pluginReact(), pluginSentrySourceMaps({ release: buildVersion })],
   html: {
     template: '../../public/index.html'
   },
@@ -39,18 +39,13 @@ export default defineConfig({
     // The build of this bundle, also in /version.json (Dockerfile): a tab
     // that reads another one there offers a reload
     define: {
-      'process.env.BUILD_VERSION': JSON.stringify(
-        process.env.BUILD_VERSION ?? 'dev'
-      )
+      'process.env.BUILD_VERSION': JSON.stringify(buildVersion)
     }
   },
   output: {
     distPath: {
       root: 'dist',
       assets: assetsDir
-    },
-    sourceMap: {
-      js: isSentryConfigured() ? 'source-map' : false
     },
     // The JavaScript decoders of CCITT and JBIG2 (jbig2) and of JPX
     // (openjpeg) images, which pdf.js loads by their fixed names from
@@ -88,11 +83,6 @@ export default defineConfig({
       ...getInjectedAliases(appDir, injectedAliases),
       '@': path.resolve(appDir, 'src'),
       '@common': path.resolve(appDir, '../../common/src')
-    }
-  },
-  tools: {
-    rspack(_, { appendPlugins }) {
-      setupSentryPlugin(appendPlugins, 'dist')
     }
   }
 })

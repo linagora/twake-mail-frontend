@@ -205,6 +205,81 @@ describe('useEmailActions', () => {
     })
   })
 
+  it('undoes from where the server holds the email, moved since by another client', async () => {
+    const server = makeServer()
+    await renderActions(server, [{ action: 'archive', emailIds: ['e1'] }])
+    await userEvent.click(screen.getByRole('button', { name: 'Run archive' }))
+    const toast = await screen.findByTestId('toast')
+
+    // Another client moves it on, with no push yet: no loaded list has it
+    server.updateEmail('e1', { mailboxIds: { 'mailbox-trash': true } })
+    await userEvent.click(within(toast).getByRole('button', { name: 'Undo' }))
+
+    await waitFor(() => {
+      expect(
+        server.emails.find(email => email.id === 'e1')?.mailboxIds
+      ).toEqual({ 'mailbox-inbox': true })
+    })
+    expect(emailSets(server).at(-1)).toEqual({
+      accountId: FAKE_ACCOUNT_ID,
+      update: {
+        e1: {
+          'mailboxIds/mailbox-trash': null,
+          'mailboxIds/mailbox-inbox': true
+        }
+      }
+    })
+  })
+
+  it('shows the undo before the server tells where the email is', async () => {
+    const server = makeServer()
+    await renderActions(server, [{ action: 'archive', emailIds: ['e1'] }])
+    await userEvent.click(screen.getByRole('button', { name: 'Run archive' }))
+    const toast = await screen.findByTestId('toast')
+    const release = server.holdRequests('Email/get')
+
+    await userEvent.click(within(toast).getByRole('button', { name: 'Undo' }))
+
+    await waitFor(() => {
+      expect(listedIds()).toEqual(['e1', 'e2'])
+    })
+    expect(server.emails.find(email => email.id === 'e1')?.mailboxIds).toEqual({
+      'mailbox-archive': true
+    })
+    release()
+    await waitFor(() => {
+      expect(
+        server.emails.find(email => email.id === 'e1')?.mailboxIds
+      ).toEqual({ 'mailbox-inbox': true })
+    })
+  })
+
+  it('leaves out of the undo an email destroyed since', async () => {
+    const server = makeServer()
+    await renderActions(server, [{ action: 'archive', emailIds: ['e1', 'e2'] }])
+    await userEvent.click(screen.getByRole('button', { name: 'Run archive' }))
+    const toast = await screen.findByTestId('toast')
+
+    server.destroyEmail('e1')
+    await userEvent.click(within(toast).getByRole('button', { name: 'Undo' }))
+
+    await waitFor(() => {
+      expect(
+        server.emails.find(email => email.id === 'e2')?.mailboxIds
+      ).toEqual({ 'mailbox-inbox': true })
+    })
+    expect(emailSets(server).at(-1)).toEqual({
+      accountId: FAKE_ACCOUNT_ID,
+      update: {
+        e2: {
+          'mailboxIds/mailbox-archive': null,
+          'mailboxIds/mailbox-inbox': true
+        }
+      }
+    })
+    expect(screen.queryByTestId('toast-retry-button')).toBe(null)
+  })
+
   it('marks the emails moved to Spam as read', async () => {
     const server = makeServer()
     await renderActions(server, [

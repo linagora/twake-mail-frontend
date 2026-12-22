@@ -6,6 +6,7 @@ import {
   plainTextToHtml
 } from '@common/features/email/emailBody'
 import { isInlineImageType } from '@common/features/email/attachmentPreview'
+import { withoutBodyParts } from '@common/features/email/bodyParts'
 import type { RemoteContentPolicy } from '@common/features/email/remoteContentPolicy'
 import { normalizeCid } from '@common/features/email/sanitizeEmailHtml'
 import { LIST_POST_HEADER } from '@common/features/email/queries'
@@ -162,8 +163,9 @@ export async function loadReplyContent(
     fetchHTMLBodyValues: true
   })
   // SAFETY: the header property asked above comes back under its name
-  const source = response.list[0] as SourceEmail | undefined
-  if (!source) throw new Error(`Email ${reply.emailId} not found`)
+  const found = response.list[0] as SourceEmail | undefined
+  if (!found) throw new Error(`Email ${reply.emailId} not found`)
+  const source = withoutBodyParts(found)
   const { action } = reply
   const isForward = action === 'forward'
   const isRestrictedRequired = isRestricted(source.keywords)

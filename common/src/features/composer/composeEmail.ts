@@ -118,9 +118,11 @@ export interface ComposedMessage {
   identityId: string | null
   from: EmailAddress
   /**
-   * Who writes it when it goes out from a team mailbox (`Sender`, RFC 5322
-   * §3.6.2): the user; null to leave it out (sent anonymously, or from the
-   * user's own address). Templates never keep it.
+   * Who writes it on behalf of `from` (`Sender`, RFC 5322 §3.6.2): the
+   * user, when it goes out from a team mailbox, or from a mailbox delegated
+   * to them whose owner wants it on their behalf; null to leave it out (sent
+   * anonymously, from the user's own address, or as the owner). Templates
+   * never keep it.
    */
   sender?: EmailAddress | null
   to: EmailAddress[]

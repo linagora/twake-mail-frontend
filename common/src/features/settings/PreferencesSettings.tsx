@@ -19,9 +19,11 @@ import { useState, type ReactElement } from 'react'
 import { LabelImportantOutlineIcon } from '@/ds/SettingsIcons/SettingsIcons'
 import {
   SettingsChoiceOption,
-  SettingsOptionGroup
+  SettingsOptionGroup,
+  type SettingsOptionLink
 } from '@/ds/SettingsOption/SettingsOption'
 
+import { useAppConfig } from '@common/config/AppConfigProvider'
 import { hasAiCapability } from '@common/features/ai/aiNeedsAction'
 import { useDriveSdk } from '@common/features/drive/useDrivePicker'
 import { useLabelVisibility } from '@common/features/labels/labelVisibility'
@@ -36,6 +38,12 @@ import { useJmapClient } from '@common/jmap/JmapClientProvider'
 import { useJmapSession } from '@common/jmap/JmapSessionProvider'
 
 import { PreferenceOption } from './PreferenceOption'
+import { ListQuickActionsSetting } from './ListQuickActionsSetting'
+import {
+  LIST_QUICK_ACTIONS_SETTING_KEY,
+  parseListQuickActions,
+  serializeListQuickActions
+} from './listQuickActions'
 import type { SettingsSection } from './sections'
 import { useAccessibilityPreference } from './accessibilityPreference'
 import { SettingsSectionLayout } from './SettingsSectionLayout'
@@ -89,6 +97,8 @@ export interface PreferencesSettingsProps {
  * (`appearance.theme` of the account, not in tmail-flutter), when the
  * server lets it change. The switches are grouped as the Figma's
  * Preferences: privacy, inbox, smart features, writing, accessibility.
+ * The AI options say what they send to the AI service, and link to the
+ * privacy notice of the deployment when it has one (`PRIVACY_NOTICE_URL`).
  */
 export function PreferencesSettings({
   section
@@ -122,6 +132,17 @@ export function PreferencesSettings({
   const { data: mailboxes = [] } = useMailboxes()
   const hasTeamMailboxes = mailboxes.some(isTeamMailbox)
   const [saving, setSaving] = useState<ServerSettingKey | null>(null)
+  const privacyNoticeUrl = useAppConfig()?.privacyNoticeUrl ?? null
+  const privacyNoticeLabel = t('settings.preferences.aiPrivacyNotice')
+  const aiPrivacyNotice = (testId: string): SettingsOptionLink | null =>
+    privacyNoticeUrl === null
+      ? null
+      : {
+          href: privacyNoticeUrl,
+          label: privacyNoticeLabel,
+          accessibleName: `${privacyNoticeLabel} (${t('common.opensInNewTab')})`,
+          'data-testid': testId
+        }
 
   const changeServerSetting = (
     key: ServerSettingKey,
@@ -305,6 +326,22 @@ export function PreferencesSettings({
           data-testid="spam-report-setting-toggle"
         />
       </SettingsOptionGroup>
+      {serverOption(LIST_QUICK_ACTIONS_SETTING_KEY) && settings !== null ? (
+        <ListQuickActionsSetting
+          value={parseListQuickActions(
+            settings[LIST_QUICK_ACTIONS_SETTING_KEY]
+          )}
+          onChange={ids => {
+            changeServerSetting(
+              LIST_QUICK_ACTIONS_SETTING_KEY,
+              serializeListQuickActions(
+                ids,
+                settings[LIST_QUICK_ACTIONS_SETTING_KEY]
+              )
+            )
+          }}
+        />
+      ) : null}
       {hasScribe || hasLabelCategorization ? (
         <SettingsOptionGroup
           title={t('settings.preferences.groups.smartFeatures')}
@@ -316,6 +353,7 @@ export function PreferencesSettings({
               isChecked={isScribeOn}
               onChange={setScribeOn}
               icon={Assistant}
+              link={aiPrivacyNotice('ai-scribe-privacy-notice-link')}
               data-testid="ai-scribe-setting-toggle"
             />
           ) : null}
@@ -332,6 +370,9 @@ export function PreferencesSettings({
                 changeServerSetting(AI_LABEL_CATEGORIZATION_KEY, String(isOn))
               }}
               icon={LabelImportantOutlineIcon}
+              link={aiPrivacyNotice(
+                'ai-label-categorization-privacy-notice-link'
+              )}
               data-testid="ai-label-categorization-setting-toggle"
             />
           ) : null}

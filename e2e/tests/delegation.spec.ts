@@ -5,6 +5,7 @@ import { expectNoA11yViolations } from '../support/a11y'
 import { openAccountMenuIfAny } from '../support/accountMenu'
 import { env } from '../support/env'
 import { expect, test } from '../support/fixtures'
+import type { JmapClient } from '../support/jmap'
 import type { E2EUser } from '../support/users'
 
 /** The "Viewing …" pill of the mailbox switcher (tmail-flutter#4977) */
@@ -30,6 +31,52 @@ async function openDelegation(mailbox: MailboxPage): Promise<SettingsPage> {
 
 function delegateItems(page: Page): Locator {
   return page.getByTestId('delegation-delegate-item')
+}
+
+const DELEGATION = 'urn:apache:james:params:jmap:delegation'
+
+/** The text, matched as is in a pattern (an address may hold a `+`) */
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+/** The owner lets `delegate` send only on their behalf (`Delegate/set`) */
+async function restrictToOnBehalf(
+  owner: JmapClient,
+  delegate: string
+): Promise<void> {
+  const got = await owner.call('Delegate/get', { ids: null }, [DELEGATION])
+  const delegation = (got.list as { id: string; username: string }[]).find(
+    one => one.username === delegate
+  )
+  if (delegation === undefined) throw new Error(`No delegate ${delegate}`)
+  const set = await owner.call(
+    'Delegate/set',
+    { update: { [delegation.id]: { sendAs: false } } },
+    [DELEGATION]
+  )
+  expect(set, JSON.stringify(set)).toHaveProperty(["updated", delegation.id])
+}
+
+/** Whether each delegate may send as the owner, as the server says */
+async function sendAsOf(owner: JmapClient): Promise<Record<string, unknown>> {
+  const got = await owner.call('Delegate/get', { ids: null }, [DELEGATION])
+  return Object.fromEntries(
+    (got.list as { username: string; sendAs?: boolean }[]).map(one => [
+      one.username,
+      one.sendAs
+    ])
+  )
+}
+
+/** The `Sender` addresses of an email */
+async function sendersOf(reader: JmapClient, id: string): Promise<string[]> {
+  const got = await reader.call('Email/get', {
+    ids: [id],
+    properties: ['sender']
+  })
+  const [email] = got.list as { sender: { email: string }[] | null }[]
+  return (email?.sender ?? []).map(address => address.email)
 }
 
 test.describe('DLG delegation', () => {
@@ -217,6 +264,8 @@ test.describe('DLG delegation', () => {
       subject: 'Sent by the assistant'
     })
     expect(received.from?.map(address => address.email)).toEqual([boss.email])
+    // Sending as the owner is the default: nothing tells the delegate
+    expect(await sendersOf(jmapFor(client), received.id)).toEqual([])
     // Filed in the Sent folder of the owner, not of the delegate
     await jmapFor(boss).waitForEmail({
       subject: 'Sent by the assistant',
@@ -437,6 +486,119 @@ test.describe('DLG delegation', () => {
     await expect(switcher(page)).toHaveText(/Viewing my email/)
     await expect(mailbox.emailList.or(mailbox.emptyListView)).toBeVisible()
     await expect(page.getByText('Boss matter')).toHaveCount(0)
+  })
+  test('DLG-12 the owner lets a delegate send only on their behalf, and back', async ({
+    page,
+    user,
+    users,
+    webadmin,
+    jmapFor
+  }) => {
+    const assistant = await users.create({ prefix: 'assistant' })
+    await webadmin.addDelegate(user.email, assistant.email)
+    const mailbox = await new LoginPage(page).loginAs(user)
+    await openDelegation(mailbox)
+
+    const sendAs = delegateItems(page).getByRole('switch', {
+      name: new RegExp(`^Let ${escapeRegExp(assistant.email)} send as you`)
+    })
+    await expect(sendAs).toBeChecked()
+    await expectNoA11yViolations(page)
+
+    await sendAs.click()
+    await expect(sendAs).not.toBeChecked()
+    await expect
+      .poll(async () => sendAsOf(jmapFor(user)))
+      .toEqual({ [assistant.email]: false })
+
+    await sendAs.click()
+    await expect(sendAs).toBeChecked()
+    await expect
+      .poll(async () => sendAsOf(jmapFor(user)))
+      .toEqual({ [assistant.email]: true })
+  })
+
+  test('DLG-13 a delegate who sends only on behalf of the owner is named as the sender', async ({
+    page,
+    user,
+    users,
+    webadmin,
+    jmapFor
+  }) => {
+    const boss = await users.create({ prefix: 'boss' })
+    const client = await users.create({ prefix: 'client' })
+    await webadmin.addDelegate(boss.email, user.email)
+    await restrictToOnBehalf(jmapFor(boss), user.email)
+    const mailbox = await new LoginPage(page).loginAs(user)
+    await switchTo(page, boss.email)
+
+    const composer = await mailbox.compose()
+    // Set by the owner: shown, not to be changed
+    const sentBy = page.getByTestId('composer-sent-by')
+    await expect(sentBy).toHaveText(user.email)
+    await expect(composer.identitySelect).toContainText(boss.email)
+    await expectNoA11yViolations(page)
+    await composer.fill({ to: [client.email], subject: 'On behalf of the boss' })
+    await composer.send()
+    await expect(mailbox.toast).toContainText(
+      'Message has been sent successfully'
+    )
+
+    const received = await jmapFor(client).waitForEmail({
+      subject: 'On behalf of the boss'
+    })
+    expect(received.from?.map(address => address.email)).toEqual([boss.email])
+    expect(await sendersOf(jmapFor(client), received.id)).toEqual([user.email])
+
+    // The copy in the Sent folder of the owner says who wrote it
+    await jmapFor(boss).waitForEmail({
+      subject: 'On behalf of the boss',
+      mailboxRole: 'sent'
+    })
+    await mailbox.openFolder({ role: 'sent' })
+    await mailbox.emailList.getByText('On behalf of the boss').click()
+    // As an email or a conversation, as the reading preferences say
+    await expect(
+      page
+        .getByTestId('email-view-sender')
+        .or(page.getByTestId('conversation-message-sender-header'))
+    ).toContainText(user.email)
+  })
+  test('DLG-14 a delegate who may send as the owner chooses to send on their behalf, remembered for the next message', async ({
+    page,
+    user,
+    users,
+    webadmin,
+    jmapFor
+  }) => {
+    const boss = await users.create({ prefix: 'boss' })
+    const client = await users.create({ prefix: 'client' })
+    await webadmin.addDelegate(boss.email, user.email)
+    const mailbox = await new LoginPage(page).loginAs(user)
+    await switchTo(page, boss.email)
+
+    let composer = await mailbox.compose()
+    const sentBy = page.getByTestId('composer-sent-by')
+    await expect(composer.identitySelect).toContainText(boss.email)
+    await expect(sentBy).toHaveCount(0)
+    await composer.runMoreAction('send-on-behalf')
+    await expect(sentBy).toHaveText(user.email)
+    await composer.fill({ to: [client.email], subject: 'Chosen on behalf' })
+    await composer.send()
+    await expect(mailbox.toast).toContainText(
+      'Message has been sent successfully'
+    )
+
+    const received = await jmapFor(client).waitForEmail({
+      subject: 'Chosen on behalf'
+    })
+    expect(received.from?.map(address => address.email)).toEqual([boss.email])
+    expect(await sendersOf(jmapFor(client), received.id)).toEqual([user.email])
+
+    // Kept in the browser for the next message from this mailbox
+    composer = await mailbox.compose()
+    await expect(sentBy).toHaveText(user.email)
+    await expectNoA11yViolations(page)
   })
 })
 

@@ -12,7 +12,10 @@ import {
   useSuspendShortcuts,
   type ReleaseShortcuts
 } from './ShortcutsProvider'
-import { SHORTCUTS_STORAGE_KEY } from './shortcutsSetting'
+import {
+  HOVER_SHORTCUTS_STORAGE_KEY,
+  SHORTCUTS_STORAGE_KEY
+} from './shortcutsSetting'
 
 function Screen({
   onArchive,
@@ -311,10 +314,23 @@ describe('ShortcutsProvider', () => {
     fireEvent.keyDown(dialog, { key: 'e' })
     expect(onArchive).not.toHaveBeenCalled()
 
+    // Off by default; acts on the hovered row once on
+    const hover = within(dialog).getByRole('switch', {
+      name: 'Shortcuts on the hovered row'
+    })
+    expect(hover).not.toBeChecked()
+    expect(hover).toHaveAccessibleDescription(
+      expect.stringContaining('under the mouse pointer')
+    )
+    await userEvent.click(hover)
+    expect(localStorage.getItem(HOVER_SHORTCUTS_STORAGE_KEY)).toBe('true')
+
     await userEvent.click(
       screen.getByRole('switch', { name: 'Enable keyboard shortcuts' })
     )
     expect(localStorage.getItem(SHORTCUTS_STORAGE_KEY)).toBe('false')
+    // Nothing to act on the hovered row without the shortcuts
+    expect(hover).toBeDisabled()
     await userEvent.click(screen.getByRole('button', { name: 'Close' }))
     act(() => {
       fireEvent.keyDown(document.body, { key: 'e' })

@@ -33,7 +33,7 @@ ARG SENTRY_URL=
 ARG SENTRY_ORG=
 ARG SENTRY_PROJECT=
 RUN --mount=type=secret,id=sentry_auth_token,env=SENTRY_AUTH_TOKEN \
-    SENTRY_RELEASE="$BUILD_VERSION" npm run build
+    npm run build
 
 WORKDIR /src/apps/private/dist
 # The runtime configuration and the wording of the deployment are mounted at

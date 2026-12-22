@@ -14,7 +14,10 @@ export function SettingsPage(): ReactElement {
   const { view } = useJmapSession()
   if (view.kind === 'delegated') return <Navigate to="/" replace />
   return (
-    <Box className="u-h-100 u-ov-auto" data-testid="settings-page">
+    <Box
+      className="u-h-100 u-ov-auto u-pos-relative"
+      data-testid="settings-page"
+    >
       <Outlet />
     </Box>
   )

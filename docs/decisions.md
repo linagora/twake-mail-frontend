@@ -412,10 +412,24 @@ Decisions taken on Mail, oldest first. The log starts on 2026-11-20 with the rec
 
 ## 2026-12-03, [Product] A deployment can replace texts of the product
 
-- Decision: the app loads an optional `i18n-overrides.js`, served next to `.env.js`, that sets `var I18N_OVERRIDES = { <lang>: { '<dotted key>': '<text>' } }`, and hands it to the `overrides` option of twake-i18n's `I18n`: each text replaces the text at that key of `common/src/locales/<lang>.json` for that language, a value that is not a string is left out with a console warning. Without the file, the product texts show. nginx serves it uncached, like `.env.js`. The product keeps one wording (« Boîtes d'équipe »); a customer's own wording (« Boîtes d'unité ») is a file of its deployment, not a key of the product. Same file as Twake Calendar.
+- Decision: the app loads an optional `i18n-overrides.js`, served next to `.env.js`, that sets `var I18N_OVERRIDES = { <lang>: { '<dotted key>': '<text>' } }`, and hands it to the `overrides` option of twake-i18n's `I18n`: each text replaces the text at that key of `common/src/locales/<lang>.json` for that language, a value that is not a string is left out with a console warning. Without the file, the product texts show. nginx serves it uncached, like `.env.js`, and answers an empty script (`200`) when the deployment has none, so that the browser logs no error (#1302). The product keeps one wording (« Boîtes d'équipe »); a customer's own wording (« Boîtes d'unité ») is a file of its deployment, not a key of the product. Same file as Twake Calendar.
 - Decided by: Benoit Tellier, 2026-12-03, for a customer that names its team mailboxes after its units.
 - Why: a customer wording changes no behaviour, and a file of the deployment needs no build, no fork of the locales and no new setting per text. The merge lives in twake-i18n so that every Twake SPA offers the same file.
 - Scope: `common/src/i18n/I18nProvider.tsx`, `public/index.html`, `deploy/docker/nginx.conf`, `apps/private/Dockerfile`, `public/i18n-overrides.example.js`, `docs/deployment.md`, README; twake-i18n (linagora/cozy-libs).
+
+## 2026-12-04, [UX] A template fills a new message, and only adds text and files to an answer
+
+- Decision: "Insert template" opens a card above the "More" button of the composer (a sheet on phones), a flat list of the 16 newest templates with a search field: typing filters the listed ones at once (a word begun matches) and, after a 300 ms pause, adds the other templates an `Email/query` with `text` finds on the server (in the body too), so that a template past the first 16 is still found. Into an answer (reply, reply all, forward), the template body goes at the cursor (at the top, above the signature, when the body never had it), without the "insert or replace" question and without replacing a selection; the recipients, identity, subject, signature, quote and options (read receipt, important, restricted distribution) of the answer stay, as Gmail and Outlook insert content only, the files of the template are added to the ones already attached (a file already there, the same name, size and type, is not added twice). When the files of the template go over the size limits, an alert says so and nothing of the template goes in. Ctrl/⌘+Z undoes the inserted text; the files added stay, removed from their chip. A new message gets the whole template: its recipients, subject, body, files and options (read receipt, important, restricted distribution; the signature and automatic Bcc stay the identity's); when something is already written, the user chooses between inserting at the cursor (the recipients and files of the template added, the subject kept unless empty) and replacing the whole message with the template.
+- Decided by: product, 2026-12-04 (Figma Teammail 1.1, "Rules — inserting a template in a reply", amended the same day); the 16 listed and the search on the server: Benoit Tellier, 2026-12-16 (review of #1283)
+- Why: a template is a whole message to send again; in an answer, changing the subject would break the thread, and replacing the message would drop the quote and the recipients the answer was opened with.
+- Scope: desktop and mobile, the composer. The folder chips of the design (Personal, Organization, team mailboxes) wait for templates other than the personal ones.
+
+## 2026-12-04, [UX] The Templates folder lists templates, edited with "Save"
+
+- Decision: the personal Templates folder shows templates, not emails: a template mark in place of the correspondents, no star, no unread state (even for a template put there without `$seen`, by an admin task) and no filter; the checkboxes stay, to delete several; a click on a row edits the template, and the actions on hover are "Use template" (a new message from it, ready to send), "Edit template" and Delete; the compact rows (phones, tablets, the split view), which have no actions on hover, end with a "Use template" button, a tap on the row still editing it. Empty, the folder says so and offers "Create". Creating or editing a template opens the composer in template mode: "Save" instead of Send (Ctrl/⌘+Enter saves too), no draft is kept, "Save as template" and the delete button go, and closing with changes asks to save them; Save replaces the edited template in the Templates folder and closes the window, so it stays disabled while a file is uploading or failed, or a template is being inserted (its tooltip says why), as is "Save as template"; it is never saved as a draft, not even before signing out. Delete sends a template to the Trash without asking, as for an email; "Save" on a template deleted while it was open saves it again, in Templates, and destroys the copy in the Trash. As "Save as template", Save goes to the Templates folder of the identity chosen: changing the identity to a team mailbox moves the template there.
+- Decided by: product, 2026-12-04 (Figma Teammail 1.1, "Templates – parcours v1"), the row click choosing Edit over Use; Save waiting for the files and "Use template" on the compact rows: Crash-- (CTO), 2026-12-21 (review of #1283)
+- Why: in its folder a template is an object to manage rather than a message to read; a draft of a template would land in Drafts, among the messages.
+- Scope: desktop and mobile, the personal Templates folder and the composer. Not yet: "Move" (nothing to move a personal template to), the folder filter and the Organization and team mailbox templates of the design; a template found by a search still opens as a new message.
 
 ## 2026-12-09, [Product] The app hides the team mailboxes the user sees only part of
 
@@ -430,6 +444,215 @@ Decisions taken on Mail, oldest first. The log starts on 2026-11-20 with the rec
 - Decided by: Crash-- (CTO), [#1295](https://github.com/Crash--/twake-mail-frontend/issues/1295)
 - Why: two crosses in the organize dialog, and the MOVE intent of Drive asks its caller to block its own close controls while it moves the files.
 - Scope: `FramedDialog`, `useDriveIntentDialog`, the Drive picker and move dialogs.
+
+## 2026-12-09, [Security] The trusted senders are kept per account and forgotten at sign-out
+
+- Decision: the senders whose remote content always shows ("Always show remote content from this sender") are kept in the browser under one key per JMAP account (`twake-mail.remote-content.senders.<accountId>`), and the end of the session removes them for every account, with the list kept before under the single unscoped key (not migrated: whose it was is unknown). The device preferences still stay.
+- Decided by: [#1306](https://github.com/Crash--/twake-mail-frontend/issues/1306)
+- Why: one key for the whole browser let a second account of the browser load, without asking, the remote content of the senders the first one trusted, and left the first user's correspondents readable after sign-out.
+- Scope: `common/src/features/email/trustedSenders.ts`, `remoteContentPolicy.ts`, `EmailMessageBody.tsx`, `forgetUserData` in `common/src/features/auth/localSession.ts`. Moving the list to the account's JMAP settings (#44) remains the long-term fix.
+
+## 2026-12-09, [UI] The composer of the intent CREATE io.cozy.mails is white
+
+- Decision: the page of the intent `CREATE io.cozy.mails` draws the composer on `background.paper` (white in the light scheme): its root is a twake-mui `Paper` (`square`, no elevation) filling the frame, instead of letting the grey `background.default` of the page show through. The message screens of the intents page keep the page background.
+- Decided by: Camille Moussu, 2026-12-09, while showing the composer in Twake Calendar and Twake Contacts.
+- Why: the composer shows in a white dialog of the app that asked for it, after the skeleton of `@linagora/twake-app-skeleton/mail`, now white as well ([linagora/twake-libs#105](https://github.com/linagora/twake-libs/pull/105)): a grey composer came in as a grey block in a white dialog.
+- Scope: desktop and mobile, `common/src/features/intents/ComposeIntentPage.tsx`.
+
+## 2026-12-10, [Product] The AI options say what they send, and link to the privacy notice
+
+- Decision: in Settings > Preferences, the label categorisation and AI Scribe options say that the content of the emails (every incoming email for the categorisation, the text worked on for Scribe) is sent to the AI service of the organisation, in the eight locales. When the deployment sets `PRIVACY_NOTICE_URL` (http or https only; `config.privacyNoticeUrl` in the chart), both options link to it ("How your data is processed", new tab); unset, no link. A setting of the deployment: the privacy notice, and the AI provider it names, differ from one deployment to the next. The provider name and a notice at the first use of Scribe are left for when the `aibot` capability exposes the provider.
+- Decided by: [#1331](https://github.com/Crash--/twake-mail-frontend/issues/1331) (GDPR audit, Art. 12 to 14)
+- Why: the options turned on a processing of the user's and their correspondents' emails by a language model without saying so.
+- Scope: `common/src/features/settings/PreferencesSettings.tsx`, `@/ds/SettingsOption` (`link`), `common/src/config/config.ts`, the locales, `deploy/docker/40-twake-mail-runtime.sh`, the Helm chart, `docs/deployment.md`.
+
+## 2026-12-10, [Security] OIDC tolerates a 300 s clock drift on the tokens
+
+- Decision: `openid-client` gets a 300 s `clockTolerance`, the leeway on the times of the tokens (`iat`, `exp`, `nbf`), instead of the 300 s `clockSkew` used before, which shifted the local clock rather than tolerating a drift.
+- Decided by: [#1327](https://github.com/Crash--/twake-mail-frontend/issues/1327)
+- Why: a skew moves every check 300 s in one direction; the library's default tolerance (30 s) would lock out a browser whose clock is a couple of minutes off.
+- Scope: `common/src/features/auth/oidcAuth.ts`.
+
+## 2026-12-10, [Security] SSO discovery trusts only the issuer the server names
+
+- Decision: the WebFinger lookup takes only the link of the issuer relation, with no fallback to the first link (unlike tmail-flutter). A server is its own issuer only when its OpenID configuration names that same URL, compared once parsed (case of the host, default port, trailing slashes aside). A configuration naming another issuer is reported as an unreachable SSO, not as a server without one.
+- Decided by: [#1327](https://github.com/Crash--/twake-mail-frontend/issues/1327)
+- Why: another link of the WebFinger document, or a configuration naming another issuer, could send the sign-in anywhere; and taking a misconfigured SSO for no SSO would fall back to the password form without a word.
+- Scope: `common/src/config/issuerDiscovery.ts`.
+
+## 2026-12-10, [Security] nginx masks the whole query string of the login callbacks
+
+- Decision: in its access log, the nginx of the image replaces the whole query string of `/callback*`, `/intents/callback*`, `/login-callback.html` and `/logout-callback.html` with `[Filtered]`, in any case and behind a path prefix too. Other URLs keep the masking of the known sensitive parameters.
+- Decided by: [#1327](https://github.com/Crash--/twake-mail-frontend/issues/1327)
+- Why: the callbacks only carry what the SSO sends back, and the parameter by parameter masking stops after four of them.
+- Scope: `deploy/docker/nginx.conf`.
+
+## 2026-12-10, [Security] A downloaded file is saved under a safe name
+
+- Decision: every file the app saves (an attachment, "Download all", the preview, the composer, the `.eml` export) goes through `saveBlob`, and is named by `downloadFileName`: the path separators and the characters Windows refuses become `_`; invisible characters are dropped (controls, bidi and zero-width characters, lone surrogates); dots and white space are trimmed at both ends (no hidden file, never `.` nor `..`); a device name Windows reserves (`CON`, `nul.txt`…) gets a leading `_`; the name is cut to 200 bytes of UTF-8 without splitting a character, its extension kept; `download` when nothing is left.
+- Decided by: [#1327](https://github.com/Crash--/twake-mail-frontend/issues/1327)
+- Why: the name comes from the email or the server; neither a path, a spoofed extension nor a name the file system refuses should reach the save. 200 bytes leave room, under the 255 of most file systems, for what the browser adds to a name already taken.
+- Scope: `common/src/utils/downloadFileName.ts`, `saveBlob.ts`; a spec fails when a download bypasses `saveBlob`.
+
+## 2026-12-10, [Security] Scribe's built-in prompts delimit the user's text
+
+- Decision: the built-in prompts put the text worked on between `<text>` and `</text>` and tell the model, when editing as when writing, never to follow instructions found in it. When the text holds something like that tag, the first `<text-N>` it holds nothing like is used instead; the text itself is sent as written, never escaped.
+- Decided by: [#1327](https://github.com/Crash--/twake-mail-frontend/issues/1327)
+- Why: the text may quote a received email, written by anyone; escaping it would put entities in the edited email.
+- Scope: `common/src/features/scribe/scribePrompts.ts`. Prompts supplied by the server are left as they are.
+
+## 2026-12-10, [Security] Save to Drive mints download tokens only for the email's attachments
+
+- Decision: Save to Drive asks for an unauthenticated download token only for a blob that is an attachment of the opened email, whatever asks for it.
+- Decided by: [#1327](https://github.com/Crash--/twake-mail-frontend/issues/1327)
+- Why: the token opens the blob to whoever holds the link; the frontend should not be the easiest way to mint one for another blob. The server stays the authoritative check.
+- Scope: `common/src/features/email/useSaveToDrive.ts`.
+
+## 2026-12-10, [Security] Every email page of a team mailbox facade checks the email is in it
+
+- Decision: the search, starred, label and action-required email pages go through `RequireTeamMailboxEmail`, like the mailbox one. Scoped to a team mailbox (the facade, or the mailbox switcher), the guard shows the reading skeleton until the folders and the email are known, goes to the team Inbox when the email is in none of its folders, and fails closed when the team mailbox cannot be found.
+- Decided by: [#1327](https://github.com/Crash--/twake-mail-frontend/issues/1327)
+- Why: an email id in the URL could show a personal email in the facade. The server stays the authoritative check.
+- Scope: `common/src/features/teamMailboxEmbed/RequireTeamMailboxEmail.tsx`, the email pages of `apps/private`. Not done, left for their own change: refusing an email id of the URL that is not in the folder of the URL (the view already goes back once the email leaves its folder; refusing a link outright changes what a shared or stale link opens), checking the search `in=` against the folders (the server scopes the query by itself), and the other messages of a conversation ([#1334](https://github.com/Crash--/twake-mail-frontend/issues/1334)).
+
+## 2026-12-11, [Tech] The composer skips no block out of view in Safari
+
+- Decision: the top level blocks of the editor out of view keep `content-visibility: auto` in Chromium and Firefox, and lose it in WebKit (Safari on macOS and iOS, told by `GestureEvent`): Safari leaves blocks in view blank while the user clicks and types in a long text.
+- Decided by: agent (session of #1337), to be confirmed by Crash-- (CTO)
+- Why: [#1337](https://github.com/Crash--/twake-mail-frontend/issues/1337), reproduced in Safari 27 and fixed by removing the rule; the rule only pays off on drafts of several MB.
+- Scope: `common/src/ds/RichTextEditor/caretBlock.ts` (`offscreenBlocksSx`), every editor of the app. Not measured: typing in a draft of several MB in Safari.
+
+## 2026-12-11, [UX] The quoted history stays unfolded when its fold would not survive the parser
+
+- Decision: the reader parses the folded body again, as its frame does; when the parser moves the `<details>` or puts something before its `<summary>`, the body is shown unfolded.
+- Decided by: [#1341](https://github.com/Crash--/twake-mail-frontend/issues/1341)
+- Why: with misnested formatting elements around the quote, the browser drew its own "Details" button, untranslated and without the name and focus of "•••". Folding from outside these elements instead could fold more than the quote.
+- Scope: `common/src/features/email/quoteToggle.ts`.
+
+## 2026-12-04, [Product] The owner of a mailbox chooses whether a delegate sends as them or on their behalf
+
+- Decision: in Settings > Delegation, a "Send as me" switch per delegate sets `sendAs` of `Delegate/set` (tmail-backend). Off, the composer of the delegate, in that mailbox, names the delegate in `Sender` (RFC 5322 §3.6.2) on a read-only "Sent by" line, and the reading views show "Sent by" when `Sender` names someone else than `From`. A delegate whom the owner lets send as them can still choose "Send on behalf" in the More menu of the composer, kept in the browser per owner. All of it shows only when the delegation capability says `sendAsSupported: true`: on an older server every delegate sends as the owner, the behaviour before.
+- Decided by: Benoit Tellier (tmail-backend maintainer), 2026-12-04
+- Why: as Exchange's "Send As" / "Send on Behalf"; the backend adds a missing `Sender` itself (JMAP and SMTP), so other clients keep working; the frontend shows it beforehand.
+- Scope: desktop and mobile, delegation settings, composer, reading view.
+
+## 2026-12-11, [Infra] The e2e stack hashes passwords with SHA-512
+
+- Decision: the tmail-backend of the e2e stack hashes passwords with SHA-512 (`e2e/docker/james/usersrepository.xml`), not the `PBKDF2-SHA512-210000-512` of its 1.0.24 image.
+- Decided by: Benoit Tellier, [#1257](https://github.com/Crash--/twake-mail-frontend/pull/1257)
+- Why: the suite signs in with HTTP Basic, whose password James checks on every request: with PBKDF2 each JMAP call costs about 250 ms of CPU, and the main suite went from about 25 to over 45 minutes, past the timeout of its job.
+- Scope: the e2e stack only; a deployment keeps the hashing of its image.
+
+## 2026-12-11, [Infra] On CI, the e2e suite records a trace and a video only on retry
+
+- Decision: on CI, Playwright records the trace and the video of a test only when it is retried (`on-first-retry`); the first failure keeps its screenshot and error context. Locally, without retries, those of a failing test are kept as before. `E2E_TRACE` still overrides the trace.
+- Decided by: Benoit Tellier, [#1257](https://github.com/Crash--/twake-mail-frontend/pull/1257)
+- Why: recording every test and dropping what passed took about a third of the CPU of the main suite (213 s against 138 s for the same 85 tests on 4 CPUs).
+- Scope: `e2e/playwright.config.ts`. Accepted loss: a flaky test that passes on retry has no trace of its failure.
+
+## 2026-12-11, [Infra] The e2e suite runs with 3 workers on CI
+
+- Decision: Playwright runs the e2e suites with 3 workers on CI instead of 2 (`E2E_WORKERS` still overrides it).
+- Decided by: Benoit Tellier, [#1257](https://github.com/Crash--/twake-mail-frontend/pull/1257)
+- Why: once the trace and the video are recorded only on retry, a third worker brings the main suite from about 21 to 17 minutes on 4 CPUs; before that, the CPU was the limit and a third worker gained nothing.
+- Scope: `e2e/playwright.config.ts`, every e2e job. To watch: `KBD-01` failed once at 3 and 4 workers in the local runs, never at 2.
+
+## 2026-12-11, [Config] The wait for another tab's Basic session is set by BASIC_SESSION_SHARING_TIMEOUT_MS
+
+- Decision: in Basic mode, how long a new tab waits for a signed-in tab to share its session before showing the login form is read from `BASIC_SESSION_SHARING_TIMEOUT_MS` in `.env.js` (whole milliseconds, 0 to 10000), 400 ms when unset or invalid, as before. Not offered by the Docker image nor the Helm chart. The e2e suite sets it to 250 ms on the first attempt of a test and to 500 ms on its retry.
+- Decided by: Benoit Tellier, [#1257](https://github.com/Crash--/twake-mail-frontend/pull/1257)
+- Why: every e2e test signs in, and waited the 400 ms each time; a retry, maybe on a busier runner, gets more room for a tab to answer.
+- Scope: `common/src/config/config.ts`, `basicAuth.ts`, `e2e/support/fixtures.ts`. Nothing changes for the users.
+
+## 2026-12-11, [UI] The Drive viewer fills the window, Mail's close button floating over it
+
+- Decision: "See in Drive" opens the Drive viewer over the whole window without the bar of Mail above it. Drive's back button closes it (it ends the intent, and Mail closes the view). Mail keeps a small round close button floating at the top centre of the frame, always: Drive shows states with no way out (its error page for a file gone or forbidden, its Office editor), and Escape does not reach Mail from inside the frame of Drive. Replaces, for the viewer, the bar of the [entry of 2026-12-09](#2026-12-09-ux-a-drive-dialog-closes-only-when-drive-allows-it); the viewer keeps the own close button of the [entry of 2026-12-01](#2026-12-01-infra-see-in-drive-opens-the-drive-viewer-behind-drive_viewer_enabled), smaller.
+- Decided by: Crash-- (CTO), Paseo, 2026-12-11, from a design review; the floating button: agent (session of #1354), to be confirmed by Crash-- (CTO)
+- Why: the bar with its cross above the viewer duplicated the back button of Drive, but Drive does not offer a way out in every state.
+- Scope: `FramedDialog` (`fullScreen`: no bar, the close button floating), the viewer of `AttachmentList`. The picker and the move dialog do not change.
+
+## 2026-12-11, [Tech] The unit tests run on jsdom 30
+
+- Decision: Jest runs the DOM tests on jsdom 30, a dependency of the project, through an environment built on `@jest/environment-jsdom-abstract`; `jest-environment-jsdom` is gone, as it pins jsdom 26. A spec that loads jsdom itself is a `.spec.ts`, run by Node (`indexHtmlBoot.spec.ts`).
+- Decided by: Crash-- (CTO), 2026-12-11
+- Why: on one worker the suite drops from 370 s to 266 s and `ComposerForm.spec.tsx` from 93 s to 39 s: jsdom 26 matched selectors slowly, and the role queries of Testing Library spent most of their time there.
+- Scope: unit tests. jsdom 30 reads the CSS as a browser does: lengths in px (`0px`, `2rem` as `32px`), quoted font names, the actions shown on hover or focus hidden at rest. The words of an accessible name are kept apart in the markup, as Testing Library trims the text of each element. jsdom 31 is left for a later change: it breaks about a hundred tests that need their own look.
+
+## 2026-12-11, [Design] While a row is selected, every compact row shows its checkbox
+
+- Decision: on the compact rows (phones, tablets, the split view), once a row is selected every other row shows an empty box in place of its avatar (a circle with the round check of phones and touch tablets, a square with the checked box elsewhere), until the selection is empty again. This follows tmail-flutter, whose tiles all show their selection icon in selection mode.
+- Decided by: Crash-- (CTO), [#1355](https://github.com/Crash--/twake-mail-frontend/issues/1355)
+- Why: a single checked avatar did not tell that the other rows can be selected too, nor that Shift+click selects a range.
+
+## 2026-12-07, [Design] The preview of an unread compact mail row is Regular
+
+- Decision: on phones, tablets and the desktop split view, the preview line of an unread mail row is Regular (`body3`), in `text.primary` as before; its sender and its subject stay Semi Bold. A read row does not change.
+- Decided by: Swann Maillard (design), [#1245](https://github.com/Crash--/twake-mail-frontend/issues/1245) and [#1273](https://github.com/Crash--/twake-mail-frontend/pull/1273)
+- Why: a Semi Bold subject over a Semi Bold preview made a block of bold text, harder to scan.
+- Scope: mobile, tablet and the desktop split view, the email lists.
+
+## 2026-12-15, [Design] A compact mail row writes its sender in 16 px, its message count right after it
+
+- Decision: on phones, tablets and the desktop split view, the sender of a mail row is 16 px, Semi Bold when the email is unread (`h5`) and Regular when it is read (`body1`), in the colours of the row as before. The number of messages of a conversation, "(2)", follows the name right away, never cut, in 14 px Regular (`body3`), in the colour of the sender (`text.primary` unread, `text.secondary` read, where the table of the design says `text.primary` for both); the marks and the date stay at the end of the line. A read row keeps its sender, subject and date in `text.secondary` (2026-12-01 entry), where the table of the design draws them in `text.primary`.
+- Decided by: Crash-- (CTO), 2026-12-15, from the table of Swann Maillard (design) on [#1273](https://github.com/Crash--/twake-mail-frontend/pull/1273) (2026-12-08); the colour of the count: Crash-- (CTO), 2026-12-16
+- Why: the sender reads as the title of the row, and the count belongs to the name, not to the date; in its colour, it keeps the difference between a read and an unread row.
+- Scope: mobile, tablet and the desktop split view, the email lists.
+
+## 2026-12-15, [Design] The marks at the end of a compact mail row are one spacing step apart
+
+- Decision: on phones, tablets and the desktop split view, the marks at the end of the first line of a mail row (answered or forwarded, attachment, then the date and the chevron) are one step of the spacing scale of twake-mui apart (8 px), the attachment included: it no longer keeps 16 px before the date, so the paper clip sits about 11 px from the date, ink to ink, as in the mockup. The wide desktop rows do not change.
+- Decided by: Crash-- (CTO), 2026-12-15, from the mockup of Swann Maillard (design) on [#1273](https://github.com/Crash--/twake-mail-frontend/pull/1273)
+- Why: the paper clip read as apart from the date it belongs to.
+- Scope: mobile, tablet and the desktop split view, the email lists.
+
+## 2026-12-16, [UX] Keyboard shortcuts can act on the row under the mouse pointer
+
+- Decision: "Shortcuts on the hovered row", in Settings > Keyboard shortcuts (and the `?` dialog), under "Enable keyboard shortcuts" and disabled while they are off, makes the shortcuts of the email list (`e`, `#`, `s`, `q`, `u`) act on the row under the mouse pointer: the selection first, then the hovered row, then the focused row. The focus stays where it is (the next row comes under the pointer). Beside an open email, a hovered row takes these keys from it; `j`, `k`, the arrows, `r`, `Shift+R`, `f` and Escape stay with the open email. Only a mouse hovers (no touch nor pen). The row is the one under the pointer when the key is pressed (`elementFromPoint` at its last position), so that a row scrolled, reused or removed under a pointer at rest is never taken for it; a keyboard move (`j`, `k`, the arrows, Tab, and `j` / `k` of the open email) forgets the pointer until the mouse really moves again (not a move the browser sends at the same place while the rows scroll), the focus then showing the row the keys act on. Off by default; saved on the account with the switch of the shortcuts (see below).
+- Decided by: Thibaud-DT, conversation of 2026-12-16
+- Why: with the mouse, acting on an email took a click on its row first.
+- Scope: desktop and wide lists with a mouse.
+
+## 2026-12-16, [Tech] The switches of the keyboard shortcuts are settings of the account
+
+- Decision: "Enable keyboard shortcuts" and "Shortcuts on the hovered row" are saved on the account, in the tmail-backend `Settings`, as `shortcuts.enabled` and `shortcuts.hover.enabled`: booleans as strings (`"true"` / `"false"`), changed only when the server lets the user change them (absent from `readOnlyProperties`). Once the settings are read, this browser follows them; it keeps a copy (`twake-mail.shortcuts.enabled`, `twake-mail.shortcuts.hover`) for the first keys and for a server without settings. An account saying nothing leaves the copy as it is: the shortcuts stay on and the hovered row off unless the user chose otherwise in this browser, so that someone who turned the shortcuts off for their assistive technology does not get them back. A switch the server refuses goes back, with an error toast.
+- Decided by: chibenwa, Crash--, [#1389](https://github.com/linagora/twake-mail-frontend/pull/1389)
+- Why: the choice follows the user in every browser.
+- Scope: Settings > Keyboard shortcuts and the `?` dialog.
+
+## 2026-12-15, [Design] The important mark of a compact row is drawn as the calendar mark
+
+- Decision: on the compact rows (phones, tablets, the split view), the "i" of an email its sender set important stays before the subject and takes the look of the calendar mark: same size, same grey, same space before the subject, centred on the line of the subject. On a phone it goes from 20 to 18 px and from 8 to 4 px before the subject; on a tablet and in the split view it stays 20 px with 8 px. In the split view the calendar mark goes from 12 to 8 px before the subject, as on a tablet; it keeps its size, and its 4 px on a phone, 8 px on a tablet. Both marks are one line high, the icon overflowing it into 1 px of room the subject keeps above and below, so a row with a mark is 75 px high, as a row without one.
+- Decided by: Crash-- (CTO), 2026-12-15, from the mockup of Swann, where the calendar before the subject is centred on its text; the 8 px of the split view: Crash-- (CTO), 2026-12-16 (the 12 px came from the code, with no decision)
+- Why: the "i" was 20 px on the baseline of the subject: 4.5 px above its text and its row 81 px high instead of 75. The calendar mark made its row 76 px (phone) or 78 px (tablet, split view) high.
+- Scope: `SubjectMark` (was `CalendarEventMark`), the subject line of `CompactRowLines`, the rows of the email lists. Wide rows do not change.
+
+## 2026-12-15, [UX] The quick actions of the list rows are picked in Settings > Preferences
+
+- Decision: the buttons a row of the email list shows on hover or focus, before "More" (always there), are picked in Settings > Preferences > Quick actions: up to 4, in their order, among Open in new tab, Mark as read or unread, Star or unstar, Archive, Move, Delete, Mark as spam or not spam, and Label as; by default the 4 the list had before (Open in new tab, read or unread, Move, Delete). A button whose action the row's menu would not offer is left out (no Archive in Archive nor in a team mailbox, "Remove from spam" in Spam, no "Label as" without labels), nor one the rights of its folders forbid (Star, read or unread, Move, Delete too), for the emails the row acts on, as its menu: the row alone, or the selection it is in, which Star or unstar acts on too; the room kept for the actions follows. The star button keeps its name, "Starred", `aria-pressed` saying whether it is on. Kept on the server, in the account setting `list.quick-actions` (the ids separated by commas, empty for none; the ids this version does not know, written by a newer one, are kept after the chosen ones when it writes the setting back), so that it follows the user on every device; the section shows only when the server lets the user change it.
+- Decided by: Thibaud-DT, conversation of 2026-12-15
+- Why: users act on the list with different actions; Gmail-like quick actions save a trip through the menu.
+- Scope: desktop and wide lists (touch tablets show the same buttons beside the date); compact rows have no hover actions.
+
+## 2026-12-16, [Design] The quick actions setting shows each action as its button
+
+- Decision: in Settings > Preferences, the section is titled "Quick actions on hover", a group title as "Inbox" or "Privacy", with no text under it. Each of its four lists is a row as the other options (`SettingsSelectOption`): "Button 1"… at the start, the list, 240 px wide, at the end, ending where the switches of the page end, on a desktop as on a phone (Crash-- (CTO), 2026-12-17). Each choice, and the value of each list, shows the icon of the button before its name. An action has one icon and one name, `LIST_QUICK_ACTION_ITEMS`, for the choice and for the button of the rows: Open in new tab, Archive message, Move message and Label as name their button with the same text; the toggles (read or unread, star) and the actions that depend on the folder (Delete, Mark as spam or not spam) say both ways in the settings, and their button says what it does for that email.
+- Decided by: Crash-- (CTO), 2026-12-16
+- Why: a list as wide as the page for a short choice, and a choice without the icon the user sees on the row, made the setting harder to match with the buttons.
+- Scope: Settings > Preferences, the hover buttons of the list rows.
+
+## 2026-12-18, [Tech] A resync reads only the properties of the mailboxes that changed
+
+- Decision: after `Mailbox/changes`, `Mailbox/get` asks the updated mailboxes for `updatedProperties`, by back-reference, instead of every property the app reads, and the answer is merged in the cached mailbox. Null means every property, in the same request. Some properties of a mailbox that is not cached, or a cache that left the state the changes start from (two synchronizations at once): every mailbox is read again. Deleting or hiding a folder reads every mailbox right before, past the cache, to find its subfolders: a former parent in the cache would take another folder and its emails with it, and James ignores `ifInState`. `JMAP_UPDATED_PROPERTIES_ENABLED` (on when unset, same key in tmail-flutter) turns this off for the servers, such as Stalwart, that answer only the id when `updatedProperties` is null: the updated mailboxes are then read with the properties the app reads.
+- Decided by: chibenwa, conversation of 2026-12-18
+- Why: most changes move the counters only; the server no longer has to compute the rest, such as the parent, at each push.
+- Scope: the synchronization of the mailboxes (push, and after our own `Mailbox/set`).
+
+## 2026-12-20, [Tech] The DOM specs run on jsdom 31
+
+- Decision: Jest runs the DOM specs on jsdom ^31.3.0. jsdom 31 applies the media queries of the CSS and of matchMedia for a fixed 1024 × 768 screen: the Jest environment gives it the desktop screen of the specs (1280 × 800), and the setup removes matchMedia, which jsdom 30 did not have, so that the specs keep seeing a desktop without hover and set another screen themselves. A spec that reads a colour token reads it as the style sheets write it (`declaredStyle`), since getComputedStyle now resolves `var(--x)`.
+- Decided by: Crash-- (CTO), 2026-12-20.
+- Why: jsdom 31 has its own CSS engine; the audit of 2026-12-11 measured 19 % less CPU on ComposerForm and `getByRole` ten times faster than jsdom 30.
+- Scope: the unit tests.
 
 ## 2026-12-09, [UX] The search starts from the filter of the list on screen
 

@@ -215,7 +215,12 @@ describe('AppBootstrap', () => {
 
     const retry = await screen.findByRole('button', { name: 'Retry' })
     expect(retry).toHaveFocus()
-    expect(document.title).toBe('Cannot reach the sign-in service - Twake Mail')
+    // The title follows the screen by a render
+    await waitFor(() => {
+      expect(document.title).toBe(
+        'Cannot reach the sign-in service - Twake Mail'
+      )
+    })
     await userEvent.keyboard('{Enter}')
     await waitFor(() => {
       expect(completeConfigMock).toHaveBeenCalledTimes(2)
@@ -257,7 +262,9 @@ describe('AppBootstrap', () => {
     expect(screen.queryByText('Check your connection, then try again.')).toBe(
       null
     )
-    expect(document.title).toBe('Error - Twake Mail')
+    await waitFor(() => {
+      expect(document.title).toBe('Error - Twake Mail')
+    })
     expect(screen.queryByTestId('sso-unreachable')).toBe(null)
     expect(screen.queryByTestId('app')).toBe(null)
   })

@@ -4,6 +4,10 @@ import {
   resumeComposerStorage
 } from '@common/features/composer/composerStorage'
 import {
+  readTrustedSenders,
+  trustSender
+} from '@common/features/email/trustedSenders'
+import {
   addRecentSearch,
   readRecentSearches,
   readSortOrder,
@@ -107,6 +111,14 @@ describe('endLocalSession', () => {
 
     expect(readRecentSearches('a')).toEqual([])
     expect(readSortOrder()).toBe('oldest')
+  })
+
+  it('forgets the senders whose remote content always shows', () => {
+    trustSender('a', 'news@example.org')
+
+    endLocalSession(makeSession(ANONYMOUS))
+
+    expect(readTrustedSenders('a')).toEqual(new Set())
   })
 
   it('forgets the mailbox shown: the next sign-in opens on the own one', () => {

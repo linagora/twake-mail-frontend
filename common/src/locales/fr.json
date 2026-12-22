@@ -277,7 +277,8 @@
       "openInNewTab": "Ouvrir dans un nouvel onglet",
       "noRecipient": "Aucun destinataire",
       "noSender": "Aucun expéditeur"
-    }
+    },
+    "unavailable": "Ce message n'est pas disponible"
   },
   "push": {
     "newMessages": "Vous avez de nouveaux messages"
@@ -511,7 +512,10 @@
       "restrictedDistributionDisabled": "La diffusion restreinte est désactivée",
       "sendAnonymously": "Envoyer anonymement",
       "anonymousEnabled": "L'envoi anonyme est activé",
-      "anonymousDisabled": "L'envoi anonyme est désactivé"
+      "anonymousDisabled": "L'envoi anonyme est désactivé",
+      "sendOnBehalf": "Envoyer de sa part",
+      "sendOnBehalfEnabled": "Votre adresse apparaîtra comme expéditeur",
+      "sendOnBehalfDisabled": "Le message partira au nom du propriétaire de la boîte"
     },
     "attachmentReminder": {
       "title": "Vous avez oublié la pièce jointe ?",
@@ -543,7 +547,17 @@
         "delete": "Enregistrer et supprimer le brouillon",
         "keep": "Enregistrer et garder le brouillon"
       },
-      "saving": "Enregistrement du modèle"
+      "saving": "Enregistrement du modèle",
+      "untitled": "Nouveau modèle",
+      "saveButton": "Enregistrer",
+      "waitForUploads": "Attendez la fin de l'envoi des pièces jointes",
+      "waitForInsertion": "Attendez la fin de l'insertion du modèle",
+      "close": {
+        "title": "Enregistrer les modifications de ce modèle ?",
+        "message": "Les modifications de ce modèle ne sont pas encore enregistrées.",
+        "save": "Enregistrer",
+        "discard": "Abandonner"
+      }
     },
     "drive": {
       "attach": "Joindre depuis Drive",
@@ -796,6 +810,8 @@
       "help": "Afficher les raccourcis clavier"
     },
     "enable": "Activer les raccourcis clavier",
+    "hoverEnable": "Raccourcis sur la ligne survolée",
+    "hoverDescription": "Dans la liste des messages, les raccourcis s'appliquent au message sous le pointeur de la souris, avant celui qui a le focus.",
     "description": "Les raccourcis d'une seule touche fonctionnent hors des champs de saisie. Désactivez-les s'ils gênent votre aide technique.",
     "or": "ou",
     "key": "Touche",
@@ -892,19 +908,29 @@
       "themeAuto": "Automatique",
       "errorReportingDescription": "Envoyer des rapports de plantage et d'erreur pour que l'équipe d'assistance puisse diagnostiquer les problèmes que vous rencontrez. Vos e-mails, leur contenu et leurs destinataires ne sont jamais inclus.",
       "errorReportingToggle": "Envoyer des rapports d'erreurs",
-      "aiLabelCategorizationDescription": "Appliquer mes libellés sur les e-mails entrants en utilisant leur description",
+      "aiLabelCategorizationDescription": "Chaque e-mail entrant, avec son contenu, est envoyé au service d'IA de votre organisation pour lui appliquer vos libellés selon leur description. Désactivez pour arrêter.",
       "aiLabelCategorizationToggle": "Activer la catégorisation par libellés",
-      "aiScribeDescription": "Utiliser l'IA pour vous aider à rédiger et améliorer vos e-mails",
+      "aiScribeDescription": "Utiliser l'IA pour vous aider à rédiger et améliorer vos e-mails. Quand vous l'utilisez, le texte sur lequel vous la faites travailler est envoyé au service d'IA de votre organisation.",
+      "aiPrivacyNotice": "Comment vos données sont traitées",
       "aiScribeToggle": "Activer AI Scribe",
       "groups": {
         "privacy": "Confidentialité",
         "inbox": "Boîte de réception",
         "smartFeatures": "Fonctions intelligentes",
         "writing": "Rédaction",
-        "teamMailboxes": "Boîtes d'équipe"
+        "teamMailboxes": "Boîtes d'équipe",
+        "quickActions": "Actions rapides au survol"
       },
       "anonymousTeamToggle": "Toujours envoyer anonymement au nom d'une boîte d'équipe",
-      "anonymousTeamDescription": "Les messages envoyés depuis une boîte d'équipe n'incluent pas l'en-tête Sender : les destinataires voient l'adresse de l'équipe, pas la vôtre. Vous pouvez toujours changer ce choix message par message dans le composer."
+      "anonymousTeamDescription": "Les messages envoyés depuis une boîte d'équipe n'incluent pas l'en-tête Sender : les destinataires voient l'adresse de l'équipe, pas la vôtre. Vous pouvez toujours changer ce choix message par message dans le composer.",
+      "quickActionSlot": "Bouton %{number}",
+      "quickActionNone": "Aucun",
+      "quickActions": {
+        "toggleSeen": "Marquer comme lu ou non lu",
+        "toggleStar": "Ajouter ou retirer l'étoile",
+        "remove": "Supprimer",
+        "spam": "Signaler comme spam ou non"
+      }
     },
     "backToMail": "Retour aux e-mails",
     "language": {
@@ -1224,7 +1250,8 @@
       "delete": "Échec de la suppression du destinataire.",
       "localCopy": "Échec de l'activation de la copie locale lors d'un transfert.",
       "load": "Le transfert n'a pas pu être chargé",
-      "ownAddress": "Vous ne pouvez pas transférer vos e-mails vers votre propre adresse"
+      "ownAddress": "Vous ne pouvez pas transférer vos e-mails vers votre propre adresse",
+      "alreadyAdded": "Cette adresse est déjà dans la liste des destinataires"
     },
     "externalWarning": {
       "title": "Vous redirigez les e-mails vers un autre nom de domaine.",
@@ -1631,7 +1658,8 @@
       "otherDomain": "Seules les personnes de %{domain} peuvent recevoir un accès.",
       "alreadyDelegate": "Cette personne a déjà accès.",
       "teamMailbox": "Une boîte d'équipe ne peut pas recevoir d'accès.",
-      "empty": "Saisissez l'adresse de la personne à qui donner l'accès."
+      "empty": "Saisissez l'adresse de la personne à qui donner l'accès.",
+      "sendAs": "Le réglage n'a pas pu être modifié."
     },
     "switcher": {
       "own": "Votre boîte mail",
@@ -1644,7 +1672,16 @@
     },
     "banner": {
       "delegated": "Vous êtes dans la boîte mail de %{name} (%{email}). Les e-mails envoyés d'ici partent au nom de %{name}.",
-      "team": "Vous êtes dans la boîte d'équipe %{name} (%{email}). Les e-mails envoyés d'ici partent de cette adresse."
+      "team": "Vous êtes dans la boîte d'équipe %{name} (%{email}). Les e-mails envoyés d'ici partent de cette adresse.",
+      "delegatedOnBehalf": "Vous êtes dans la boîte mail de %{name} (%{email}). Les e-mails envoyés d'ici partent de la part de %{name} : ils vous indiquent comme expéditeur."
+    },
+    "sendAs": {
+      "label": "Envoyer en mon nom",
+      "of": "Permettre à %{name} d'envoyer en votre nom ; désactivé, ses messages indiquent qu'ils sont envoyés de votre part",
+      "asOwner": "Vous envoyez en son nom",
+      "onBehalf": "Vous envoyez de sa part",
+      "addAsYou": "Cette personne peut envoyer des e-mails en votre nom.",
+      "addOnBehalf": "Cette personne peut seulement envoyer des e-mails de votre part : ses e-mails l'indiquent comme expéditeur."
     }
   },
   "restrictedDistribution": {
@@ -1652,5 +1689,18 @@
     "required": "Imposée par le message d'origine",
     "chipRequired": "Diffusion restreinte, imposée par le message d'origine",
     "bannerDescription": "Ce message ne peut être ni transféré ni imprimé. Une réponse est elle aussi envoyée en diffusion restreinte, aux seuls participants de la conversation."
+  },
+  "templates": {
+    "create": "Créer",
+    "createTooltip": "Créer un modèle",
+    "empty": {
+      "title": "Aucun modèle pour l'instant",
+      "text": "Utilisez « Enregistrer comme modèle » dans l'éditeur. Vos modèles apparaîtront ici."
+    },
+    "row": {
+      "use": "Utiliser le modèle",
+      "edit": "Modifier le modèle",
+      "name": "Modèle"
+    }
   }
 }

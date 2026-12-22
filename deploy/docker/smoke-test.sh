@@ -97,6 +97,14 @@ notes = json.load(sys.stdin).get("notes") or {}
 print("ok" if all(str(notes.get(lang, "")).startswith("- ") for lang in ("en", "fr")) else "missing")
 ' 2>/dev/null || echo invalid)" 'ok'
 expect '/version.json is never cached' "$(header /version.json Cache-Control)" 'no-store*'
+expect '/missing.js is still a 404' \
+  "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/missing.js")" '404'
+expect '/i18n-overrides.js, not mounted, is an empty script' \
+  "$(curl -s -o /dev/null -w '%{http_code} %{content_type} %{size_download}' "$BASE/i18n-overrides.js")" \
+  '200 application/javascript* 0'
+expect '/i18n-overrides.js is never cached' "$(header /i18n-overrides.js Cache-Control)" 'no-store*'
+expect '/i18n-overrides.js has the security headers' \
+  "$(header /i18n-overrides.js X-Content-Type-Options)" 'nosniff'
 for scheme in light dark; do
   expect "the $scheme image of release-notes/ is served" \
     "$(header "/release-notes/whats-new-$scheme.png" Content-Type)" 'image/png'
@@ -131,6 +139,8 @@ expect 'CSP: the Sentry ingest origin of the DSN allowed' "$csp" \
   '*connect-src *https://sentry.example.com;*'
 expect 'source maps are not served' \
   "$(curl -s -o /dev/null -w '%{http_code}' "$BASE${script}.map")" '404'
+expect 'the bundle names no source map' \
+  "$(body "$BASE$script" | grep -q sourceMappingURL && echo named || echo ok)" 'ok'
 expect 'CSP: CSP_FRAME_ANCESTORS used' "$csp" "*frame-ancestors 'self' https://workplace.example.com;*"
 expect 'CSP: no worker-src, no eval, no WebAssembly' \
   "$(printf '%s' "$csp" | grep -qE 'worker-src|unsafe-eval' && echo forbidden || echo ok)" 'ok'
@@ -172,7 +182,7 @@ docker run -d --name "$ENV_FILE_NAME" \
   -p 127.0.0.1::80 -e CSP_WEBFINGER_DISCOVERY=false -e SENTRY_FEEDBACK_ENABLED=true \
   -e "TWAKE_SPACE_URL=https://space.example.com/it's" -e TDRIVE_ENABLED=true \
   -e SAVE_TO_DRIVE_ENABLED=true -e DRIVE_VIEWER_ENABLED=true \
-  -e NEW_VERSION_CHECK_ENABLED=true \
+  -e NEW_VERSION_CHECK_ENABLED=true -e JMAP_UPDATED_PROPERTIES_ENABLED=false \
   -e 'RELEASE_NOTES_URL=https://chat.example.com/rooms/!release%3Aexample.com' \
   -v "$CONFIG_DIR/env.file:/usr/share/nginx/html/assets/env.file:ro" \
   -v "$CONFIG_DIR/logo.svg:/usr/share/nginx/html/assets/assets/images/ic_logo_with_text.svg:ro" \
@@ -190,6 +200,7 @@ expect 'env.file: TDRIVE_ENABLED from the environment' "$env_js" "*var TDRIVE_EN
 expect 'env.file: SAVE_TO_DRIVE_ENABLED from the environment' "$env_js" "*var SAVE_TO_DRIVE_ENABLED = 'true';*"
 expect 'env.file: DRIVE_VIEWER_ENABLED from the environment' "$env_js" "*var DRIVE_VIEWER_ENABLED = 'true';*"
 expect 'env.file: NEW_VERSION_CHECK_ENABLED from the environment' "$env_js" "*var NEW_VERSION_CHECK_ENABLED = 'true';*"
+expect 'env.file: JMAP_UPDATED_PROPERTIES_ENABLED from the environment' "$env_js" "*var JMAP_UPDATED_PROPERTIES_ENABLED = 'false';*"
 expect 'env.file: RELEASE_NOTES_URL from the environment' "$env_js" \
   "*var RELEASE_NOTES_URL = 'https://chat.example.com/rooms/!release%3Aexample.com';*"
 expect 'env.file: trailing comment removed' "$env_js" "*var OIDC_SCOPES = 'openid,profile,email,offline_access';*"

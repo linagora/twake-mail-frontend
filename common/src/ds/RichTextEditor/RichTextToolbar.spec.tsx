@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 
 import { mockViewport, resetViewport } from '@/ds/testing/mockViewport'
 import { renderDs } from '@/ds/testing/renderDs'
+import { declaredStyle } from '@common/testing/declaredStyle'
 
 import { RichTextEditor, type RichTextEditorProps } from './RichTextEditor'
 import type { RichTextEditorLabels } from './types'
@@ -162,7 +163,10 @@ describe('RichTextToolbar controls', () => {
     await choose('Text size 14', '24')
     expect(editor.getHTML()).toContain('font-size: 24px')
     await choose('Font Sans Serif', 'Times New Roman')
-    expect(editor.getHTML()).toContain('font-family: Times New Roman')
+    // Quoted by browsers, bare since jsdom 31
+    expect(editor.getHTML()).toMatch(
+      /font-family: (&quot;Times New Roman&quot;|Times New Roman)/
+    )
     await waitFor(() => {
       expect(
         screen.getByRole('button', { name: 'Font Times New Roman' })
@@ -274,7 +278,7 @@ describe('RichTextToolbar controls', () => {
     const toolbar = screen.getByRole('toolbar', { name: 'Formatting options' })
     expect(getComputedStyle(toolbar).backgroundColor).not.toBe('#FFFFFF')
     expect(
-      getComputedStyle(screen.getByRole('button', { name: 'Bold' })).color
+      declaredStyle(screen.getByRole('button', { name: 'Bold' }), 'color')
     ).toContain('var(--twake-palette-')
 
     await userEvent.click(

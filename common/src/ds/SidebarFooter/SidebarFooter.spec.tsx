@@ -20,6 +20,12 @@ describe('SidebarFooter', () => {
     expect(screen.getByTestId('version')).toHaveTextContent('version 1.2.3')
   })
 
+  it('keeps a space above the version when it is alone', () => {
+    renderDs(<SidebarFooter version="version 1.2.3" versionTestId="version" />)
+
+    expect(screen.getByTestId('version')).toHaveStyle({ marginTop: '12px' })
+  })
+
   it('shows no version line without one', () => {
     renderDs(<SidebarFooter data-testid="footer">Storage</SidebarFooter>)
 

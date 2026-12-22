@@ -1,7 +1,7 @@
 // Cases adapted from Messages (suitenumerique/messages,
 // smart-trailing-block.test.ts), MIT License, Copyright (c) 2025 Direction
 // Interministérielle du Numérique - Gouvernement Français.
-import { Editor } from '@tiptap/core'
+import { Editor, type Extensions } from '@tiptap/core'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import StarterKit from '@tiptap/starter-kit'
 
@@ -21,15 +21,22 @@ function isFooter(node: ProseMirrorNode): boolean {
 const SIGNATURE = '<div data-html-block="signature">-- Me</div>'
 const QUOTE = '<div data-html-block="quote"><blockquote>Hi</blockquote></div>'
 
-function makeEditor(content: string): Editor {
+function makeEditor(content: string, extensions: Extensions = []): Editor {
   return new Editor({
     extensions: [
       StarterKit.configure({ trailingNode: false }),
       HtmlBlock,
+      ...extensions,
       SmartTrailingBlock.configure({ isFooter })
     ],
+    element: document.createElement('div'),
     content
   })
+}
+
+/** An editor where the quote is a quote block the user edits, not a footer */
+function makeQuoteEditor(content: string): Editor {
+  return makeEditor(content, [QuoteBlock])
 }
 
 describe('findTrailingBlock', () => {
@@ -100,15 +107,7 @@ describe('SmartTrailingBlock', () => {
 
 describe('isInEditableBlock', () => {
   it('tells the editable quote after the signature from the gaps around the signature', () => {
-    const editor = new Editor({
-      extensions: [
-        StarterKit.configure({ trailingNode: false }),
-        HtmlBlock,
-        QuoteBlock,
-        SmartTrailingBlock.configure({ isFooter })
-      ],
-      content: `<p>Hello</p>${SIGNATURE}${QUOTE}`
-    })
+    const editor = makeQuoteEditor(`<p>Hello</p>${SIGNATURE}${QUOTE}`)
     const { doc } = editor.state
     // <p>Hello</p> is 7 long, the signature (an atom) 1
     const inQuote = 7 + 1 + 3

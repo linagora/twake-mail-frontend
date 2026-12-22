@@ -18,8 +18,8 @@ import { clearComposerStorage } from './composerStorage'
 
 // The saves are tested with the real delay in draftPolicy.spec.tsx
 jest.mock('./draftPolicy', () => ({
-  LOCAL_SAVE_DELAY_MS: 800,
-  DRAFT_IDLE_MS: 1500
+  LOCAL_SAVE_DELAY_MS: 80,
+  DRAFT_IDLE_MS: 150
 }))
 
 jest.setTimeout(15_000)

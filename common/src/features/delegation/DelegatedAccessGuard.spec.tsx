@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactElement } from 'react'
@@ -17,7 +17,8 @@ import { renderWithProviders } from '@common/testing/renderWithProviders'
 
 import { DelegatedAccessGuard } from './DelegatedAccessGuard'
 
-const DELEGATED_ID = 'account-alice'
+/** Not `FAKE_ACCOUNT_ID`, the user's own account */
+const DELEGATED_ID = 'account-alice-delegated'
 
 const ALICE: FakeContact = {
   id: 'c1',
@@ -42,6 +43,30 @@ function ReloadSession(): ReactElement {
         Reload session
       </button>
     </>
+  )
+}
+
+/** A query of the mailbox shown, retried as in the app, its retry far off */
+function DelegatedFolders(): ReactElement {
+  const client = useJmapClient()
+  const { accountId } = useJmapSession()
+  const query = useQuery({
+    queryKey: ['folders', accountId],
+    queryFn: () => client.call('Mailbox/get', { accountId, ids: null }),
+    retry: 1,
+    retryDelay: 60_000
+  })
+  if (query.isError) return <p role="alert">Folders failed</p>
+  if (query.isPending) return <p>Loading folders</p>
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        void query.refetch()
+      }}
+    >
+      Refetch folders
+    </button>
   )
 }
 
@@ -90,5 +115,34 @@ describe('DelegatedAccessGuard', () => {
     expect(await screen.findByTestId('toast')).toHaveTextContent(
       'You no longer have access to the mailbox of alice@example.com'
     )
+  })
+
+  it('reads the session again on the first refused attempt, before the query shows an error (#1299)', async () => {
+    writeMailboxView(FAKE_USERNAME, {
+      kind: 'delegated',
+      accountId: DELEGATED_ID
+    })
+    const server = makeFakeJmapServer({
+      capabilities: FAKE_DELEGATION_CAPABILITIES,
+      delegatedAccounts: [{ accountId: DELEGATED_ID, name: ALICE.emailAddress }]
+    })
+    renderWithProviders(
+      <>
+        <DelegatedAccessGuard />
+        <DelegatedFolders />
+      </>,
+      { jmapServer: server, withJmapSession: true }
+    )
+    const refetch = await screen.findByRole('button', {
+      name: 'Refetch folders'
+    })
+    server.delegatedAccounts = []
+    server.methodErrors.set('Mailbox/get', 'accountNotFound')
+    await userEvent.click(refetch)
+
+    expect(await screen.findByTestId('toast')).toHaveTextContent(
+      'You no longer have access to the mailbox of alice@example.com'
+    )
+    expect(screen.queryByText('Folders failed')).toBe(null)
   })
 })

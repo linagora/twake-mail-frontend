@@ -72,7 +72,10 @@ export function CalendarPeople({ people }: CalendarPeopleProps): ReactElement {
               >
                 <span className="u-fw-bold">{person.name ?? person.email}</span>
                 {person.name ? (
-                  <SecondaryText component="span">{` <${person.email}>`}</SecondaryText>
+                  <>
+                    {' '}
+                    <SecondaryText component="span">{`<${person.email}>`}</SecondaryText>
+                  </>
                 ) : null}
               </EmailAddressCard>
             )}

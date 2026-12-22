@@ -35,6 +35,7 @@ config:
   workplaceEmbedding: true
   twakeSpaceUrl: https://space.example.com
   forwardWarningMessage: Do not forward "outside" <example.com>
+  jmapUpdatedPropertiesEnabled: false
   tdrive:
     enabled: true
   saveToDrive:
@@ -44,6 +45,7 @@ config:
   newVersionCheck:
     enabled: true
     releaseNotesUrl: https://chat.example.com/rooms/release
+  privacyNoticeUrl: https://example.com/privacy
   extraEnvJs: |
     var SOME_FUTURE_SETTING = 'value'
 csp:

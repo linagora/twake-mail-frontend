@@ -1,6 +1,12 @@
 // Upstream to twake-ui: yes, with `MessageThread`.
 import { Box, ButtonBase, type SxProps, type Theme } from '@linagora/twake-mui'
-import { useId, type ReactElement, type ReactNode, type Ref } from 'react'
+import {
+  useId,
+  type MouseEvent,
+  type ReactElement,
+  type ReactNode,
+  type Ref
+} from 'react'
 
 import {
   FOCUS_RING,
@@ -198,6 +204,19 @@ export function MessageThreadItem({
   const toggleProps = { [MESSAGE_TOGGLE_ATTRIBUTE]: '' }
   const hasHeaderEnd = headerEnd !== undefined && headerEnd !== null
   const isLocked = isExpanded && !isCollapsible
+  const handleBelowClick = (event: MouseEvent<HTMLElement>): void => {
+    // A popover opened from there (a contact card) bubbles through its portal
+    if (
+      !(event.target instanceof Element) ||
+      !event.currentTarget.contains(event.target)
+    ) {
+      return
+    }
+    const isOnControl = event.target.closest('button, a') !== null
+    // Selecting an address ends with a click too
+    const isSelecting = window.getSelection()?.isCollapsed === false
+    if (!isOnControl && !isSelecting) onToggle()
+  }
 
   return (
     <Box
@@ -230,7 +249,12 @@ export function MessageThreadItem({
           )}
         </Box>
         {headerBelow === undefined || headerBelow === null ? null : (
-          <Box sx={isInset ? INSET_HEADER_BELOW_SX : HEADER_BELOW_SX}>
+          // A mouse shortcut to the toggle over the surface of its hover; the
+          // keyboard has the toggle itself
+          <Box
+            sx={isInset ? INSET_HEADER_BELOW_SX : HEADER_BELOW_SX}
+            onClick={isLocked ? undefined : handleBelowClick}
+          >
             {headerBelow}
           </Box>
         )}

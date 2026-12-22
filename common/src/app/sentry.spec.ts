@@ -354,5 +354,35 @@ describe('SentryLifecycle', () => {
 
       expect(sent).toHaveLength(1)
     })
+
+    it('keeps the debug id of the bundle, which finds its source map', async () => {
+      const bundle = 'https://mail.example.com/static/js/index.0a1b2c3d4e.js'
+      const debugId = '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d'
+      const stack = `Error\n    at ${bundle}:1:100`
+      // What the snippet the build injects in each bundle registers
+      const global = globalThis as { _sentryDebugIds?: Record<string, string> }
+      global._sentryDebugIds = { [stack]: debugId }
+      const error = new TypeError('x is undefined')
+      error.stack = `TypeError: x is undefined\n    at render (${bundle}:1:2345)`
+
+      try {
+        await capture(() => {
+          Sentry.captureException(error)
+        })
+      } finally {
+        delete global._sentryDebugIds
+      }
+
+      const event = parseItems(sent[0] ?? '')[0]?.payload as {
+        debug_meta?: { images?: unknown[] }
+        exception?: { values?: { stacktrace?: { frames?: unknown[] } }[] }
+      }
+      expect(event.debug_meta?.images).toEqual([
+        { type: 'sourcemap', code_file: bundle, debug_id: debugId }
+      ])
+      expect(event.exception?.values?.[0]?.stacktrace?.frames).toEqual([
+        expect.objectContaining({ filename: bundle })
+      ])
+    })
   })
 })

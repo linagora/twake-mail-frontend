@@ -40,6 +40,8 @@ const INSET_SCROLL_SX = {
   flex: '1 1 auto',
   minHeight: 0,
   overflowY: 'auto',
+  // Places its absolute content, which would stretch the main content
+  position: 'relative',
   mx: '16px'
 } as const
 

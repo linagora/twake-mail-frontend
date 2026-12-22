@@ -43,7 +43,7 @@ export function InlineAlert({
       data-testid={testId}
       sx={{ overflowWrap: 'anywhere' }}
     >
-      <Box component="span" sx={VISUALLY_HIDDEN}>{`${levelLabel}: `}</Box>
+      <Box component="span" sx={VISUALLY_HIDDEN}>{`${levelLabel}:`}</Box>{' '}
       {children}
     </Alert>
   )

@@ -5,7 +5,7 @@
 // a 56 px row (a 32 px avatar, the name, the address under it), the one
 // shown on the selected tint with a tick at its end. While another mailbox than
 // the user's is shown, a cross beside the pill goes back to theirs.
-import { Icon, Check, CrossSmall, Dropdown } from '@linagora/twake-icons'
+import { Icon, CheckCircle, CrossSmall, Dropdown } from '@linagora/twake-icons'
 import {
   Box,
   ButtonBase,
@@ -244,9 +244,14 @@ export function MailboxSwitcher({
                     {isSelected ? (
                       <Box
                         component="span"
-                        sx={{ display: 'flex', color: 'primary.main' }}
+                        sx={{
+                          display: 'flex',
+                          justifyContent: 'center',
+                          width: 20,
+                          color: 'primary.main'
+                        }}
                       >
-                        <Icon icon={Check} size={20} aria-hidden="true" />
+                        <Icon icon={CheckCircle} size={16} aria-hidden="true" />
                       </Box>
                     ) : null}
                   </MenuItem>

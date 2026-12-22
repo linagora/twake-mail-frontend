@@ -250,10 +250,13 @@ export function ListDetailLayout({
   // On desktops the pane is the scrolling area of the item: the view
   // transition snapshots a pane that does not move with the scroll, which it
   // would otherwise slide over the bars above it. Below, the page scrolls
-  // (the sticky bars stick to it).
+  // (the sticky bars stick to it). A scrolling pane is positioned: its
+  // absolute content (the text of a warning kept for screen readers) would
+  // otherwise be placed by the main content, stretch it, and scroll the
+  // whole page past the end of the item (#1371)
   const singlePaneClassName =
     screenSize === 'desktop'
-      ? 'u-flex u-flex-column u-h-100 u-ov-auto'
+      ? 'u-flex u-flex-column u-h-100 u-ov-auto u-pos-relative'
       : 'u-flex u-flex-column u-h-100'
   const hasDetail = detail !== null && detail !== undefined
   const lastListFocusRef = useRef<HTMLElement | null>(null)
@@ -320,7 +323,10 @@ export function ListDetailLayout({
       >
         {list}
       </SplitListPane>
-      <Box className="u-flex-auto u-h-100 u-ov-auto" sx={ITEM_PANE_SX}>
+      <Box
+        className="u-flex-auto u-h-100 u-ov-auto u-pos-relative"
+        sx={ITEM_PANE_SX}
+      >
         {hasDetail ? detail : placeholder}
       </Box>
     </Box>

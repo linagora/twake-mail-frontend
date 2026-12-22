@@ -105,6 +105,36 @@ test.describe('CMP composer: options of a message', () => {
       await expect(
         mailbox.emailRowImportantIcon('Mark email as important')
       ).toBeVisible()
+      // Centred on the subject, never cut by it, and the line one line high
+      // (with 1 px of room above and below for the mark): the row keeps its
+      // height
+      const subjectLine = mailbox
+        .emailRow('Mark email as important')
+        .getByTestId('email-list-item-subject')
+      const markIcon = mailbox
+        .emailRowImportantIcon('Mark email as important')
+        .locator('svg')
+      const mark = await markIcon.boundingBox()
+      const line = await subjectLine.boundingBox()
+      const lineHeight = await subjectLine.evaluate(element =>
+        parseFloat(getComputedStyle(element).lineHeight)
+      )
+      expect(mark).not.toBe(null)
+      expect(line).not.toBe(null)
+      if (mark !== null && line !== null) {
+        expect(
+          Math.abs(mark.y + mark.height / 2 - (line.y + line.height / 2))
+        ).toBeLessThanOrEqual(1)
+        expect(line.height).toBeLessThanOrEqual(lineHeight + 2.5)
+        // On phones and tablets the mark is inside the subject, which cuts
+        // what overflows it
+        if (test.info().project.name !== 'chromium') {
+          expect(mark.y).toBeGreaterThanOrEqual(line.y - 0.01)
+          expect(mark.y + mark.height).toBeLessThanOrEqual(
+            line.y + line.height + 0.01
+          )
+        }
+      }
       await expect(
         mailbox.emailRowLink('Mark email as important')
       ).toHaveAccessibleName(/Important/)

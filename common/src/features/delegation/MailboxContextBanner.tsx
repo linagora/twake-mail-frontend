@@ -15,7 +15,9 @@ import {
   useMailboxView
 } from '@common/jmap/JmapSessionProvider'
 import { OWN_VIEW } from '@common/jmap/mailboxView'
+import { isSendAsSupported } from '@common/jmap/methodCapabilities'
 
+import { delegatedAccountsQueryOptions, isSendingAs } from './queries'
 import { useContactName } from './useContactNames'
 
 interface ShownMailbox {
@@ -51,8 +53,23 @@ function useTeamMailbox(rootId: string | null): ShownMailbox | null {
 export function MailboxContextBanner(): ReactElement | null {
   const { t } = useI18n()
   const navigate = useNavigate()
-  const { mailAddress } = useJmapSession()
+  const client = useJmapClient()
+  const { mailAddress, ownAccountId, session } = useJmapSession()
+  // Before the server has it, every delegate sends as the owner
+  const isSendAsOffered = isSendAsSupported(session)
   const { view, switchView } = useMailboxView()
+  // Whether the owner lets the user send as them, or only on their behalf
+  const delegatedAccounts = useQuery({
+    ...delegatedAccountsQueryOptions(client, ownAccountId),
+    enabled: view.kind === 'delegated' && isSendAsOffered
+  })
+  const isOnBehalf =
+    isSendAsOffered &&
+    (delegatedAccounts.data ?? []).some(
+      delegation =>
+        delegation.username.toLowerCase() === mailAddress.toLowerCase() &&
+        !isSendingAs(delegation)
+    )
   const ownerName = useContactName(
     view.kind === 'delegated' ? mailAddress : null
   )
@@ -60,10 +77,15 @@ export function MailboxContextBanner(): ReactElement | null {
 
   const message =
     view.kind === 'delegated'
-      ? t('delegation.banner.delegated', {
-          name: ownerName ?? mailAddress,
-          email: mailAddress
-        })
+      ? t(
+          isOnBehalf
+            ? 'delegation.banner.delegatedOnBehalf'
+            : 'delegation.banner.delegated',
+          {
+            name: ownerName ?? mailAddress,
+            email: mailAddress
+          }
+        )
       : view.kind === 'team' && team !== null
         ? t('delegation.banner.team', {
             name: team.name,

@@ -184,6 +184,14 @@ test.describe('DRIVE Twake Drive picker', () => {
       const mailbox = await new LoginPage(page).loginWithDex()
       await openDrivePicker(page, mailbox)
       const dialog = page.getByRole('dialog', { name: 'Twake Drive' })
+      // The picker says by a message whether the dialog may close: Escape
+      // waits until the app has it
+      const expectClosable = async (isClosable: boolean): Promise<void> => {
+        await expect(page.getByTestId('drive-picker-dialog')).toHaveAttribute(
+          'data-closable',
+          String(isClosable)
+        )
+      }
       const frame = page.getByTestId('drive-picker-frame').locator('iframe')
       const picker = page.frameLocator(
         '[data-testid="drive-picker-frame"] iframe'
@@ -240,10 +248,12 @@ test.describe('DRIVE Twake Drive picker', () => {
       ).toHaveCount(0)
       // Busy: Escape, outside the frame, leaves the dialog open
       await picker.getByRole('button', { name: 'Forbid closing' }).click()
+      await expectClosable(false)
       await dialog.focus()
       await page.keyboard.press('Escape')
       await expect(dialog).toBeVisible()
       await picker.getByRole('button', { name: 'Allow closing' }).click()
+      await expectClosable(true)
       await dialog.focus()
       await page.keyboard.press('Escape')
       await expect(dialog).toBeHidden()

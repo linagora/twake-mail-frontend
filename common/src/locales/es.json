@@ -277,7 +277,8 @@
       "openInNewTab": "Abrir en pestaña nueva",
       "noRecipient": "Sin destinatario",
       "noSender": "Sin remitente"
-    }
+    },
+    "unavailable": "Este mensaje no está disponible"
   },
   "push": {
     "newMessages": "Tiene mensajes nuevos"
@@ -511,7 +512,10 @@
       "restrictedDistributionDisabled": "Difusión restringida está desactivada",
       "sendAnonymously": "Enviar de forma anónima",
       "anonymousEnabled": "El envío anónimo está activado",
-      "anonymousDisabled": "El envío anónimo está desactivado"
+      "anonymousDisabled": "El envío anónimo está desactivado",
+      "sendOnBehalf": "Enviar en su nombre",
+      "sendOnBehalfEnabled": "Su dirección aparecerá como remitente",
+      "sendOnBehalfDisabled": "El mensaje saldrá como el titular del buzón"
     },
     "attachmentReminder": {
       "title": "¿Ha olvidado adjuntar un archivo?",
@@ -543,7 +547,17 @@
         "delete": "Guardar y eliminar el borrador",
         "keep": "Guardar y conservar el borrador"
       },
-      "saving": "Guardando la plantilla"
+      "saving": "Guardando la plantilla",
+      "untitled": "Nueva plantilla",
+      "saveButton": "Guardar",
+      "waitForUploads": "Espera a que terminen de subirse los archivos adjuntos",
+      "waitForInsertion": "Espera a que se inserte la plantilla",
+      "close": {
+        "title": "¿Guardar los cambios de esta plantilla?",
+        "message": "Los cambios de esta plantilla aún no se han guardado.",
+        "save": "Guardar",
+        "discard": "Descartar"
+      }
     },
     "drive": {
       "attach": "Adjuntar desde Drive",
@@ -796,6 +810,8 @@
       "help": "Mostrar los atajos de teclado"
     },
     "enable": "Activar los atajos de teclado",
+    "hoverEnable": "Atajos en la fila bajo el puntero",
+    "hoverDescription": "En la lista de correos, los atajos se aplican al correo bajo el puntero del ratón, antes que al que tiene el foco.",
     "description": "Los atajos de una sola tecla funcionan fuera de los campos de texto. Desactívelos si interfieren con su tecnología de asistencia.",
     "or": "o",
     "key": "Tecla",
@@ -892,19 +908,29 @@
       "themeAuto": "Automático",
       "errorReportingDescription": "Enviar informes de fallos y errores para que el equipo de soporte pueda diagnosticar los problemas que encuentre. Nunca se incluyen sus correos, su contenido ni sus destinatarios.",
       "errorReportingToggle": "Enviar informes de errores",
-      "aiLabelCategorizationDescription": "Aplicar mis etiquetas a los correos entrantes según su descripción",
+      "aiLabelCategorizationDescription": "Cada correo entrante, con su contenido, se envía al servicio de IA de su organización para aplicar sus etiquetas según su descripción. Desactívelo para detenerlo.",
       "aiLabelCategorizationToggle": "Activar la clasificación por etiquetas",
-      "aiScribeDescription": "Usar la IA para ayudarle a escribir y mejorar sus correos",
+      "aiScribeDescription": "Usar la IA para ayudarle a escribir y mejorar sus correos. Cuando la usa, el texto con el que le pide trabajar se envía al servicio de IA de su organización.",
+      "aiPrivacyNotice": "Cómo se tratan sus datos",
       "aiScribeToggle": "Activar AI Scribe",
       "groups": {
         "privacy": "Privacidad",
         "inbox": "Bandeja de entrada",
         "smartFeatures": "Funciones inteligentes",
         "writing": "Redacción",
-        "teamMailboxes": "Buzones de equipo"
+        "teamMailboxes": "Buzones de equipo",
+        "quickActions": "Acciones rápidas al pasar el cursor"
       },
       "anonymousTeamToggle": "Enviar siempre de forma anónima como buzón de equipo",
-      "anonymousTeamDescription": "Los mensajes enviados desde un buzón de equipo no incluyen el encabezado Sender: los destinatarios ven la dirección del equipo, no la suya. Puede cambiarlo para cada mensaje en el editor."
+      "anonymousTeamDescription": "Los mensajes enviados desde un buzón de equipo no incluyen el encabezado Sender: los destinatarios ven la dirección del equipo, no la suya. Puede cambiarlo para cada mensaje en el editor.",
+      "quickActionSlot": "Botón %{number}",
+      "quickActionNone": "Ninguno",
+      "quickActions": {
+        "toggleSeen": "Marcar como leído o no leído",
+        "toggleStar": "Destacar o quitar el destacado",
+        "remove": "Eliminar",
+        "spam": "Marcar como spam o no spam"
+      }
     },
     "backToMail": "Volver al correo",
     "language": {
@@ -1224,7 +1250,8 @@
       "delete": "No se pudo quitar el destinatario.",
       "localCopy": "No se pudo modificar la copia local del reenvío.",
       "load": "No se pudo cargar el reenvío",
-      "ownAddress": "No puede reenviar sus correos a su propia dirección"
+      "ownAddress": "No puede reenviar sus correos a su propia dirección",
+      "alreadyAdded": "Esta dirección ya está en la lista de destinatarios"
     },
     "externalWarning": {
       "title": "Está redirigiendo correos a otro dominio.",
@@ -1631,7 +1658,8 @@
       "otherDomain": "Solo las personas de %{domain} pueden recibir acceso.",
       "alreadyDelegate": "Esta persona ya tiene acceso.",
       "teamMailbox": "No se puede dar acceso a un buzón de equipo.",
-      "empty": "Escribe la dirección de la persona a la que dar acceso."
+      "empty": "Escribe la dirección de la persona a la que dar acceso.",
+      "sendAs": "No se pudo cambiar el ajuste."
     },
     "switcher": {
       "own": "Tu buzón",
@@ -1644,7 +1672,16 @@
     },
     "banner": {
       "delegated": "Está en el buzón de %{name} (%{email}). Los correos que envíe desde aquí salen en nombre de %{name}.",
-      "team": "Está en el buzón de equipo %{name} (%{email}). Los correos que envíe desde aquí salen desde esta dirección."
+      "team": "Está en el buzón de equipo %{name} (%{email}). Los correos que envíe desde aquí salen desde esta dirección.",
+      "delegatedOnBehalf": "Está en el buzón de %{name} (%{email}). Los correos que envíe desde aquí salen de parte de %{name} y le muestran a usted como remitente."
+    },
+    "sendAs": {
+      "label": "Enviar como yo",
+      "of": "Permitir que %{name} envíe como usted; si está desactivado, sus mensajes indican que se enviaron en su nombre",
+      "asOwner": "Envía como esta persona",
+      "onBehalf": "Envía en nombre de esta persona",
+      "addAsYou": "Puede enviar correos como usted.",
+      "addOnBehalf": "Solo puede enviar correos en su nombre: sus correos la muestran como remitente."
     }
   },
   "restrictedDistribution": {
@@ -1652,5 +1689,18 @@
     "required": "Exigida por el mensaje original",
     "chipRequired": "Difusión restringida, exigida por el mensaje original",
     "bannerDescription": "Este mensaje no se puede reenviar ni imprimir. Una respuesta también se envía en difusión restringida, solo a los participantes de la conversación."
+  },
+  "templates": {
+    "create": "Crear",
+    "createTooltip": "Crear una plantilla",
+    "empty": {
+      "title": "Aún no hay plantillas",
+      "text": "Guarde como plantilla en el editor. Sus plantillas aparecerán aquí."
+    },
+    "row": {
+      "use": "Usar plantilla",
+      "edit": "Editar plantilla",
+      "name": "Plantilla"
+    }
   }
 }

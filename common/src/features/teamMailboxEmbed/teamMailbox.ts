@@ -30,6 +30,17 @@ export function isInTeamMailbox(
   return !isPersonalMailbox(mailbox) && mailbox.namespace === root.namespace
 }
 
+/** Whether one of the folders of an email belongs to the team mailbox of `root` */
+export function hasTeamFolder(
+  mailboxIds: Readonly<Record<string, boolean>>,
+  mailboxes: readonly MailboxSummary[],
+  root: Pick<MailboxSummary, 'namespace'>
+): boolean {
+  return mailboxes.some(
+    mailbox => mailboxIds[mailbox.id] === true && isInTeamMailbox(mailbox, root)
+  )
+}
+
 /**
  * The folder the facade opens on: the Inbox of the team mailbox (by name,
  * team folders have no role), else its first folder; null without access

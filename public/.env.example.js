@@ -103,6 +103,12 @@ var ALLOWED_LANGUAGES = ''
 // your organisation on forwarding emails outside.
 var FORWARD_WARNING_MESSAGE = ''
 
+// [tmail-flutter] Optional. When the folders change, read only the properties
+// that did (`updatedProperties` of the JMAP `Mailbox/changes`). On when unset.
+// Set it to 'false' for the servers, such as Stalwart, that answer only the id
+// of the folders when `updatedProperties` is null.
+var JMAP_UPDATED_PROPERTIES_ENABLED = 'true'
+
 // Inside an iframe of Twake Workplace, leave the platform top bar to the
 // container, as Twake Calendar does.
 // Has no effect outside an iframe. The Workplace must be allowed to frame the
@@ -133,9 +139,19 @@ var DRIVE_VIEWER_ENABLED = false
 // build than the one running. Off when unset.
 var NEW_VERSION_CHECK_ENABLED = false
 
+// With AUTH_MODE = 'basic', how long a new tab waits for a signed-in tab of
+// the same browser to share its session before showing the login form, in
+// milliseconds (0 to 10000). 400 when unset.
+// var BASIC_SESSION_SHARING_TIMEOUT_MS = 400
+
 // The page where users read every change (http or https), linked under the
 // release notes of that dialog. No link when unset.
 // var RELEASE_NOTES_URL = 'https://chat.example.com/rooms/release-notes'
+
+// The privacy notice of your deployment (http or https), linked next to the
+// AI options of Settings > Preferences, which say what they send to the AI
+// service of the organisation. No link when unset.
+// var PRIVACY_NOTICE_URL = 'https://example.com/privacy'
 
 // Keys of tmail-flutter that this app ignores: APP_GRID_AVAILABLE (the apps
 // are those of the platform top bar), FCM_AVAILABLE, IOS_FCM,

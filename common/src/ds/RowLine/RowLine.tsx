@@ -82,6 +82,8 @@ export function RowLine({
         >
           {primary}
         </Box>
+        {/* Two words in the name of a link: a flex row does not draw it */}
+        {hasSecondary ? ' ' : null}
         {hasSecondary ? (
           <Box
             component="span"

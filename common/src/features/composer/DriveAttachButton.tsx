@@ -112,7 +112,7 @@ export function DriveAttachButton({
       linkLabel: t('composer.drive.addAsLink'),
       attachLabel: t('composer.drive.addAsAttachment'),
       maxFileSize,
-      theme: colorScheme
+      theme: colorScheme === 'dark' ? 'dark' : 'light'
     },
     handleFiles,
     t('composer.drive.frameTitle')

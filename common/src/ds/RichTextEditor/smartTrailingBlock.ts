@@ -135,24 +135,46 @@ export const SmartTrailingBlock = Extension.create<SmartTrailingBlockOptions>({
               ) {
                 return false
               }
-              const info = findTrailingBlock(view.state.doc, isFooter)
+              // The end of a drag that selected text
+              if (
+                view.state.selection instanceof TextSelection &&
+                !view.state.selection.empty
+              ) {
+                return false
+              }
+              const { doc } = view.state
               const position = view.posAtCoords({
                 left: event.clientX,
                 top: event.clientY
               })
+              const isBelowAll =
+                position?.inside === -1 && position.pos === doc.content.size
+              // Below a last block the user writes in (a quote): after it
+              const info =
+                isBelowAll && doc.lastChild && !isFooter(doc.lastChild)
+                  ? {
+                      editableEnd: doc.content.size,
+                      needsParagraph: !doc.lastChild.isTextblock
+                    }
+                  : findTrailingBlock(doc, isFooter)
               // A click in the editable content, or in a block after the
               // footer that is not one (a quote the user edits):
               // ProseMirror's business
               if (position && position.pos < info.editableEnd) return false
               if (
+                !isBelowAll &&
                 position &&
-                isInEditableBlock(view.state.doc, position.pos, isFooter)
+                isInEditableBlock(doc, position.pos, isFooter)
               ) {
                 return false
               }
               // A click on a footer when the content ends with a text
               // block: the mouse selects that block (Delete removes it)
-              if (!info.needsParagraph && lastPointerType === 'mouse') {
+              if (
+                !isBelowAll &&
+                !info.needsParagraph &&
+                lastPointerType === 'mouse'
+              ) {
                 return false
               }
               const { tr, schema } = view.state

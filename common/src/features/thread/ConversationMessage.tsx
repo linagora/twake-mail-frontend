@@ -207,7 +207,8 @@ function ExpandedRecipients({
   const { indent, pullUp } = useRecipientsPlace()
   const [isRecipientsOpen, setIsRecipientsOpen] = useState(false)
   if (detail === null || detail === undefined) return null
-  // Written by someone for the address it is from (a team mailbox)
+  // Written by someone for the address it is from (a team mailbox, a
+  // delegate)
   const sentBy = onBehalfSender(detail)
   const recipientLines = RECIPIENT_LINES.map(line => ({
     ...line,

@@ -42,6 +42,12 @@ export function getCompactRowLayout(
 export const ACTION_SIZE = 32
 
 /**
+ * The mark of a template in the state slot of a wide row, in px: 4 px
+ * around it in the 32 px slot of the star and the unread dot
+ */
+export const TEMPLATE_MARK_SIZE = 24
+
+/**
  * The attachment (20 px and its 8 px margin), the longest list date ("Dec
  * 30, 2025", 12 px) with its 8 px margin, shown beside the actions on a screen
  * without hover
@@ -77,6 +83,12 @@ export function getLeadWidth(isTouch: boolean): number {
 }
 
 /**
+ * The most actions a row shows: the 4 quick actions of the settings
+ * (`MAX_LIST_QUICK_ACTIONS`), then "More"
+ */
+export const MAX_ROW_ACTIONS = 5
+
+/**
  * The cell of the date and the actions. Without hover: the five actions
  * beside the date. With hover, as tmail-flutter's flex line, the
  * preview runs up to the date of each row and up to the actions on hover:
@@ -85,9 +97,10 @@ export function getLeadWidth(isTouch: boolean): number {
  */
 export function getTrailingWidth({ canHover, isTouch }: RowPointer): number {
   if (canHover) return ROW_LAYOUT.paddingX
+  // A column is as wide on every row: room for the most actions a row shows
   return (
     TRAILING_GAP +
-    5 * getButtonSize(isTouch) +
+    MAX_ROW_ACTIONS * getButtonSize(isTouch) +
     ROW_LAYOUT.paddingX +
     DATE_BLOCK_WIDTH
   )
@@ -95,10 +108,16 @@ export function getTrailingWidth({ canHover, isTouch }: RowPointer): number {
 
 /**
  * The room of the actions of a hovered row at the end of the subject, gap
- * before them included: the five actions (32 px, 44 px touch targets)
+ * before them included: `buttonCount` actions (32 px, 44 px touch targets),
+ * the ones this row shows
  */
-export function getHoverActionsRoom(isTouch: boolean): number {
-  return TRAILING_GAP + HOVER_PREVIEW_SPACE + 5 * getButtonSize(isTouch)
+export function getHoverActionsRoom(
+  isTouch: boolean,
+  buttonCount: number
+): number {
+  return (
+    TRAILING_GAP + HOVER_PREVIEW_SPACE + buttonCount * getButtonSize(isTouch)
+  )
 }
 
 /**

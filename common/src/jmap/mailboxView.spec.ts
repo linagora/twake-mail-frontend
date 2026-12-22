@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @jest-environment <rootDir>/common/src/testing/jsdomEnvironment.ts
  */
 import type { Session } from '@linagora/jmap-client-ts'
 

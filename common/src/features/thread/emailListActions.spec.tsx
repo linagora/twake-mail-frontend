@@ -17,6 +17,10 @@ import {
   type FakeEmail,
   type FakeJmapServer
 } from '@common/testing/fakeJmapServer'
+import {
+  FAKE_LINAGORA_CAPABILITIES,
+  installFakeSettings
+} from '@common/testing/fakeLinagora'
 import { renderWithProviders } from '@common/testing/renderWithProviders'
 import { listEmailsOneByOne } from '@common/testing/emailsOneByOne'
 
@@ -655,4 +659,86 @@ describe('Acting on emails of the list', () => {
       }
     }
   )
+})
+
+describe('Quick actions of a row in a selection', () => {
+  listEmailsOneByOne()
+
+  function SearchPage(): ReactElement {
+    return (
+      <ShortcutsProvider>
+        <MailboxPickerProvider>
+          <VirtuosoMockContext.Provider
+            value={{ viewportHeight: 100_000, itemHeight: 56 }}
+          >
+            <EmailList
+              search={{
+                request: {
+                  filter: {},
+                  sort: [{ property: 'receivedAt', isAscending: false }]
+                },
+                emailPath: emailId => `/search/email/${emailId}`,
+                openEmailId: null,
+                empty: <p>Nothing</p>
+              }}
+            />
+          </VirtuosoMockContext.Provider>
+        </MailboxPickerProvider>
+      </ShortcutsProvider>
+    )
+  }
+
+  it('offers only the actions the menu offers for the whole selection', async () => {
+    const server = makeFakeJmapServer({
+      capabilities: FAKE_LINAGORA_CAPABILITIES,
+      mailboxes: [
+        ...makeDefaultMailboxes(),
+        makeMailbox({
+          id: 'mailbox-archive',
+          name: 'Archive',
+          role: 'archive'
+        }),
+        ...makeTeamMailboxes()
+      ],
+      emails: [
+        makeEmail({
+          id: 'mine',
+          subject: 'Mine',
+          mailboxIds: { 'mailbox-inbox': true },
+          receivedAt: '2026-01-02T00:00:00Z'
+        }),
+        makeEmail({
+          id: 'team',
+          subject: 'Of the team',
+          mailboxIds: { 'team-inbox': true },
+          receivedAt: '2026-01-01T00:00:00Z'
+        })
+      ]
+    })
+    installFakeSettings(server, { 'list.quick-actions': 'archive,spam' })
+    renderWithProviders(<SearchPage />, {
+      route: '/search',
+      path: '/search',
+      withJmapSession: true,
+      jmapServer: server
+    })
+    await screen.findByText('Of the team')
+
+    // The row alone: its own folder has Archive and Spam
+    await userEvent.hover(row('Mine'))
+    expect(
+      await within(row('Mine')).findByTestId('email-list-item-archive')
+    ).toBeInTheDocument()
+
+    // With an email of a team mailbox, neither (as its menu)
+    await userEvent.click(checkbox('Mine'))
+    await userEvent.click(checkbox('Of the team'))
+    await userEvent.hover(row('Mine'))
+    await waitFor(() => {
+      expect(within(row('Mine')).queryByTestId('email-list-item-archive')).toBe(
+        null
+      )
+    })
+    expect(within(row('Mine')).queryByTestId('email-list-item-spam')).toBe(null)
+  })
 })

@@ -196,9 +196,24 @@ handled by the refresh flow), and checked in `beforeSend`
 ## Source maps
 
 They are generated only when `SENTRY_URL`, `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`
-and `SENTRY_PROJECT` are given to the build (not at all otherwise), uploaded,
-and deleted from the build output by the plugin. The Dockerfile deletes any
-`*.map` left, and nginx answers 404 to `*.map` requests anyway.
+and `SENTRY_PROJECT` are given to the build (`common/sentryBuildUtils.ts`),
+uploaded under the release `BUILD_VERSION` (the `APP_VERSION` the app gives
+to `Sentry.init`), and deleted from the build output. They are hidden: the
+bundle carries no `sourceMappingURL`. Without one of the four the build makes
+no map and logs a warning; a failed upload logs one too, and the image is
+built without maps. The Dockerfile deletes any `*.map` left, and nginx
+answers 404 to `*.map` requests anyway.
+
+The token is an organization token of Sentry (scope `org:ci`), or a personal
+one with `project:releases` and `org:read`.
+
+- The `Docker image` workflow uploads for the images it pushes (`main` and
+  the tags, when `IMAGE_REPOSITORY` is valid), never for a pull request. It
+  reads the repository variables `SENTRY_URL`, `SENTRY_ORG`,
+  `SENTRY_PROJECT` and the secret `SENTRY_AUTH_TOKEN`.
+- A release is built by that workflow from its tag
+  ([Releasing](deployment.md#releasing)), never by hand: an image built
+  elsewhere has no source maps in Sentry.
 
 ## Content-Security-Policy
 

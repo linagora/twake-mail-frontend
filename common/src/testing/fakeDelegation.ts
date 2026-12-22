@@ -6,6 +6,11 @@ import {
 
 /** Capability of the James delegation extension */
 export const FAKE_DELEGATION_CAPABILITIES = {
+  'urn:apache:james:params:jmap:delegation': { sendAsSupported: true }
+}
+
+/** Of a server that predates `sendAs`: every delegate sends as the owner */
+export const FAKE_DELEGATION_CAPABILITIES_WITHOUT_SEND_AS = {
   'urn:apache:james:params:jmap:delegation': {}
 }
 
@@ -17,6 +22,7 @@ export const FAKE_TEAM_MAILBOXES_CAPABILITIES = {
 interface FakeDelegation {
   id: string
   username: string
+  sendAs?: boolean
 }
 
 function idsOf(value: unknown): string[] {
@@ -35,9 +41,15 @@ export function installFakeDelegation(
   server: FakeJmapServer,
   {
     delegates = [],
-    refused = []
-  }: { delegates?: string[]; refused?: string[] } = {}
-): { delegates: () => string[] } {
+    refused = [],
+    onBehalfOf = []
+  }: {
+    delegates?: string[]
+    refused?: string[]
+    /** The owners of delegated accounts the user only sends on behalf of */
+    onBehalfOf?: string[]
+  } = {}
+): { delegates: () => string[]; sendAs: () => Record<string, boolean> } {
   let next = 0
   let current: FakeDelegation[] = delegates.map(username => ({
     id: `delegate-${(next += 1)}`,
@@ -67,8 +79,34 @@ export function installFakeDelegation(
         continue
       }
       const id = `delegate-${(next += 1)}`
-      current = [...current, { id, username }]
+      const sendAs =
+        typeof value === 'object' && value !== null && 'sendAs' in value
+          ? value.sendAs !== false
+          : true
+      current = [...current, { id, username, sendAs }]
       created[creationId] = { id }
+    }
+    const updated: Record<string, unknown> = {}
+    const notUpdated: Record<string, unknown> = {}
+    const update: [string, unknown][] =
+      typeof args.update === 'object' && args.update !== null
+        ? Object.entries(args.update as Record<string, unknown>)
+        : []
+    for (const [id, patch] of update) {
+      if (!current.some(delegation => delegation.id === id)) {
+        notUpdated[id] = { type: 'notFound' }
+        continue
+      }
+      const sendAs =
+        typeof patch === 'object' && patch !== null && 'sendAs' in patch
+          ? patch.sendAs === true
+          : null
+      current = current.map(delegation =>
+        delegation.id === id && sendAs !== null
+          ? { ...delegation, sendAs }
+          : delegation
+      )
+      updated[id] = null
     }
     const destroy = idsOf(args.destroy)
     current = current.filter(delegation => !destroy.includes(delegation.id))
@@ -77,6 +115,8 @@ export function installFakeDelegation(
       newState: 'delegation-2',
       created,
       notCreated,
+      updated,
+      notUpdated,
       destroyed: destroy
     }
   })
@@ -84,7 +124,8 @@ export function installFakeDelegation(
     get(
       server.delegatedAccounts.map(account => ({
         id: `delegated-${account.accountId}`,
-        username: account.name
+        username: account.name,
+        ...(onBehalfOf.includes(account.name) ? { sendAs: false } : {})
       }))
     )
   )
@@ -99,7 +140,16 @@ export function installFakeDelegation(
       destroyed: destroy
     }
   })
-  return { delegates: () => current.map(delegation => delegation.username) }
+  return {
+    delegates: () => current.map(delegation => delegation.username),
+    sendAs: () =>
+      Object.fromEntries(
+        current.map(delegation => [
+          delegation.username,
+          delegation.sendAs !== false
+        ])
+      )
+  }
 }
 
 /**

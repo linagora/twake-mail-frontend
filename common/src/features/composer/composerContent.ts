@@ -6,6 +6,7 @@ import {
   plainTextToHtml
 } from '@common/features/email/emailBody'
 import { isInlineImageType } from '@common/features/email/attachmentPreview'
+import { withoutBodyParts } from '@common/features/email/bodyParts'
 import type { IdentitySummary } from '@common/features/identities/queries'
 import { normalizeCid } from '@common/features/email/sanitizeEmailHtml'
 import { isRestricted } from '@common/features/labels/restrictedDistribution'
@@ -148,6 +149,15 @@ export function identityBcc(
   return toRecipients(identity?.bcc)
 }
 
+const EMPTY_LINE = '<p></p>'
+
+/** Empty lines at the end are no change: a click below the quote adds one */
+function withoutTrailingEmptyLines(html: string): string {
+  let end = html.length
+  while (html.endsWith(EMPTY_LINE, end)) end -= EMPTY_LINE.length
+  return html.slice(0, end)
+}
+
 /** What makes two states of a message different */
 export function fingerprint(
   identityId: string | null,
@@ -161,7 +171,7 @@ export function fingerprint(
     identityId,
     recipients,
     subject,
-    storageHtml,
+    withoutTrailingEmptyLines(storageHtml),
     options.requestReadReceipt,
     options.isImportant,
     options.isRestricted,
@@ -418,8 +428,9 @@ export async function loadDraftContent(
     fetchHTMLBodyValues: true
   })
   // SAFETY: the header property asked above comes back under its name
-  const email = response.list[0] as DraftEmail | undefined
-  if (!email) throw new Error(`Draft ${draftId} not found`)
+  const found = response.list[0] as DraftEmail | undefined
+  if (!found) throw new Error(`Draft ${draftId} not found`)
+  const email = withoutBodyParts(found)
   // Its HTML comes from the server, maybe from someone else: sanitized as
   // a quote, its own blocks (signature, Drive cards) given back
   const html = sanitizeDraftHtml(draftHtml(email), { isForeign: asNew })

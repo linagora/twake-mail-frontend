@@ -10,7 +10,12 @@ import {
 } from '@common/testing/composerHarness'
 import {
   FAKE_ACCOUNT_ID,
-  makeFakeJmapServer
+  makeBodyPart,
+  makeDefaultMailboxes,
+  makeEmailWithBody,
+  makeFakeJmapServer,
+  makeMailbox,
+  type FakeJmapServer
 } from '@common/testing/fakeJmapServer'
 import {
   installFakeUploads,
@@ -21,8 +26,8 @@ import { clearComposerStorage } from './composerStorage'
 
 // The saves are tested with the real delay in draftPolicy.spec.tsx
 jest.mock('./draftPolicy', () => ({
-  LOCAL_SAVE_DELAY_MS: 800,
-  DRAFT_IDLE_MS: 1500
+  LOCAL_SAVE_DELAY_MS: 80,
+  DRAFT_IDLE_MS: 150
 }))
 
 // Apart from ComposerForm.spec.tsx: at the end of that file, its jsdom had
@@ -132,6 +137,202 @@ describe('ComposerForm', () => {
       ).toBe(null)
     })
 
+    const pdf = (name: string): File =>
+      new File([`content of ${name}`], name, { type: 'application/pdf' })
+
+    const attach = async (
+      composer: HTMLElement,
+      ...files: File[]
+    ): Promise<void> => {
+      await userEvent.upload(
+        within(composer).getByTestId('composer-file-input'),
+        files
+      )
+    }
+
+    const waitForStatuses = async (
+      composer: HTMLElement,
+      statuses: string[]
+    ): Promise<void> => {
+      await waitFor(() => {
+        expect(
+          within(composer)
+            .getAllByTestId('composer-attachment-item')
+            .map(item => item.getAttribute('data-status'))
+        ).toEqual(statuses)
+      })
+    }
+
+    const clickButton = async (
+      composer: HTMLElement,
+      name: string
+    ): Promise<void> => {
+      await userEvent.click(within(composer).getByRole('button', { name }))
+    }
+
+    /** Name and content of the files of the only email of `emails` */
+    const filesOf = (
+      jmapServer: FakeJmapServer,
+      emails: FakeJmapServer['emails']
+    ): (string | null | undefined)[][] => {
+      expect(emails).toHaveLength(1)
+      return (emails[0]?.attachments ?? []).map(part => [
+        part.name,
+        jmapServer.blobs.get(part.blobId ?? '')
+      ])
+    }
+
+    /** Saves the draft, `meanwhile` running before the server answers */
+    const saveWhile = async (
+      jmapServer: FakeJmapServer,
+      composer: HTMLElement,
+      meanwhile: () => Promise<void>
+    ): Promise<void> => {
+      const release = jmapServer.holdRequests('Email/set')
+      await clickButton(composer, 'Save as draft')
+      await within(composer).findByText('Saving…')
+      await meanwhile()
+      act(release)
+      await waitFor(() => {
+        expect(within(composer).queryByText('Saving…')).toBe(null)
+      })
+    }
+
+    it('keeps the content of a file when another one is removed during a save', async () => {
+      const jmapServer = makeFakeJmapServer()
+      uploads = installFakeUploads(jmapServer)
+      renderComposer(jmapServer)
+      const composer = await openComposer()
+      await attach(composer, pdf('a.pdf'), pdf('b.pdf'))
+      await waitForStatuses(composer, ['done', 'done'])
+
+      await saveWhile(jmapServer, composer, () =>
+        clickButton(composer, 'Remove a.pdf')
+      )
+      await clickButton(composer, 'Save as draft')
+
+      await waitFor(() => {
+        expect(filesOf(jmapServer, draftsOf(jmapServer))).toEqual([
+          ['b.pdf', 'content of b.pdf']
+        ])
+      })
+    })
+
+    it('sends the content of a file when another one was removed during a save', async () => {
+      const jmapServer = makeFakeJmapServer()
+      uploads = installFakeUploads(jmapServer)
+      renderComposer(jmapServer)
+      const composer = await openComposer()
+      await fill(composer, { to: 'bob@example.com', subject: 'Report' })
+      await attach(composer, pdf('a.pdf'), pdf('b.pdf'))
+      await waitForStatuses(composer, ['done', 'done'])
+
+      await saveWhile(jmapServer, composer, () =>
+        clickButton(composer, 'Remove a.pdf')
+      )
+      await clickButton(composer, 'Send')
+
+      await waitFor(() => {
+        expect(jmapServer.submitted).toHaveLength(1)
+      })
+      expect(
+        filesOf(
+          jmapServer,
+          jmapServer.emails.filter(email => 'mailbox-sent' in email.mailboxIds)
+        )
+      ).toEqual([['b.pdf', 'content of b.pdf']])
+    })
+
+    it('keeps the content of the files when an upload ends during a save', async () => {
+      const jmapServer = makeFakeJmapServer()
+      uploads = installFakeUploads(jmapServer)
+      uploads.hold()
+      renderComposer(jmapServer)
+      const composer = await openComposer()
+      await attach(composer, pdf('a.pdf'), pdf('b.pdf'))
+      await waitForStatuses(composer, ['uploading', 'uploading'])
+      act(() => {
+        uploads?.held[1]?.finish()
+      })
+      await waitForStatuses(composer, ['uploading', 'done'])
+
+      await saveWhile(jmapServer, composer, async () => {
+        act(() => {
+          uploads?.held[0]?.finish()
+        })
+        await waitForStatuses(composer, ['done', 'done'])
+      })
+      await clickButton(composer, 'Save as draft')
+
+      await waitFor(() => {
+        expect(filesOf(jmapServer, draftsOf(jmapServer))).toEqual([
+          ['a.pdf', 'content of a.pdf'],
+          ['b.pdf', 'content of b.pdf']
+        ])
+      })
+    })
+
+    it('saves again with the file of the version just saved, when asked while saving', async () => {
+      const jmapServer = makeFakeJmapServer()
+      uploads = installFakeUploads(jmapServer)
+      renderComposer(jmapServer)
+      const composer = await openComposer()
+      await userEvent.upload(
+        within(composer).getByTestId('composer-file-input'),
+        new File(['report'], 'report.pdf', { type: 'application/pdf' })
+      )
+      await waitFor(() => {
+        expect(
+          within(composer).getByTestId('composer-attachment-item')
+        ).toHaveAttribute('data-status', 'done')
+      })
+      const subject = within(composer).getByTestId('composer-subject-input')
+      const saveButton = within(composer).getByRole('button', {
+        name: 'Save as draft'
+      })
+      /** The blobs of the files of each version sent, by its subject */
+      const sentBlobs = (): unknown[] =>
+        jmapServer.requests
+          .flatMap(request => request.methodCalls)
+          .flatMap(([name, args]) => {
+            const { create } = args as {
+              create?: {
+                draft?: { subject: string; attachments: { blobId: string }[] }
+              }
+            }
+            return name === 'Email/set' && create?.draft
+              ? [
+                  [
+                    create.draft.subject,
+                    create.draft.attachments.map(file => file.blobId)
+                  ]
+                ]
+              : []
+          })
+
+      const release = jmapServer.holdRequests('Email/set')
+      await userEvent.type(subject, 'First')
+      await userEvent.click(saveButton)
+      await waitFor(() => {
+        expect(sentBlobs()).toHaveLength(1)
+      })
+      await userEvent.type(subject, ' again')
+      await userEvent.click(saveButton)
+      release()
+
+      await waitFor(() => {
+        expect(draftsOf(jmapServer).map(draft => draft.subject)).toEqual([
+          'First again'
+        ])
+      })
+      // The upload, then the part of the first version: the blobs of a
+      // version go with it
+      expect(sentBlobs()).toEqual([
+        ['First', [expect.not.stringContaining('email-created')]],
+        ['First again', ['email-created-1_3']]
+      ])
+    })
+
     it('previews an uploaded file from its chip, and downloads one it cannot preview', async () => {
       const click = jest
         .spyOn(HTMLAnchorElement.prototype, 'click')
@@ -209,7 +410,10 @@ describe('ComposerForm', () => {
       await waitFor(() => {
         expect(draftsOf(jmapServer)[0]?.attachments).toEqual([
           expect.objectContaining({ name: 'utf8.txt', charset: 'UTF-8' }),
-          expect.objectContaining({ name: 'latin1.txt', charset: 'ISO-8859-1' })
+          expect.objectContaining({
+            name: 'latin1.txt',
+            charset: 'ISO-8859-1'
+          })
         ])
       })
     })
@@ -341,6 +545,140 @@ describe('ComposerForm', () => {
       await waitFor(() => {
         expect(jmapServer.submitted).toHaveLength(1)
       })
+    })
+
+    it('keeps "Save" of a template disabled while a file uploads, and saves nothing meanwhile', async () => {
+      const jmapServer = makeFakeJmapServer()
+      uploads = installFakeUploads(jmapServer)
+      uploads.hold()
+      renderComposer(jmapServer)
+      const composer = await openComposer('New template')
+      const emailCount = jmapServer.emails.length
+      await userEvent.upload(
+        within(composer).getByTestId('composer-file-input'),
+        new File(['pdf'], 'a.pdf', { type: 'application/pdf' })
+      )
+      await within(composer).findByRole('progressbar', {
+        name: 'Uploading a.pdf'
+      })
+      const save = within(composer).getByRole('button', { name: 'Save' })
+      expect(save).toBeDisabled()
+
+      // Ctrl/⌘+Enter saves too: refused, said in a toast
+      await userEvent.click(
+        within(composer).getByRole('textbox', { name: 'Message body' })
+      )
+      await userEvent.keyboard('{Control>}{Enter}{/Control}')
+      expect(
+        await screen.findAllByText(
+          'Wait for the attachments to finish uploading'
+        )
+      ).not.toHaveLength(0)
+      expect(jmapServer.emails).toHaveLength(emailCount)
+
+      act(() => {
+        uploads?.held[0]?.finish()
+      })
+      await waitFor(() => {
+        expect(save).toBeEnabled()
+      })
+    })
+
+    it('asks before closing a template whose only change is a file still uploading', async () => {
+      const jmapServer = makeFakeJmapServer()
+      uploads = installFakeUploads(jmapServer)
+      uploads.hold()
+      renderComposer(jmapServer)
+      const composer = await openComposer('New template')
+      await userEvent.upload(
+        within(composer).getByTestId('composer-file-input'),
+        new File(['pdf'], 'a.pdf', { type: 'application/pdf' })
+      )
+      await within(composer).findByRole('progressbar', {
+        name: 'Uploading a.pdf'
+      })
+
+      await userEvent.click(
+        within(composer).getByRole('button', { name: 'Close' })
+      )
+
+      expect(
+        await screen.findByRole('dialog', {
+          name: 'Save the changes to this template?'
+        })
+      ).toBeInTheDocument()
+    })
+
+    it('attaches the file of a template whose namesake failed to upload', async () => {
+      const jmapServer = makeFakeJmapServer({
+        mailboxes: [
+          ...makeDefaultMailboxes(),
+          makeMailbox({ id: 'mailbox-templates', name: 'Templates' })
+        ],
+        emails: [
+          makeEmailWithBody(
+            {
+              id: 'template-1',
+              mailboxIds: { 'mailbox-templates': true },
+              keywords: { $seen: true },
+              subject: 'Weekly report',
+              attachments: [
+                makeBodyPart({
+                  partId: '2',
+                  blobId: 'blob-big',
+                  type: 'application/zip',
+                  name: 'big.zip',
+                  size: 3,
+                  disposition: 'attachment'
+                })
+              ]
+            },
+            { html: '<div>Done this week:</div>' }
+          )
+        ]
+      })
+      uploads = installFakeUploads(jmapServer)
+      renderComposer(jmapServer)
+      const composer = await openComposer()
+      await failUpload(composer, uploads)
+
+      await userEvent.click(
+        within(composer).getByRole('button', { name: 'More' })
+      )
+      await userEvent.click(
+        screen.getByRole('menuitem', { name: 'Insert template' })
+      )
+      const picker = await screen.findByRole('dialog', {
+        name: 'Insert a template'
+      })
+      await userEvent.click(
+        await within(picker).findByRole('option', { name: /Weekly report/ })
+      )
+
+      await waitFor(() => {
+        expect(
+          within(composer)
+            .getAllByTestId('composer-attachment-item')
+            .map(item => item.getAttribute('data-status'))
+        ).toEqual(['failed', 'done'])
+      })
+    })
+
+    it('keeps "Save" of a template disabled with a failed file, and says why', async () => {
+      const jmapServer = makeFakeJmapServer()
+      uploads = installFakeUploads(jmapServer)
+      renderComposer(jmapServer)
+      const composer = await openComposer('New template')
+      await failUpload(composer, uploads)
+
+      const save = within(composer).getByRole('button', { name: 'Save' })
+      expect(save).toBeDisabled()
+      const wrapper = save.parentElement
+      if (wrapper === null) throw new Error('No tooltip wrapper')
+      await userEvent.hover(wrapper)
+      expect(await screen.findByRole('tooltip')).toHaveTextContent(
+        'Attachment not uploaded'
+      )
     })
 
     it('uploads the failed files again instead of sending', async () => {
@@ -477,7 +815,9 @@ describe('ComposerForm', () => {
         Array.from(
           { length: 10 },
           (_, index) =>
-            new File(['x'], `file-${String(index)}.txt`, { type: 'text/plain' })
+            new File(['x'], `file-${String(index)}.txt`, {
+              type: 'text/plain'
+            })
         )
       )
 

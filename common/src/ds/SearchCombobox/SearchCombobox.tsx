@@ -521,13 +521,15 @@ export function SearchCombobox({
                             <Box className="u-flex-auto u-ov-hidden">
                               <Box sx={LINE_SX}>
                                 {option.hint === undefined ? null : (
-                                  <Typography
-                                    component="span"
-                                    variant="caption"
-                                    sx={HINT_SX}
-                                  >
-                                    {option.hint}
-                                  </Typography>
+                                  <>
+                                    <Typography
+                                      component="span"
+                                      variant="caption"
+                                      sx={HINT_SX}
+                                    >
+                                      {option.hint}
+                                    </Typography>{' '}
+                                  </>
                                 )}
                                 <Typography
                                   component="span"
@@ -546,6 +548,7 @@ export function SearchCombobox({
                                 >
                                   {option.label}
                                 </Typography>
+                                {option.detail === undefined ? null : ' '}
                                 {option.detail === undefined ? null : (
                                   <Typography
                                     component="span"

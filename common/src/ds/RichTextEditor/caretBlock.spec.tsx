@@ -2,7 +2,11 @@ import { Editor } from '@tiptap/core'
 import { TextSelection } from '@tiptap/pm/state'
 import StarterKit from '@tiptap/starter-kit'
 
-import { CARET_BLOCK_ATTRIBUTE, CaretBlock } from './caretBlock'
+import {
+  CARET_BLOCK_ATTRIBUTE,
+  CaretBlock,
+  offscreenBlocksSx
+} from './caretBlock'
 
 function makeEditor(content: string): Editor {
   return new Editor({
@@ -68,5 +72,26 @@ describe('CaretBlock', () => {
 
     expect(caretBlockTexts(editor)).toEqual(['1', '2', '3', '6', '7', '8'])
     editor.destroy()
+  })
+})
+
+describe('offscreenBlocksSx', () => {
+  it('skips the blocks out of view, except around the caret', () => {
+    expect(offscreenBlocksSx(window)).toEqual({
+      '& .ProseMirror > *': {
+        contentVisibility: 'auto',
+        containIntrinsicSize: 'auto 300px'
+      },
+      [`& .ProseMirror > [${CARET_BLOCK_ATTRIBUTE}]`]: {
+        contentVisibility: 'visible'
+      }
+    })
+  })
+
+  it('skips nothing in WebKit, which leaves blocks in view blank (#1337)', () => {
+    const webKitWindow = Object.assign(Object.create(window) as Window, {
+      GestureEvent: class {}
+    })
+    expect(offscreenBlocksSx(webKitWindow)).toEqual({})
   })
 })

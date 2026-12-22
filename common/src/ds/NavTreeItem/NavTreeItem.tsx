@@ -269,6 +269,7 @@ export function NavTreeItem({
             >
               {label}
             </Box>
+            {hasSecondary ? ' ' : null}
             {hasSecondary ? (
               // On the row, under the name, as wide as the row: out of the
               // width of the name, which the arrow follows
@@ -301,7 +302,10 @@ export function NavTreeItem({
             </Box>
           )}
           {countText === undefined ? null : (
-            <span className="u-visuallyhidden"> {countText}</span>
+            <>
+              {' '}
+              <span className="u-visuallyhidden">{countText}</span>
+            </>
           )}
         </NavLink>
       </Tooltip>

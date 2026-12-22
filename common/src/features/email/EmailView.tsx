@@ -113,7 +113,8 @@ function EmailContent({
   const subjectRef = useRef<HTMLHeadingElement>(null)
   const senderCardRef = useRef<HTMLButtonElement>(null)
   const [isRecipientsOpen, setIsRecipientsOpen] = useState(false)
-  // Written by someone for the address it is from (a team mailbox)
+  // Written by someone for the address it is from (a team mailbox, a
+  // delegate)
   const sentBy = onBehalfSender(email)
   const recipientLines = RECIPIENT_LINES.map(line => ({
     ...line,

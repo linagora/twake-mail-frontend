@@ -88,13 +88,13 @@ export function EmailMessageBody({
   const { refetch } = useEmail(email.id)
   const downloadEml = useDownloadEml()
   const inlineImages = useInlineImageUrls(email.attachments, referencedCids)
-  const trustedSender = useTrustedSender(sender?.email ?? null)
+  const { accountId, mailAddress } = useJmapSession()
+  const trustedSender = useTrustedSender(accountId, sender?.email ?? null)
   const calendar = useCalendarInvitation(email.attachments)
   const { openComposer } = useComposer()
   const [isRemoteContentShown, showRemoteContent] = useRemoteContentConsent(
     email.id
   )
-  const { mailAddress } = useJmapSession()
   const isAlwaysShown = useShowsRemoteImages()
   const allowRemoteContent = allowsRemoteContent({
     isAlwaysShown,

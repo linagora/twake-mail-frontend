@@ -1,5 +1,5 @@
 import { Icon, Cross } from '@linagora/twake-icons'
-import { Typography } from '@linagora/twake-mui'
+import { Paper, Typography } from '@linagora/twake-mui'
 import type { IntentServiceAPI } from 'cozy-interapp'
 import {
   Suspense,
@@ -102,7 +102,9 @@ export function ComposeIntentPage({
   if (isSettled) return null
 
   return (
-    <div
+    <Paper
+      square
+      elevation={0}
       className="u-flex u-flex-column u-h-100 u-ov-hidden"
       data-testid="compose-intent"
     >
@@ -137,6 +139,6 @@ export function ComposeIntentPage({
           />
         </Suspense>
       </PlatformProvider>
-    </div>
+    </Paper>
   )
 }

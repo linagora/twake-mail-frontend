@@ -277,7 +277,8 @@
       "openInNewTab": "Apri in una nuova scheda",
       "noRecipient": "Nessun destinatario",
       "noSender": "Nessun mittente"
-    }
+    },
+    "unavailable": "Questo messaggio non è disponibile"
   },
   "push": {
     "newMessages": "Hai nuovi messaggi"
@@ -511,7 +512,10 @@
       "restrictedDistributionDisabled": "Diffusione limitata è disattivata",
       "sendAnonymously": "Invia in modo anonimo",
       "anonymousEnabled": "L'invio anonimo è attivato",
-      "anonymousDisabled": "L'invio anonimo è disattivato"
+      "anonymousDisabled": "L'invio anonimo è disattivato",
+      "sendOnBehalf": "Invia per conto",
+      "sendOnBehalfEnabled": "Il tuo indirizzo apparirà come mittente",
+      "sendOnBehalfDisabled": "Il messaggio partirà a nome del titolare della casella"
     },
     "attachmentReminder": {
       "title": "Hai dimenticato di allegare un file?",
@@ -543,7 +547,17 @@
         "delete": "Salva ed elimina la bozza",
         "keep": "Salva e mantieni la bozza"
       },
-      "saving": "Salvataggio del modello"
+      "saving": "Salvataggio del modello",
+      "untitled": "Nuovo modello",
+      "saveButton": "Salva",
+      "waitForUploads": "Attendi il termine del caricamento degli allegati",
+      "waitForInsertion": "Attendi l'inserimento del modello",
+      "close": {
+        "title": "Salvare le modifiche a questo modello?",
+        "message": "Le modifiche a questo modello non sono ancora salvate.",
+        "save": "Salva",
+        "discard": "Scarta"
+      }
     },
     "drive": {
       "attach": "Allega da Drive",
@@ -796,6 +810,8 @@
       "help": "Mostra le scorciatoie da tastiera"
     },
     "enable": "Attiva le scorciatoie da tastiera",
+    "hoverEnable": "Scorciatoie sulla riga sotto il puntatore",
+    "hoverDescription": "Nell'elenco delle email, le scorciatoie agiscono sull'email sotto il puntatore del mouse, prima di quella che ha il focus.",
     "description": "Le scorciatoie a tasto singolo funzionano fuori dai campi di testo. Disattivale se interferiscono con la tua tecnologia assistiva.",
     "or": "o",
     "key": "Tasto",
@@ -892,19 +908,29 @@
       "themeAuto": "Automatico",
       "errorReportingDescription": "Invia rapporti su arresti anomali ed errori affinché il team di supporto possa diagnosticare i problemi che riscontri. Le tue email, il loro contenuto e i loro destinatari non sono mai inclusi.",
       "errorReportingToggle": "Invia segnalazioni di errore",
-      "aiLabelCategorizationDescription": "Applica le mie etichette alle email in arrivo in base alla loro descrizione",
+      "aiLabelCategorizationDescription": "Ogni email in arrivo, con il suo contenuto, viene inviata al servizio di IA della tua organizzazione per applicare le tue etichette in base alla loro descrizione. Disattiva per interrompere.",
       "aiLabelCategorizationToggle": "Attiva la categorizzazione con etichette",
-      "aiScribeDescription": "Usa l'IA per aiutarti a scrivere e migliorare le tue email",
+      "aiScribeDescription": "Usa l'IA per aiutarti a scrivere e migliorare le tue email. Quando la usi, il testo su cui le chiedi di lavorare viene inviato al servizio di IA della tua organizzazione.",
+      "aiPrivacyNotice": "Come vengono trattati i tuoi dati",
       "aiScribeToggle": "Attiva AI Scribe",
       "groups": {
         "privacy": "Privacy",
         "inbox": "Posta in arrivo",
         "smartFeatures": "Funzioni intelligenti",
         "writing": "Scrittura",
-        "teamMailboxes": "Caselle del team"
+        "teamMailboxes": "Caselle del team",
+        "quickActions": "Azioni rapide al passaggio del mouse"
       },
       "anonymousTeamToggle": "Invia sempre in modo anonimo come casella del team",
-      "anonymousTeamDescription": "I messaggi inviati da una casella del team non includono l'intestazione Sender: i destinatari vedono l'indirizzo del team, non il tuo. Puoi comunque cambiarlo per ogni messaggio nell'editor."
+      "anonymousTeamDescription": "I messaggi inviati da una casella del team non includono l'intestazione Sender: i destinatari vedono l'indirizzo del team, non il tuo. Puoi comunque cambiarlo per ogni messaggio nell'editor.",
+      "quickActionSlot": "Pulsante %{number}",
+      "quickActionNone": "Nessuno",
+      "quickActions": {
+        "toggleSeen": "Segna come letto o non letto",
+        "toggleStar": "Aggiungi o rimuovi la stella",
+        "remove": "Elimina",
+        "spam": "Segna come spam o non spam"
+      }
     },
     "backToMail": "Torna alla posta",
     "language": {
@@ -1224,7 +1250,8 @@
       "delete": "Rimozione del destinatario non riuscita.",
       "localCopy": "Modifica della copia locale dell'inoltro non riuscita.",
       "load": "Impossibile caricare l'inoltro",
-      "ownAddress": "Non puoi inoltrare le tue email al tuo stesso indirizzo"
+      "ownAddress": "Non puoi inoltrare le tue email al tuo stesso indirizzo",
+      "alreadyAdded": "Questo indirizzo è già nell'elenco dei destinatari"
     },
     "externalWarning": {
       "title": "Stai reindirizzando le email a un altro dominio.",
@@ -1631,7 +1658,8 @@
       "otherDomain": "Solo le persone di %{domain} possono ricevere l'accesso.",
       "alreadyDelegate": "Questa persona ha già accesso.",
       "teamMailbox": "Non si può dare accesso a una casella di team.",
-      "empty": "Inserisci l'indirizzo della persona a cui dare accesso."
+      "empty": "Inserisci l'indirizzo della persona a cui dare accesso.",
+      "sendAs": "Non è stato possibile modificare l'impostazione."
     },
     "switcher": {
       "own": "La tua casella",
@@ -1644,7 +1672,16 @@
     },
     "banner": {
       "delegated": "Sei nella casella di posta di %{name} (%{email}). Le email inviate da qui partono a nome di %{name}.",
-      "team": "Sei nella casella del team %{name} (%{email}). Le email inviate da qui partono da questo indirizzo."
+      "team": "Sei nella casella del team %{name} (%{email}). Le email inviate da qui partono da questo indirizzo.",
+      "delegatedOnBehalf": "Sei nella casella di posta di %{name} (%{email}). Le email inviate da qui partono per conto di %{name} e ti indicano come mittente."
+    },
+    "sendAs": {
+      "label": "Invia come me",
+      "of": "Consenti a %{name} di inviare come te; se disattivato, i suoi messaggi indicano che sono stati inviati per tuo conto",
+      "asOwner": "Invii come questa persona",
+      "onBehalf": "Invii per conto di questa persona",
+      "addAsYou": "Può inviare email come te.",
+      "addOnBehalf": "Può inviare email solo per tuo conto: le sue email la indicano come mittente."
     }
   },
   "restrictedDistribution": {
@@ -1652,5 +1689,18 @@
     "required": "Richiesta dal messaggio originale",
     "chipRequired": "Diffusione limitata, richiesta dal messaggio originale",
     "bannerDescription": "Questo messaggio non può essere né inoltrato né stampato. Anche una risposta viene inviata in diffusione limitata, ai soli partecipanti della conversazione."
+  },
+  "templates": {
+    "create": "Crea",
+    "createTooltip": "Crea un modello",
+    "empty": {
+      "title": "Ancora nessun modello",
+      "text": "Salva come modello nell'editor. I tuoi modelli appariranno qui."
+    },
+    "row": {
+      "use": "Usa modello",
+      "edit": "Modifica modello",
+      "name": "Modello"
+    }
   }
 }

@@ -277,7 +277,8 @@
       "openInNewTab": "Open in new tab",
       "noRecipient": "No recipient",
       "noSender": "No sender"
-    }
+    },
+    "unavailable": "This message is unavailable"
   },
   "push": {
     "newMessages": "You have new messages"
@@ -511,7 +512,10 @@
       "restrictedDistributionDisabled": "Restricted distribution is disabled",
       "sendAnonymously": "Send anonymously",
       "anonymousEnabled": "Send anonymously is enabled",
-      "anonymousDisabled": "Send anonymously is disabled"
+      "anonymousDisabled": "Send anonymously is disabled",
+      "sendOnBehalf": "Send on behalf",
+      "sendOnBehalfEnabled": "Your address will show as the sender",
+      "sendOnBehalfDisabled": "The message will go out as the owner of the mailbox"
     },
     "attachmentReminder": {
       "title": "Forgot to attach a file?",
@@ -543,7 +547,17 @@
         "delete": "Save and delete the draft",
         "keep": "Save and keep the draft"
       },
-      "saving": "Saving template"
+      "saving": "Saving template",
+      "untitled": "New template",
+      "saveButton": "Save",
+      "waitForUploads": "Wait for the attachments to finish uploading",
+      "waitForInsertion": "Wait for the template to be inserted",
+      "close": {
+        "title": "Save the changes to this template?",
+        "message": "Your changes to this template are not saved yet.",
+        "save": "Save",
+        "discard": "Discard"
+      }
     },
     "drive": {
       "attach": "Attach from Drive",
@@ -796,6 +810,8 @@
       "help": "Show the keyboard shortcuts"
     },
     "enable": "Enable keyboard shortcuts",
+    "hoverEnable": "Shortcuts on the hovered row",
+    "hoverDescription": "In the email list, the shortcuts act on the email under the mouse pointer, before the one holding the focus.",
     "description": "Single-key shortcuts work outside text fields. Turn them off if they get in the way of your assistive technology.",
     "or": "or",
     "key": "Key",
@@ -892,19 +908,29 @@
       "themeAuto": "Auto",
       "errorReportingDescription": "Send crash and error reports so the support team can diagnose problems you run into. Your emails, their content and their recipients are never included.",
       "errorReportingToggle": "Send error reports",
-      "aiLabelCategorizationDescription": "Apply my labels on incoming emails using their description",
+      "aiLabelCategorizationDescription": "Each incoming email, with its content, is sent to the AI service of your organisation to apply your labels using their description. Turn off to stop.",
       "aiLabelCategorizationToggle": "Enable label categorisation",
-      "aiScribeDescription": "Use AI to help write and improve your emails",
+      "aiScribeDescription": "Use AI to help write and improve your emails. When you use it, the text you ask it to work on is sent to the AI service of your organisation.",
+      "aiPrivacyNotice": "How your data is processed",
       "aiScribeToggle": "Enable AI Scribe",
       "groups": {
         "privacy": "Privacy",
         "inbox": "Inbox",
         "smartFeatures": "Smart features",
         "writing": "Writing",
-        "teamMailboxes": "Team mailboxes"
+        "teamMailboxes": "Team mailboxes",
+        "quickActions": "Quick actions on hover"
       },
       "anonymousTeamToggle": "Always send anonymously as a team mailbox",
-      "anonymousTeamDescription": "Messages sent from a team mailbox do not include the Sender header: recipients see the address of the team, not yours. You can still change this for each message in the composer."
+      "anonymousTeamDescription": "Messages sent from a team mailbox do not include the Sender header: recipients see the address of the team, not yours. You can still change this for each message in the composer.",
+      "quickActionSlot": "Button %{number}",
+      "quickActionNone": "None",
+      "quickActions": {
+        "toggleSeen": "Mark as read or unread",
+        "toggleStar": "Star or unstar",
+        "remove": "Delete",
+        "spam": "Mark as spam or not spam"
+      }
     },
     "backToMail": "Back to mail",
     "language": {
@@ -1224,7 +1250,8 @@
       "delete": "Removing recipient failed.",
       "localCopy": "Edit local copy in forward failed.",
       "load": "The forwarding could not be loaded",
-      "ownAddress": "You cannot forward your emails to your own address"
+      "ownAddress": "You cannot forward your emails to your own address",
+      "alreadyAdded": "This address is already in the recipient list"
     },
     "externalWarning": {
       "title": "You are redirecting emails to another domain.",
@@ -1631,7 +1658,8 @@
       "otherDomain": "Only people of %{domain} can be given access.",
       "alreadyDelegate": "This person already has access.",
       "teamMailbox": "A team mailbox cannot be given access.",
-      "empty": "Enter the address of the person to give access to."
+      "empty": "Enter the address of the person to give access to.",
+      "sendAs": "The setting could not be changed."
     },
     "switcher": {
       "own": "Your mailbox",
@@ -1644,7 +1672,16 @@
     },
     "banner": {
       "delegated": "You are in the mailbox of %{name} (%{email}). Emails you send from here go out as %{name}.",
-      "team": "You are in the team mailbox %{name} (%{email}). Emails you send from here go out from this address."
+      "team": "You are in the team mailbox %{name} (%{email}). Emails you send from here go out from this address.",
+      "delegatedOnBehalf": "You are in the mailbox of %{name} (%{email}). Emails you send from here go out on behalf of %{name}: they show you as the sender."
+    },
+    "sendAs": {
+      "label": "Send as me",
+      "of": "Let %{name} send as you; when off, their messages show they were sent on your behalf",
+      "asOwner": "You send as them",
+      "onBehalf": "You send on their behalf",
+      "addAsYou": "They can send emails as you.",
+      "addOnBehalf": "They can send emails only on your behalf: their emails show them as the sender."
     }
   },
   "restrictedDistribution": {
@@ -1652,5 +1689,18 @@
     "required": "Required by the original message",
     "chipRequired": "Restricted distribution, required by the original message",
     "bannerDescription": "This message can be neither forwarded nor printed. An answer is sent in restricted distribution as well, to the participants of the conversation only."
+  },
+  "templates": {
+    "create": "Create",
+    "createTooltip": "Create a template",
+    "empty": {
+      "title": "No templates yet",
+      "text": "Save as template in the composer. Your templates will appear here."
+    },
+    "row": {
+      "use": "Use template",
+      "edit": "Edit template",
+      "name": "Template"
+    }
   }
 }

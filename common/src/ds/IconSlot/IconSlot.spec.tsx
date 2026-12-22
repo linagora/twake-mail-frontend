@@ -14,7 +14,8 @@ describe('IconSlot', () => {
     )
 
     const slot = screen.getByRole('button', { name: 'Expand' }).parentElement
-    expect(slot).toHaveStyle({ width: '2rem' })
+    // 2rem
+    expect(slot).toHaveStyle({ width: '32px' })
     const slotClass = Array.from(slot?.classList ?? []).find(name =>
       name.startsWith('css-')
     )

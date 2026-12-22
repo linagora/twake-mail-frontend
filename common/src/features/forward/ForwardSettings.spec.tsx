@@ -142,6 +142,24 @@ describe('ForwardSettings', () => {
     expect(fake.forward()).toMatchObject({ forwards: [] })
   })
 
+  it('refuses an address already forwarded to, without any toast', async () => {
+    const fake = setup(['david@example.com'])
+
+    await userEvent.type(
+      await screen.findByRole('combobox', { name: 'Add a recipient' }),
+      'DAVID@example.com'
+    )
+    await userEvent.click(screen.getByTestId('forward-add-button'))
+
+    expect(
+      screen.getByRole('combobox', { name: 'Add a recipient' })
+    ).toHaveAccessibleDescription(
+      'This address is already in the recipient list'
+    )
+    expect(screen.queryByTestId('toast')).toBe(null)
+    expect(fake.forward()).toMatchObject({ forwards: ['david@example.com'] })
+  })
+
   it('warns before forwarding outside the domain, with the deployment message', async () => {
     const fake = setup([], 'Forwarding outside is forbidden by the charter.')
 

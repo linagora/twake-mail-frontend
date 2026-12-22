@@ -277,7 +277,8 @@
       "openInNewTab": "Mở trong tab mới",
       "noRecipient": "Không có người nhận",
       "noSender": "Không có người gửi"
-    }
+    },
+    "unavailable": "Thư này không khả dụng"
   },
   "push": {
     "newMessages": "Bạn có tin nhắn mới"
@@ -511,7 +512,10 @@
       "restrictedDistributionDisabled": "Đã vô hiệu phân phối hạn chế",
       "sendAnonymously": "Gửi ẩn danh",
       "anonymousEnabled": "Đã bật gửi ẩn danh",
-      "anonymousDisabled": "Đã tắt gửi ẩn danh"
+      "anonymousDisabled": "Đã tắt gửi ẩn danh",
+      "sendOnBehalf": "Gửi thay mặt",
+      "sendOnBehalfEnabled": "Địa chỉ của bạn sẽ hiển thị là người gửi",
+      "sendOnBehalfDisabled": "Thư sẽ được gửi dưới tên chủ hộp thư"
     },
     "attachmentReminder": {
       "title": "Có thể bạn đã quên đính kèm tệp?",
@@ -543,7 +547,17 @@
         "delete": "Lưu và xóa thư nháp",
         "keep": "Lưu và giữ thư nháp"
       },
-      "saving": "Đang lưu thư mẫu"
+      "saving": "Đang lưu thư mẫu",
+      "untitled": "Mẫu mới",
+      "saveButton": "Lưu",
+      "waitForUploads": "Hãy đợi tệp đính kèm tải lên xong",
+      "waitForInsertion": "Hãy đợi mẫu được chèn xong",
+      "close": {
+        "title": "Lưu các thay đổi của mẫu này?",
+        "message": "Các thay đổi của mẫu này chưa được lưu.",
+        "save": "Lưu",
+        "discard": "Huỷ bỏ thay đổi"
+      }
     },
     "drive": {
       "attach": "Đính kèm từ Drive",
@@ -796,6 +810,8 @@
       "help": "Hiển thị phím tắt"
     },
     "enable": "Bật phím tắt",
+    "hoverEnable": "Phím tắt trên dòng đang trỏ chuột",
+    "hoverDescription": "Trong danh sách thư, phím tắt áp dụng cho thư dưới con trỏ chuột, trước thư đang được chọn tiêu điểm.",
     "description": "Phím tắt một phím hoạt động bên ngoài ô nhập văn bản. Hãy tắt nếu chúng cản trở công nghệ hỗ trợ của bạn.",
     "or": "hoặc",
     "key": "Phím",
@@ -892,19 +908,29 @@
       "themeAuto": "Tự động",
       "errorReportingDescription": "Gửi báo cáo sự cố và lỗi để nhóm hỗ trợ có thể chẩn đoán các vấn đề bạn gặp phải. Email của bạn, nội dung và người nhận không bao giờ được đưa vào.",
       "errorReportingToggle": "Gửi báo cáo lỗi",
-      "aiLabelCategorizationDescription": "Gán nhãn tự động dựa trên nội dung mô tả của nhãn",
+      "aiLabelCategorizationDescription": "Mỗi email đến, cùng với nội dung của nó, được gửi tới dịch vụ AI của tổ chức bạn để gán nhãn dựa trên mô tả của nhãn. Tắt để dừng.",
       "aiLabelCategorizationToggle": "Kích hoạt nhãn phân loại tự động",
-      "aiScribeDescription": "Sử dụng AI để giúp soạn thảo và cải thiện email của bạn",
+      "aiScribeDescription": "Sử dụng AI để giúp soạn thảo và cải thiện email của bạn. Khi bạn sử dụng, đoạn văn bản bạn yêu cầu AI xử lý sẽ được gửi tới dịch vụ AI của tổ chức bạn.",
+      "aiPrivacyNotice": "Cách dữ liệu của bạn được xử lý",
       "aiScribeToggle": "Bật AI Scribe",
       "groups": {
         "privacy": "Quyền riêng tư",
         "inbox": "Hộp thư đến",
         "smartFeatures": "Tính năng thông minh",
         "writing": "Soạn thư",
-        "teamMailboxes": "Hộp thư nhóm"
+        "teamMailboxes": "Hộp thư nhóm",
+        "quickActions": "Thao tác nhanh khi di chuột"
       },
       "anonymousTeamToggle": "Luôn gửi ẩn danh khi gửi từ hộp thư nhóm",
-      "anonymousTeamDescription": "Thư gửi từ hộp thư nhóm không có tiêu đề Sender: người nhận thấy địa chỉ của nhóm, không phải của bạn. Bạn vẫn có thể thay đổi cho từng thư trong trình soạn thư."
+      "anonymousTeamDescription": "Thư gửi từ hộp thư nhóm không có tiêu đề Sender: người nhận thấy địa chỉ của nhóm, không phải của bạn. Bạn vẫn có thể thay đổi cho từng thư trong trình soạn thư.",
+      "quickActionSlot": "Nút %{number}",
+      "quickActionNone": "Không có",
+      "quickActions": {
+        "toggleSeen": "Đánh dấu đã đọc hoặc chưa đọc",
+        "toggleStar": "Gắn sao hoặc bỏ gắn sao",
+        "remove": "Xóa",
+        "spam": "Đánh dấu là thư rác hoặc không phải thư rác"
+      }
     },
     "backToMail": "Quay lại hộp thư",
     "language": {
@@ -1224,7 +1250,8 @@
       "delete": "Xoá người nhận không thành công.",
       "localCopy": "Thay đổi lưu bản sao tin nhắn không thành công.",
       "load": "Không thể tải cài đặt chuyển tiếp",
-      "ownAddress": "Bạn không thể chuyển tiếp email đến chính địa chỉ của mình"
+      "ownAddress": "Bạn không thể chuyển tiếp email đến chính địa chỉ của mình",
+      "alreadyAdded": "Địa chỉ này đã có trong danh sách nhận"
     },
     "externalWarning": {
       "title": "Bạn đang chuyển email đến một tên miền khác.",
@@ -1631,7 +1658,8 @@
       "otherDomain": "Chỉ người thuộc %{domain} mới có thể được cấp quyền.",
       "alreadyDelegate": "Người này đã có quyền truy cập.",
       "teamMailbox": "Không thể cấp quyền truy cập cho hộp thư nhóm.",
-      "empty": "Nhập địa chỉ của người cần cấp quyền."
+      "empty": "Nhập địa chỉ của người cần cấp quyền.",
+      "sendAs": "Không thể thay đổi cài đặt."
     },
     "switcher": {
       "own": "Hộp thư của bạn",
@@ -1644,7 +1672,16 @@
     },
     "banner": {
       "delegated": "Bạn đang ở hộp thư của %{name} (%{email}). Email bạn gửi từ đây sẽ được gửi dưới tên %{name}.",
-      "team": "Bạn đang ở hộp thư nhóm %{name} (%{email}). Email bạn gửi từ đây sẽ được gửi từ địa chỉ này."
+      "team": "Bạn đang ở hộp thư nhóm %{name} (%{email}). Email bạn gửi từ đây sẽ được gửi từ địa chỉ này.",
+      "delegatedOnBehalf": "Bạn đang ở hộp thư của %{name} (%{email}). Email bạn gửi từ đây được gửi thay mặt %{name} và ghi bạn là người gửi."
+    },
+    "sendAs": {
+      "label": "Gửi với tư cách tôi",
+      "of": "Cho phép %{name} gửi với tư cách bạn; khi tắt, thư của họ cho biết được gửi thay mặt bạn",
+      "asOwner": "Bạn gửi với tư cách người này",
+      "onBehalf": "Bạn gửi thay mặt người này",
+      "addAsYou": "Người này có thể gửi email với tư cách bạn.",
+      "addOnBehalf": "Người này chỉ có thể gửi email thay mặt bạn: email của họ ghi họ là người gửi."
     }
   },
   "restrictedDistribution": {
@@ -1652,5 +1689,18 @@
     "required": "Bắt buộc theo thư gốc",
     "chipRequired": "Phân phối hạn chế, bắt buộc theo thư gốc",
     "bannerDescription": "Thư này không thể chuyển tiếp hay in. Thư trả lời cũng được gửi ở chế độ phân phối hạn chế, chỉ tới những người tham gia cuộc hội thoại."
+  },
+  "templates": {
+    "create": "Tạo",
+    "createTooltip": "Tạo mẫu",
+    "empty": {
+      "title": "Chưa có mẫu nào",
+      "text": "Lưu làm mẫu trong trình soạn thảo. Các mẫu của bạn sẽ hiển thị ở đây."
+    },
+    "row": {
+      "use": "Dùng mẫu",
+      "edit": "Sửa mẫu",
+      "name": "Mẫu"
+    }
   }
 }

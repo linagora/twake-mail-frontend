@@ -331,6 +331,7 @@ export class ComposerPage {
       | 'insert-template'
       | 'read-receipt'
       | 'mark-important'
+      | 'send-on-behalf'
   ): Promise<ComposerPage> {
     const saveDraftButton = this.page.getByTestId('composer-save-draft-button')
     if (item === 'save-draft' && (await saveDraftButton.isVisible())) {
@@ -374,9 +375,13 @@ export class ComposerPage {
    * Lets the draft idle delay (five minutes without a change) pass, so the
    * draft is written on the server. Needs `page.clock.install()` before the
    * page loads.
+   *
+   * The clock jumps there (the timers due fire once) instead of running the
+   * five minutes: on a phone or a tablet the composer is a modal, whose focus
+   * trap (MUI) polls every 50 ms, and running those 6,000 timers took 25 s.
    */
   async idle(): Promise<ComposerPage> {
-    await this.page.clock.runFor(DRAFT_IDLE_MS)
+    await this.page.clock.fastForward(DRAFT_IDLE_MS)
     return this
   }
 

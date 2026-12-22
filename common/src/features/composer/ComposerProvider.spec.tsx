@@ -65,6 +65,36 @@ describe('ComposerProvider', () => {
     await clearComposerStorage()
   })
 
+  it('takes keystrokes in the subject that come one after the other, with no render between them (#1367)', async () => {
+    renderComposer()
+    const composer = await openComposer()
+    const subject = within(composer).getByRole('textbox', { name: 'Subject' })
+    const errors: string[] = []
+    const keepError = (event: ErrorEvent): void => {
+      errors.push(event.message)
+    }
+    window.addEventListener('error', keepError)
+
+    // As a busy page delivers queued keys, not one task each
+    for (let index = 1; index <= 80; index += 1) {
+      // The native setter, as a key does: React sees the change
+      Reflect.set(
+        HTMLInputElement.prototype,
+        'value',
+        'x'.repeat(index),
+        subject
+      )
+      subject.dispatchEvent(new Event('input', { bubbles: true }))
+      await Promise.resolve()
+    }
+    window.removeEventListener('error', keepError)
+
+    expect(errors).toEqual([])
+    await waitFor(() => {
+      expect(subject).toHaveValue('x'.repeat(80))
+    })
+  })
+
   describe('kept in the browser', () => {
     const subjectsKept = async (): Promise<unknown[]> =>
       (await listComposers(FAKE_ACCOUNT_ID)).map(
@@ -779,6 +809,33 @@ describe('ComposerProvider', () => {
     await userEvent.keyboard('{Escape}')
     await waitFor(() => {
       expect(screen.queryByRole('dialog', { name: 'New message' })).toBe(null)
+    })
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Compose' })).toHaveFocus()
+    })
+  })
+
+  it('gives the focus back to what opened it once the message is sent', async () => {
+    renderComposer()
+    const composer = await openComposer()
+    await userEvent.type(
+      within(composer).getByRole('combobox', { name: 'To' }),
+      'bob@example.com,'
+    )
+    await userEvent.type(
+      within(composer).getByRole('textbox', { name: 'Subject' }),
+      'Sent'
+    )
+
+    await userEvent.click(
+      within(composer).getByRole('button', { name: 'Send' })
+    )
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'New message' })).toBe(null)
+    })
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Compose' })).toHaveFocus()
     })
   })
 

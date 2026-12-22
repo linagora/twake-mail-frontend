@@ -116,7 +116,7 @@ export function MessageAlert({
       }
     >
       <AlertTitle id={titleId}>
-        <Box component="span" sx={VISUALLY_HIDDEN}>{`${levelLabel}: `}</Box>
+        <Box component="span" sx={VISUALLY_HIDDEN}>{`${levelLabel}:`}</Box>{' '}
         {title}
       </AlertTitle>
       <Box sx={{ overflowWrap: 'anywhere' }}>{description}</Box>

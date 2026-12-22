@@ -121,13 +121,76 @@ export function planEmailChanges(
   })
 }
 
-/** The changes that undo `changes` (a destroyed email cannot come back) */
-export function invertEmailChanges(
-  changes: readonly EmailChange[]
-): EmailChange[] {
-  return changes.flatMap(({ before, after }) =>
-    after === null ? [] : [{ before: after, after: before }]
+function keysOnlyIn(
+  map: Record<string, true>,
+  other: Record<string, true>
+): string[] {
+  return Object.keys(map).filter(key => !(key in other))
+}
+
+/**
+ * Where the undo of a mailbox change puts the email, from where it is now.
+ * Still in the mailboxes the change put it in: out of those, back in the
+ * ones it was taken out of, the others kept. Moved again since (another
+ * tab, another client): back to exactly the mailboxes it was in, else it
+ * would end up in two folders.
+ */
+function undoneMailboxIds(
+  { before, after }: { before: TargetEmail; after: TargetEmail },
+  current: TargetEmail
+): Record<string, true> {
+  const added = keysOnlyIn(after.mailboxIds, before.mailboxIds)
+  const removed = keysOnlyIn(before.mailboxIds, after.mailboxIds)
+  if (added.length === 0 && removed.length === 0) return current.mailboxIds
+  if (!added.every(id => id in current.mailboxIds)) return before.mailboxIds
+  const withoutAdded = added.reduce(
+    (mailboxIds, id) => withFlag(mailboxIds, id, false),
+    current.mailboxIds
   )
+  return removed.reduce(
+    (mailboxIds, id) => withFlag(mailboxIds, id, true),
+    withoutAdded
+  )
+}
+
+/** Back the keywords the change set or took off, the others kept */
+function undoneKeywords(
+  { before, after }: { before: TargetEmail; after: TargetEmail },
+  current: TargetEmail
+): Record<string, true> {
+  const withoutAdded = keysOnlyIn(after.keywords, before.keywords).reduce(
+    (keywords, keyword) => withFlag(keywords, keyword, false),
+    current.keywords
+  )
+  return keysOnlyIn(before.keywords, after.keywords).reduce(
+    (keywords, keyword) => withFlag(keywords, keyword, true),
+    withoutAdded
+  )
+}
+
+/**
+ * The changes that undo `changes`, planned from the emails as they are now
+ * (`findCurrent`, null when unknown: as the change left it), not from the
+ * state the change left: another client may have changed them meanwhile.
+ * A destroyed email cannot come back; one already back is left out.
+ */
+export function undoEmailChanges(
+  changes: readonly EmailChange[],
+  findCurrent: (id: string) => TargetEmail | null
+): EmailChange[] {
+  return changes.flatMap(({ before, after }) => {
+    if (after === null) return []
+    const current = findCurrent(before.id) ?? after
+    const change = {
+      before: current,
+      after: {
+        ...current,
+        mailboxIds: undoneMailboxIds({ before, after }, current),
+        keywords: undoneKeywords({ before, after }, current)
+      }
+    }
+    return isNoOp(change) ? [] : [change]
+  })
 }
 
 function diffFlags(

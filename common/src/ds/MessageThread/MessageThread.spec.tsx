@@ -1,12 +1,41 @@
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState, type ReactElement } from 'react'
 
+import { ContactCard } from '@/ds/ContactCard/ContactCard'
 import { ReadingInsetContext } from '@/ds/ReadingPane/ReadingPane'
 import { renderDs } from '@/ds/testing/renderDs'
 
 import { MessageThread } from './MessageThread'
 import { MessageThreadItem } from './MessageThreadItem'
+
+/** A recipient opening its card, a popover in a portal */
+function RecipientWithCard(): ReactElement {
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+  return (
+    <p>
+      To:{' '}
+      <button
+        type="button"
+        onClick={event => {
+          setAnchor(event.currentTarget)
+        }}
+      >
+        Bob
+      </button>
+      <ContactCard
+        anchorEl={anchor}
+        onClose={() => {
+          setAnchor(null)
+        }}
+        name="Bob Durand"
+        address="bob@example.com"
+        onCopy={() => undefined}
+        actions={[]}
+      />
+    </p>
+  )
+}
 
 function Thread(): ReactElement {
   const [expanded, setExpanded] = useState<string[]>(['c'])
@@ -86,6 +115,74 @@ describe('MessageThread', () => {
     expect(onToggle).not.toHaveBeenCalled()
   })
 
+  it('collapses an expanded message on a click under its header, but on its buttons', async () => {
+    const onToggle = jest.fn()
+    renderDs(
+      <MessageThread label="Messages of the conversation">
+        <MessageThreadItem
+          isExpanded
+          onToggle={onToggle}
+          header="Message a"
+          headerBelow={
+            <p>
+              To: <button type="button">Bob</button>
+            </p>
+          }
+        >
+          <p>Body of a</p>
+        </MessageThreadItem>
+      </MessageThread>
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: 'Bob' }))
+    expect(onToggle).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByText('To:'))
+    expect(onToggle).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the message expanded when a click closes or lands in a card opened under its header', async () => {
+    const onToggle = jest.fn()
+    renderDs(
+      <MessageThread label="Messages of the conversation">
+        <MessageThreadItem
+          isExpanded
+          onToggle={onToggle}
+          header="Message a"
+          headerBelow={<RecipientWithCard />}
+        >
+          <p>Body of a</p>
+        </MessageThreadItem>
+      </MessageThread>
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: 'Bob' }))
+    await userEvent.click(await screen.findByText('bob@example.com'))
+    const backdrop = document.querySelector('.MuiBackdrop-root')
+    expect(backdrop).not.toBeNull()
+    if (backdrop !== null) fireEvent.click(backdrop)
+    expect(onToggle).not.toHaveBeenCalled()
+  })
+
+  it('keeps the only message expanded on a click under its header', async () => {
+    const onToggle = jest.fn()
+    renderDs(
+      <MessageThread label="Messages of the conversation">
+        <MessageThreadItem
+          isExpanded
+          isCollapsible={false}
+          onToggle={onToggle}
+          header="Message a"
+          headerBelow={<p>To: Bob</p>}
+        >
+          <p>Body of a</p>
+        </MessageThreadItem>
+      </MessageThread>
+    )
+
+    await userEvent.click(screen.getByText('To: Bob'))
+    expect(onToggle).not.toHaveBeenCalled()
+  })
+
   it('puts the toggle of each message in a level-2 heading', () => {
     renderDs(<Thread />)
 
@@ -141,7 +238,8 @@ describe('MessageThread', () => {
   it('stops a message scrolled to below the sticky bar, unless the bar is out of the scrolling area', () => {
     const { unmount } = renderDs(<Thread />)
     expect(screen.getByRole('button', { name: 'Message a' })).toHaveStyle({
-      scrollMarginTop: '4rem'
+      // 4rem
+      scrollMarginTop: '64px'
     })
     unmount()
 

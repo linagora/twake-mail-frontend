@@ -4,6 +4,7 @@ import {
   findTeamInboxId,
   findTeamMailboxBadges,
   findTeamMailboxRoot,
+  hasTeamFolder,
   isInTeamMailbox
 } from './teamMailbox'
 
@@ -41,6 +42,18 @@ describe('team mailbox of the facade', () => {
       'sales-trash',
       'sales-templates'
     ])
+  })
+
+  it('tells an email with a folder in the team mailbox from a personal one', () => {
+    const root = findTeamMailboxRoot(MAILBOXES, 'team')
+    if (root === null) throw new Error('No root')
+
+    expect(hasTeamFolder({ 'team-inbox': true }, MAILBOXES, root)).toBe(true)
+    expect(
+      hasTeamFolder({ inbox: true, 'team-sent': true }, MAILBOXES, root)
+    ).toBe(true)
+    expect(hasTeamFolder({ inbox: true }, MAILBOXES, root)).toBe(false)
+    expect(hasTeamFolder({ 'sales-inbox': true }, MAILBOXES, root)).toBe(false)
   })
 
   it('opens on the Inbox of the team mailbox, never the one of the user', () => {

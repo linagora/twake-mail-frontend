@@ -35,6 +35,14 @@ export interface E2EOptions {
   emailsOneByOne: boolean
 }
 
+/**
+ * How long a new tab of the app waits for a signed-in tab to share its Basic
+ * session before showing the login form (`BASIC_SESSION_SHARING_TIMEOUT_MS`,
+ * 400 ms in the app): every test signs in, so the first attempt waits less,
+ * and a retry, maybe on a busier runner, waits more
+ */
+const SESSION_SHARING_TIMEOUT_MS = { firstAttempt: 250, retry: 500 }
+
 /** Where the app keeps the "Thread" setting (common/src/features/settings/threadPreference.ts) */
 const THREAD_PREFERENCE_STORAGE_KEY = 'twake-mail.preferences.thread'
 
@@ -54,7 +62,17 @@ export const test = base.extend<E2EFixtures & E2EOptions>({
   userQuota: [null, { option: true }],
   emailsOneByOne: [false, { option: true }],
 
-  page: async ({ page, emailsOneByOne }, use) => {
+  page: async ({ page, emailsOneByOne }, use, testInfo) => {
+    // A global set before /.env.js, which does not set this key, in every tab
+    // of the test
+    await page.context().addInitScript(
+      timeoutMs => {
+        Object.assign(window, { BASIC_SESSION_SHARING_TIMEOUT_MS: timeoutMs })
+      },
+      testInfo.retry === 0
+        ? SESSION_SHARING_TIMEOUT_MS.firstAttempt
+        : SESSION_SHARING_TIMEOUT_MS.retry
+    )
     if (emailsOneByOne) {
       await page.addInitScript(key => {
         window.localStorage.setItem(key, 'false')
@@ -67,6 +85,9 @@ export const test = base.extend<E2EFixtures & E2EOptions>({
       if (isAppCspViolation(message.text())) cspViolations.push(message.text())
     })
     await use(page)
+    // A request of the app still in a route handler as the test ends would fail the run
+    // outside any test
+    if (!page.isClosed()) await page.unrouteAll({ behavior: 'ignoreErrors' })
     expect(cspViolations, 'Content-Security-Policy violations').toEqual([])
   },
 

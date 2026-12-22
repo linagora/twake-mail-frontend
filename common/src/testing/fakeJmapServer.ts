@@ -149,6 +149,12 @@ export interface FakeJmapServer {
    */
   lostThreads: Set<string>
   /**
+   * Emails whose message blob the store lost: `Email/get` of one of them
+   * fails with `serverFail` (the whole call) unless it asks only for
+   * metadata, as tmail-backend does
+   */
+  lostContents: Set<string>
+  /**
    * Holds the API requests calling `method` (all of them without it) until
    * the returned function is called, to observe the screen while a request
    * is in flight.
@@ -200,7 +206,17 @@ interface ChangeEntry {
   state: number
   id: string
   kind: ChangeKind
+  /** Only the counters of a mailbox changed */
+  isCountChange: boolean
 }
+
+/** The properties James tells in `Mailbox/changes` when only they changed */
+const MAILBOX_COUNTERS: readonly string[] = [
+  'totalEmails',
+  'unreadEmails',
+  'totalThreads',
+  'unreadThreads'
+]
 
 /** What `/changes` reports for an object changed several times */
 function mergeKinds(first: ChangeKind, next: ChangeKind): ChangeKind | null {
@@ -214,19 +230,25 @@ class ChangeLog {
   readonly #entries: ChangeEntry[] = []
   readonly #prefix: string
   readonly #maxChanges: number
+  readonly #tellsProperties: boolean
 
-  constructor(prefix: string, maxChanges: number) {
+  constructor(
+    prefix: string,
+    maxChanges: number,
+    { tellsProperties = false } = {}
+  ) {
     this.#prefix = prefix
     this.#maxChanges = maxChanges
+    this.#tellsProperties = tellsProperties
   }
 
   get state(): string {
     return `${this.#prefix}${this.#state}`
   }
 
-  record(id: string, kind: ChangeKind): void {
+  record(id: string, kind: ChangeKind, isCountChange = false): void {
     this.#state += 1
-    this.#entries.push({ state: this.#state, id, kind })
+    this.#entries.push({ state: this.#state, id, kind, isCountChange })
   }
 
   changes(args: Record<string, unknown>): Record<string, unknown> | null {
@@ -242,6 +264,7 @@ class ChangeLog {
     )
     const kinds = new Map<string, ChangeKind | null>()
     let newState = since
+    let areCountChanges = true
     for (const entry of this.#entries) {
       if (entry.state <= since) continue
       if (!kinds.has(entry.id) && kinds.size >= maxChanges) break
@@ -255,6 +278,7 @@ class ChangeLog {
             : mergeKinds(previous, entry.kind)
       )
       newState = entry.state
+      areCountChanges &&= entry.isCountChange
     }
     const idsOf = (kind: ChangeKind): string[] =>
       [...kinds].filter(([, value]) => value === kind).map(([id]) => id)
@@ -263,6 +287,13 @@ class ChangeLog {
       oldState: `${this.#prefix}${since}`,
       newState: `${this.#prefix}${newState}`,
       hasMoreChanges: newState < this.#state,
+      // As James: the counters, or null when anything else changed
+      ...(this.#tellsProperties
+        ? {
+            updatedProperties:
+              areCountChanges && kinds.size > 0 ? [...MAILBOX_COUNTERS] : null
+          }
+        : {}),
       created: idsOf('created'),
       updated: idsOf('updated'),
       destroyed: idsOf('destroyed')
@@ -601,7 +632,21 @@ function resolveReferences(
   return resolved
 }
 
-/** `invalidResultReference` when a back-reference points at an error */
+/** What tmail-backend still reads of an email whose message blob is lost */
+const METADATA_PROPERTIES: ReadonlySet<unknown> = new Set([
+  'id',
+  'blobId',
+  'threadId',
+  'mailboxIds',
+  'keywords',
+  'size',
+  'receivedAt'
+])
+
+/**
+ * `invalidResultReference` when a back-reference points at an error, or at
+ * nothing
+ */
 function referenceError(
   args: Record<string, unknown>,
   responses: FakeInvocation[]
@@ -610,6 +655,12 @@ function referenceError(
     if (!key.startsWith('#') || !isRecord(value)) continue
     const source = responses.find(([, , callId]) => callId === value.resultOf)
     if (!source || source[0] === 'error') return 'invalidResultReference'
+    if (
+      typeof value.path === 'string' &&
+      readPointer(source[1], value.path) === undefined
+    ) {
+      return 'invalidResultReference'
+    }
   }
   return null
 }
@@ -688,6 +739,7 @@ export function makeFakeJmapServer(
     setErrors: new Map(),
     setErrorProperties: new Map(),
     lostThreads: new Set(),
+    lostContents: new Set(),
     holdRequests,
     loseNextResponse: method => {
       losing = method
@@ -727,12 +779,17 @@ export function makeFakeJmapServer(
       const mailbox = server.mailboxes.find(candidate => candidate.id === id)
       if (!mailbox) throw new Error(`No mailbox ${id}`)
       Object.assign(mailbox, patch)
-      mailboxLog.record(id, 'updated')
+      const isCountChange = Object.keys(patch).every(property =>
+        MAILBOX_COUNTERS.includes(property)
+      )
+      mailboxLog.record(id, 'updated', isCountChange)
     }
   }
   const maxChanges = init.maxChanges ?? Infinity
   const emailLog = new ChangeLog('state-email-', maxChanges)
-  const mailboxLog = new ChangeLog('state-mailbox-', maxChanges)
+  const mailboxLog = new ChangeLog('state-mailbox-', maxChanges, {
+    tellsProperties: true
+  })
   const advertisesWebSocket = init.webSocket ?? false
   const extraCapabilities = init.capabilities ?? {}
   const toldMaxObjectsInGet =
@@ -887,6 +944,12 @@ export function makeFakeJmapServer(
   function getEmails(args: Record<string, unknown>): unknown {
     const ids = Array.isArray(args.ids) ? args.ids : []
     if (ids.length > maxObjectsInGet) return { error: 'requestTooLarge' }
+    const readsContent =
+      !Array.isArray(args.properties) ||
+      args.properties.some(property => !METADATA_PROPERTIES.has(property))
+    if (readsContent && ids.some(id => server.lostContents.has(String(id)))) {
+      return { error: 'serverFail' }
+    }
     const list = ids.flatMap(id => {
       const email = server.emails.find(candidate => candidate.id === id)
       if (!email) return []
@@ -946,7 +1009,7 @@ export function makeFakeJmapServer(
       }
       mailbox.totalEmails = Math.max(0, mailbox.totalEmails + delta.total)
       mailbox.unreadEmails = Math.max(0, mailbox.unreadEmails + delta.unread)
-      mailboxLog.record(mailbox.id, 'updated')
+      mailboxLog.record(mailbox.id, 'updated', true)
     }
   }
 

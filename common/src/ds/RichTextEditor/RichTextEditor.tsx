@@ -28,7 +28,7 @@ import { fieldTextSx, mouseFromMd } from '@/ds/FieldLine/FieldLine'
 import { FOCUS_RING_INSET } from '@/ds/FocusIndicator/focusIndicator'
 
 import { BOXED_FONT_SIZE } from './boxedToolbar'
-import { CARET_BLOCK_ATTRIBUTE, CaretBlock } from './caretBlock'
+import { CaretBlock, offscreenBlocksSx } from './caretBlock'
 import { cleanPastedHtml } from './cleanPastedHtml'
 import { HtmlBlock, type HtmlBlockOptions } from './htmlBlock'
 import { ImageToolbar } from './ImageToolbar'
@@ -605,13 +605,18 @@ export function RichTextEditor({
                 flex: '1 1 auto',
                 minHeight: 0,
                 overflowY: 'auto',
-                '& > div, & .ProseMirror': { minHeight: '100%' }
+                // Flex, not a % min-height (unresolved under an auto height), so a click anywhere in the body lands in the editable
+                '& > div': {
+                  minHeight: '100%',
+                  display: 'flex',
+                  flexDirection: 'column'
+                }
               }
             : {}),
           '& .ProseMirror': {
             // Filling a window, the outline of the focus is drawn inside
             ...(fill ? FOCUS_RING_INSET : { '--focus-ring-offset': '1px' }),
-            minHeight: fill ? undefined : 240,
+            ...(fill ? { flex: '1 0 auto' } : { minHeight: 240 }),
             // The body of a window (Figma): 24 px above, 16 px at the sides
             padding: fill ? '24px 16px' : 1.5,
             border: fill ? 'none' : '1px solid',
@@ -650,19 +655,7 @@ export function RichTextEditor({
                 }
               }
             : {}),
-          // A long draft (a quoted thread, big tables) has thousands of nodes: the blocks
-          // out of view are not laid out nor painted at each key (docs/perf/composer.md).
-          // `auto` keeps their text reachable by find and by assistive technologies
-          '& .ProseMirror > *': {
-            contentVisibility: 'auto',
-            containIntrinsicSize: 'auto 300px'
-          },
-          // Except where the caret is: Chrome lays a new block out a frame late, and the
-          // keys typed meanwhile in it (right after Enter) land before the caret (#429);
-          // and around it, where Enter in a quote leaves its first half (#672)
-          [`& .ProseMirror > [${CARET_BLOCK_ATTRIBUTE}]`]: {
-            contentVisibility: 'visible'
-          },
+          ...offscreenBlocksSx(window),
           '& .ProseMirror p': {
             margin: 0,
             minHeight: fill ? '18.4px' : '1.5em'

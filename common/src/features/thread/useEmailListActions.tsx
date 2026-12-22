@@ -13,6 +13,10 @@ import {
   EmailActionsMenu,
   type EmailActionsMenuAnchor
 } from '@common/features/emailActions/EmailActionsMenu'
+import {
+  availableEmailActions,
+  type EmailActionId
+} from '@common/features/emailActions/emailActionItems'
 import { fetchMailboxEmails } from '@common/features/emailActions/mailboxEmails'
 import type { TargetEmail } from '@common/features/emailActions/planEmailChanges'
 import { useRunEmailAction } from '@common/features/emailActions/useRunEmailAction'
@@ -20,7 +24,10 @@ import {
   deletesForever,
   useRemoveEmails
 } from '@common/features/emailActions/useRemoveEmails'
+import { useLabelsAvailable } from '@common/features/labels/queries'
+import { useIsRestrictedEmail } from '@common/features/labels/restrictedDistribution'
 import type { MailboxSummary } from '@common/features/mailbox/queries'
+import { useMailboxes } from '@common/features/mailbox/useMailboxes'
 import { EmptyFolderBanner } from '@common/features/mailboxActions/EmptyFolderBanner'
 import { useTeamMailboxEmbed } from '@common/features/teamMailboxEmbed/TeamMailboxEmbedContext'
 import { useI18n } from '@common/i18n/useI18n'
@@ -76,6 +83,17 @@ export interface EmailListActions {
   onRemove: (email: EmailListItemData) => void
   /** Asks for a folder, then moves the row (or the selection it is in) */
   onMove: (email: EmailListItemData) => void
+  /**
+   * Runs an action of the menus (Archive, Spam, Label as…) on the row, or
+   * on the selection it is in
+   */
+  onRunAction: (email: EmailListItemData, id: EmailActionId) => void
+  /**
+   * The actions the menu of the row offers, for the emails it acts on
+   * (the row alone, or the selection it is in): the quick actions of the
+   * row show only these
+   */
+  actionsOf: (email: EmailListItemData) => ReadonlySet<EmailActionId>
   onOpenMenu: (email: EmailListItemData, element: HTMLElement) => void
   onRowMenu: (row: VirtualizedTableRow, anchor: RowMenuAnchor) => void
   onRowDragStart: (
@@ -90,6 +108,20 @@ export interface EmailListActions {
  * to a folder, and emptying the Trash or Spam. A row acted on while
  * selected acts on the whole selection.
  */
+/** `compute`, run once per email (by id) */
+function oncePerEmail<T extends object>(
+  compute: (email: EmailListItemData) => T
+): (email: EmailListItemData) => T {
+  const cache = new Map<string, T>()
+  return email => {
+    const cached = cache.get(email.id)
+    if (cached !== undefined) return cached
+    const value = compute(email)
+    cache.set(email.id, value)
+    return value
+  }
+}
+
 export function useEmailListActions({
   emails,
   selection,
@@ -139,6 +171,26 @@ export function useEmailListActions({
       ),
     [selection, expandTargets]
   )
+
+  const { data: mailboxes } = useMailboxes()
+  const canLabel = useLabelsAvailable()
+  const isRestricted = useIsRestrictedEmail()
+  // Asked by the cells of each row on every render: computed once per row
+  // until the selection, the folders or the labels change
+  const actionsOf = useMemo(() => {
+    const allMailboxes = mailboxes ?? []
+    const menuMailbox =
+      allMailboxes.find(candidate => candidate.id === mailboxId) ?? null
+    return oncePerEmail(
+      (email): ReadonlySet<EmailActionId> =>
+        new Set(
+          availableEmailActions(targetsOf(email), menuMailbox, allMailboxes, {
+            canLabel,
+            isRestricted
+          }).map(item => item.id)
+        )
+    )
+  }, [mailboxes, mailboxId, targetsOf, canLabel, isRestricted])
 
   /** The row answered from its menu, unless the menu acts on a selection */
   const answerOf = useCallback(
@@ -211,6 +263,13 @@ export function useEmailListActions({
   const onMove = useCallback(
     (email: EmailListItemData): void => {
       actOnRow(email, targets => runEmailAction('move', targets, mailboxId))
+    },
+    [actOnRow, runEmailAction, mailboxId]
+  )
+
+  const onRunAction = useCallback(
+    (email: EmailListItemData, id: EmailActionId): void => {
+      actOnRow(email, targets => runEmailAction(id, targets, mailboxId))
     },
     [actOnRow, runEmailAction, mailboxId]
   )
@@ -297,6 +356,8 @@ export function useEmailListActions({
     deletesForever: deletesForever(mailbox),
     onRemove,
     onMove,
+    onRunAction,
+    actionsOf,
     onOpenMenu,
     onRowMenu,
     onRowDragStart

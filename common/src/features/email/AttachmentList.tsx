@@ -3,6 +3,7 @@ import { DrivePickerSkeleton } from '@linagora/twake-app-skeleton/drive'
 import { Box, Button, Typography } from '@linagora/twake-mui'
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   type DragEvent,
@@ -84,6 +85,15 @@ export function AttachmentList({
     kind: NonNullable<ReturnType<typeof previewKind>>
   } | null>(null)
   const opener = useRef<HTMLElement | null>(null)
+  // The same array while the blobs are the same, whatever array the parent
+  // passes: `save` depends on it (blob ids hold no line break)
+  const blobKey = attachments
+    .flatMap(part => (part.blobId ? [part.blobId] : []))
+    .join('\n')
+  const blobIds = useMemo(
+    () => (blobKey === '' ? [] : blobKey.split('\n')),
+    [blobKey]
+  )
   const {
     isAvailable: isDriveAvailable,
     statusOf,
@@ -94,11 +104,7 @@ export function AttachmentList({
     viewer,
     retryOrganize,
     restoreFocus
-  } = useSaveToDrive(
-    emailId ?? null,
-    attachments.flatMap(part => (part.blobId ? [part.blobId] : [])),
-    isSavedToDrive
-  )
+  } = useSaveToDrive(emailId ?? null, blobIds, isSavedToDrive)
   // The toast that opened "Organize" is gone once it closes: the focus goes
   // back to the save button
   const isMoveOpen = move.state.status !== 'closed'

@@ -76,7 +76,7 @@ describe('DockedWindow', () => {
   it('is part of the page in a view transition without a name', () => {
     renderDs(<Harness isModal />)
 
-    expect(viewTransitionName(screen.getByRole('dialog'))).toBe('')
+    expect(viewTransitionName(screen.getByRole('dialog'))).toBe('none')
   })
 
   it('is a non modal dialog named by its title', () => {

@@ -10,6 +10,7 @@ import { useJmapSession } from '@common/jmap/JmapSessionProvider'
 
 import { AttachmentList } from './AttachmentList'
 import { formatAddress } from './addresses'
+import { withoutBodyParts } from './bodyParts'
 import { buildEmailDocument, renderBodyParts } from './emailBody'
 import { EmailBodyFrame } from './EmailBodyFrame'
 import { useEmailTextColor } from './useEmailTextColor'
@@ -68,7 +69,7 @@ export function EmlPreview({
       )
       const email = response.parsed?.[blobId]
       if (!email) throw new Error('The .eml attachment cannot be parsed')
-      return email
+      return withoutBodyParts(email)
     },
     retry: false
   })

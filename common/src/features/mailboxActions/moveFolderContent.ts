@@ -1,5 +1,6 @@
 import type { JmapClient } from '@linagora/jmap-client-ts'
 
+import { fetchCurrentEmails } from '@common/features/emailActions/fetchCurrentEmails'
 import { planEmailChanges } from '@common/features/emailActions/planEmailChanges'
 import { sendEmailChanges } from '@common/features/emailActions/sendEmailChanges'
 
@@ -88,7 +89,13 @@ export async function moveFolderContent(
   return { movedIds, failedCount, error: null }
 }
 
-/** Puts back the emails `moveFolderContent` moved (undo) */
+/**
+ * Puts back the emails `moveFolderContent` moved (undo), from where they
+ * are now: one moved again since (another tab, another client) is taken
+ * out of its new folder too, not left in two folders. One gone since is
+ * left out. `batchSize` emails at a time, read then sent: a batch that
+ * fails does not keep the others from coming back. Whether all came back.
+ */
 export async function undoMoveFolderContent(
   client: JmapClient,
   accountId: string,
@@ -97,10 +104,24 @@ export async function undoMoveFolderContent(
   toId: string,
   options: Pick<MoveContentOptions, 'batchSize' | 'extraCapabilities'>
 ): Promise<boolean> {
-  const changes = planEmailChanges(
-    movedIds.map(id => ({ id, mailboxIds: { [toId]: true }, keywords: {} })),
-    { kind: 'move', from: toId, to: fromId }
-  )
-  const sent = await sendEmailChanges(client, accountId, changes, options)
-  return sent.failedIds.length === 0 && sent.error === null
+  let isComplete = true
+  for (let start = 0; start < movedIds.length; start += options.batchSize) {
+    const batch = movedIds.slice(start, start + options.batchSize)
+    try {
+      const current = await fetchCurrentEmails(client, accountId, batch, {
+        extraCapabilities: options.extraCapabilities
+      })
+      const changes = planEmailChanges(current, {
+        kind: 'move',
+        from: toId,
+        to: fromId
+      })
+      const sent = await sendEmailChanges(client, accountId, changes, options)
+      if (sent.failedIds.length > 0 || sent.error !== null) isComplete = false
+    } catch (error: unknown) {
+      console.error('[folders] Cannot undo a batch of the move', error)
+      isComplete = false
+    }
+  }
+  return isComplete
 }

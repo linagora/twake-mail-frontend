@@ -59,7 +59,8 @@ export function useRemoteContentPolicy(): RemoteContentPolicy {
       allowsRemoteContent({
         isAlwaysShown,
         isConsented: readRemoteContentConsent(queryClient, accountId, id),
-        isTrustedSender: senderEmail !== null && isTrustedSender(senderEmail),
+        isTrustedSender:
+          senderEmail !== null && isTrustedSender(accountId, senderEmail),
         senderEmail,
         userEmail: mailAddress
       }),

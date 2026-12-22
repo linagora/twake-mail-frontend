@@ -111,36 +111,81 @@ function findQuotedHistory(body: HTMLElement): QuoteRange | null {
   )
 }
 
-/**
- * Sanitized HTML with its quoted history folded in a `<details>`, its
- * `<summary>` named `label` ("Show trimmed content"); unchanged without
- * one, or when the quote is all there is to read. Parsed in an inert
- * document: nothing loads.
- */
-export function foldQuotedHistory(html: string, label: string): string {
-  const parsed = new DOMParser().parseFromString(
+/** Parsed as the frame of the body does, in an inert document: nothing loads */
+function parseBody(html: string): HTMLElement {
+  return new DOMParser().parseFromString(
     `<!doctype html><body>${html}</body>`,
     'text/html'
-  )
-  const { body } = parsed
-  const quote = findQuotedHistory(body)
-  if (quote === null || !hasContentBefore(body, quote)) return html
+  ).body
+}
 
-  const details = parsed.createElement('details')
+/** The `<details>` of the fold, holding only its `<summary>` named `label` */
+function createFold(ownerDocument: Document, label: string): HTMLElement {
+  const details = ownerDocument.createElement('details')
   details.className = QUOTED_HISTORY_CLASS
-  const summary = parsed.createElement('summary')
+  const summary = ownerDocument.createElement('summary')
   summary.setAttribute('aria-label', label)
   summary.setAttribute('title', label)
   for (let dot = 0; dot < 3; dot += 1) {
-    summary.append(parsed.createElement('span'))
+    summary.append(ownerDocument.createElement('span'))
   }
   details.append(summary)
-  quote.first.before(details)
+  return details
+}
+
+/** Puts the fold in the place of the quote, and the quote into the fold */
+function moveIntoFold(quote: QuoteRange, fold: HTMLElement): void {
+  quote.first.before(fold)
   let node: ChildNode | null = quote.first
   while (node !== null) {
     const next: ChildNode | null = node === quote.last ? null : node.nextSibling
-    details.append(node)
+    fold.append(node)
     node = next
   }
-  return body.innerHTML
+}
+
+/** The names of the elements around this one, the closest first */
+function ancestorNames(element: Element): string {
+  const names: string[] = []
+  let ancestor = element.parentElement
+  while (ancestor !== null) {
+    names.push(ancestor.localName)
+    ancestor = ancestor.parentElement
+  }
+  return names.join(' ')
+}
+
+/**
+ * Whether the frame, parsing the folded HTML again, keeps the fold where it
+ * was put, its `<summary>` first. With misnested formatting elements
+ * (`<font>`, `<b>`…) around it, the parser may move it out of them and wrap
+ * its content, `<summary>` included: the browser then draws its own button.
+ */
+function survivesParsing(foldedHtml: string, fold: Element): boolean {
+  // Found by its rank: the email may have a <details> of the same class
+  const rank = [...fold.ownerDocument.querySelectorAll('details')].findIndex(
+    details => details === fold
+  )
+  const parsedFold = parseBody(foldedHtml).querySelectorAll('details')[rank]
+  return (
+    parsedFold?.firstElementChild?.localName === 'summary' &&
+    ancestorNames(parsedFold) === ancestorNames(fold)
+  )
+}
+
+/**
+ * Sanitized HTML with its quoted history folded in a `<details>`, its
+ * `<summary>` named `label` ("Show trimmed content"); unchanged without
+ * one, when the quote is all there is to read, or when the fold would not
+ * survive the parser of the frame.
+ */
+export function foldQuotedHistory(html: string, label: string): string {
+  const body = parseBody(html)
+  const quote = findQuotedHistory(body)
+  if (quote === null || !hasContentBefore(body, quote)) return html
+
+  const fold = createFold(body.ownerDocument, label)
+  moveIntoFold(quote, fold)
+  const foldedHtml = body.innerHTML
+  return survivesParsing(foldedHtml, fold) ? foldedHtml : html
 }

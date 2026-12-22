@@ -111,13 +111,19 @@ const VIEW_OVERLAY_SX = {
 
 const CLOSE_SX = { position: 'absolute', top: 8, right: 8, zIndex: 1 } as const
 
-/** Above the frame of a full window dialog, so that the close button covers nothing of the page */
-const BAR_SX = {
-  display: 'flex',
-  justifyContent: 'flex-end',
-  p: 0.5,
-  borderBottom: 1,
-  borderColor: 'divider'
+/**
+ * Over a full window page, at the top centre: the framed page keeps its
+ * corners (a back button on the left, its actions on the right)
+ */
+const FLOATING_CLOSE_SX = {
+  position: 'absolute',
+  top: 8,
+  left: '50%',
+  transform: 'translateX(-50%)',
+  zIndex: 1,
+  bgcolor: 'background.paper',
+  boxShadow: 2,
+  '&:hover': { bgcolor: 'background.paper' }
 } as const
 
 export interface FramedDialogProps {
@@ -160,8 +166,10 @@ export interface FramedDialogProps {
    */
   disableRestoreFocus?: boolean
   /**
-   * The whole window, the close button always shown in a bar above the
-   * frame: for a page with buttons where the close button would go (a viewer)
+   * The whole window, whatever size the framed page asks for (a viewer). The
+   * close button stays, small, over the page: the framed page may show a
+   * state without a way out (an error, an editor), and Escape does not reach
+   * the dialog from inside a frame of another origin
    */
   fullScreen?: boolean
   'data-testid'?: string
@@ -227,21 +235,13 @@ export function FramedDialog({
         }
       }}
       data-testid={testId}
+      // Whether Escape and a click outside close it now: the frame changes
+      // it by a message, which a test must wait for before pressing Escape
+      data-closable={isClosable}
     >
       <h2 id={titleId} className="u-visuallyhidden">
         {title}
       </h2>
-      {fullScreen ? (
-        <Box sx={BAR_SX}>
-          {isClosable ? (
-            <Tooltip title={closeLabel}>
-              <IconButton aria-label={closeLabel} onClick={onClose}>
-                <Icon icon={Cross} aria-hidden="true" />
-              </IconButton>
-            </Tooltip>
-          ) : null}
-        </Box>
-      ) : null}
       <Box
         ref={containerRef}
         sx={isFullWindow ? PHONE_FRAME_SX : FRAME_SX}
@@ -268,10 +268,14 @@ export function FramedDialog({
           )
         ) : null}
         {isClosable &&
-        !fullScreen &&
-        (showCloseButton || !isReady || hasMessage) ? (
+        (fullScreen || showCloseButton || !isReady || hasMessage) ? (
           <Tooltip title={closeLabel}>
-            <IconButton aria-label={closeLabel} onClick={onClose} sx={CLOSE_SX}>
+            <IconButton
+              aria-label={closeLabel}
+              onClick={onClose}
+              size={fullScreen ? 'small' : undefined}
+              sx={fullScreen ? FLOATING_CLOSE_SX : CLOSE_SX}
+            >
               <Icon icon={Cross} aria-hidden="true" />
             </IconButton>
           </Tooltip>

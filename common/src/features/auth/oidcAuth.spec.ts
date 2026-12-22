@@ -20,7 +20,7 @@ jest.mock('@linagora/twake-oidc', () => ({
 }))
 
 jest.mock('openid-client', () => ({
-  clockSkew: Symbol('clockSkew'),
+  clockTolerance: Symbol('clockTolerance'),
   discovery: jest.fn(),
   None: jest.fn(),
   allowInsecureRequests: jest.fn(),
@@ -312,6 +312,14 @@ describe('createOidcAuthService', () => {
       resolveRefresh(asRefreshResponse(makeTokenSet('access-2')))
 
       await expect(results).resolves.toEqual([true, true, true])
+      // A tolerance on the token times, not a shift of the local clock
+      expect(mockedClient.discovery).toHaveBeenCalledWith(
+        new URL(CONFIG.issuerUrl),
+        CONFIG.clientId,
+        { [client.clockTolerance]: 300 },
+        undefined,
+        expect.anything()
+      )
       expect(mockedClient.refreshTokenGrant).toHaveBeenCalledTimes(1)
       expect(mockedClient.refreshTokenGrant).toHaveBeenCalledWith(
         configuration,

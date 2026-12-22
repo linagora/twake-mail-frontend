@@ -1,11 +1,7 @@
 # Helm chart of the app (deploy/helm/twake-mail-frontend): linted, rendered and validated
 # against the Kubernetes schemas, installed in a kind cluster with the image of the same
-# commit (helm test), and published as an OCI artifact on a push to main.
-#
-# The chart goes to oci://ghcr.io/<owner>/charts, or to the repository variable
-# CHART_REPOSITORY (e.g. oci://registry.example.com/charts, with the secrets
-# REGISTRY_USERNAME and REGISTRY_PASSWORD). An owner whose name is not a valid OCI path
-# component (ending with dashes) cannot own a GHCR artifact: nothing is pushed then.
+# commit (helm test). It is never published from GitHub: Linagora deploys the image with
+# the chart linagora/tmail-frontend, released from GitLab like tmail-flutter's.
 name: Helm chart
 
 on:
@@ -160,50 +156,6 @@ jobs:
 
       - name: Render and install the chart of tmail-frontend with the image
         run: deploy/helm/linagora-tmail-frontend/test.sh twake-mail-frontend:ci --kind
-
-  publish:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [lint, kind]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write # push to GHCR
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
-
-      - name: Chart repository
-        id: repository
-        env:
-          CHART_REPOSITORY: ${{ vars.CHART_REPOSITORY }}
-        run: |
-          owner="${GITHUB_REPOSITORY_OWNER,,}"
-          repository="${CHART_REPOSITORY:-oci://ghcr.io/$owner/charts}"
-          path="${repository#oci://}"
-          echo "name=$repository" >> "$GITHUB_OUTPUT"
-          echo "registry=${path%%/*}" >> "$GITHUB_OUTPUT"
-          component='[a-z0-9]+((\.|_|__|-+)[a-z0-9]+)*'
-          if [[ ! "${path#*/}" =~ ^$component(/$component)*$ ]]; then
-            echo "::warning::$repository is not a valid OCI repository: set the repository variable CHART_REPOSITORY to publish the chart"
-            echo "push=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "push=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Package
-        run: helm package "$CHART" --destination dist
-
-      - name: Push
-        if: steps.repository.outputs.push == 'true'
-        env:
-          REGISTRY: ${{ steps.repository.outputs.registry }}
-          REPOSITORY: ${{ steps.repository.outputs.name }}
-          USERNAME: ${{ steps.repository.outputs.registry == 'ghcr.io' && github.actor || secrets.REGISTRY_USERNAME }}
-          PASSWORD: ${{ steps.repository.outputs.registry == 'ghcr.io' && secrets.GITHUB_TOKEN || secrets.REGISTRY_PASSWORD }}
-        run: |
-          echo "$PASSWORD" | helm registry login "$REGISTRY" --username "$USERNAME" --password-stdin
-          helm push dist/*.tgz "$REPOSITORY"
 
   remember:
     needs: [gate, lint, kind, linagora-chart]

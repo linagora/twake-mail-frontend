@@ -17,7 +17,7 @@ describe('RowLine', () => {
     )
 
     expect(screen.getByTestId('line')).toHaveTextContent(
-      'ChipSubjectPreviewFolder'
+      'ChipSubject PreviewFolder'
     )
   })
 
@@ -39,7 +39,7 @@ describe('RowLine', () => {
     )
 
     expect(screen.getByTestId('line')).toHaveTextContent(
-      'IconChipSubjectPreview'
+      'IconChipSubject Preview'
     )
     for (const id of ['after-leading', 'plain']) {
       expect(screen.getByTestId(id).parentElement).toHaveStyle({

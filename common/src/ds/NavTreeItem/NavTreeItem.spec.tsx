@@ -119,7 +119,7 @@ describe('NavTreeItem', () => {
     expect(screen.getByText('team@example.com').parentElement).toHaveAttribute(
       'data-nav-meta'
     )
-    expect(injectedCss()).toMatch(/\{min-width:0;[^}]*flex:01000auto;\}/)
+    expect(injectedCss()).toMatch(/\{min-width:0px;[^}]*flex:01000auto;\}/)
   })
 
   it('draws the expand arrow as the small icon button of twake-mui', () => {

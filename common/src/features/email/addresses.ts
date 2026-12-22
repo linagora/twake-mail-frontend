@@ -86,8 +86,8 @@ export function formatAddressNames(
 
 /**
  * Who sent an email on behalf of its author (`Sender`, RFC 5322 §3.6.2):
- * the person who wrote a message of a team mailbox. Null when it names no
- * one else than the author.
+ * the person who wrote a message of a team mailbox, or the delegate of the
+ * mailbox it is from. Null when it names no one else than the author.
  */
 export function onBehalfSender(
   email: Pick<Email, 'from'> & Partial<Pick<Email, 'sender'>>

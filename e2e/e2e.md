@@ -354,6 +354,8 @@ seeded through JMAP. Everything else needs actions, the composer, search or sett
   - Spec: `tests/thread-scroll.spec.ts`, on `chromium` and `mobile`.
 - [x] `THR-15` The scroll is instant, never smooth (a smooth one would fight the view transition, issue #108); `THR-16` instant with `prefers-reduced-motion`; `THR-17` expanding, collapsing a message or a reply arriving by push does not move the view. — web app (issue #95)
   - Spec: `tests/thread-scroll.spec.ts` (`THR-17` also on `mobile`).
+- [x] `THR-23` The pane of an open conversation, alone or beside the list, places its absolute content (the level of a warning kept for screen readers) itself: the main content does not stretch, and scrolling never goes past the reply row. — web app (issue #1371)
+  - Spec: `tests/reading-pane-scroll.spec.ts`.
 
 ## SRCH — Search (14)
 
@@ -915,7 +917,7 @@ Spec: `tests/email-actions.spec.ts`. The reading view is the single email one (`
   - Spec: `tests/composer-templates.spec.ts`.
 - [x] `CMP-96` Inserting a template into a message that has text asks to insert it at the cursor (the subject and the text stay) or to replace the message; Escape closes the picker and gives the focus back to "More". — web app only, no Patrol test (issue #54)
   - Spec: `tests/composer-templates.spec.ts`.
-- [x] `CMP-97` The picker is a sheet from the bottom edge, as wide as the screen, on a phone, and a centred dialog on a tablet and a desktop; it filters and inserts by touch. — web app only, no Patrol test (issue #54, `@mobile`)
+- [x] `CMP-97` The picker is a sheet from the bottom edge, as wide as the screen, on a phone, and a card above the More button on a tablet and a desktop; it filters and inserts by touch. — web app only, no Patrol test (issue #54, `@mobile`)
   - Spec: `tests/composer-templates.spec.ts`.
 - [x] `CMP-98` A template found by a search opens in the composer (a new message linked to the template), not in the reading view; the search stays behind. — web app only, no Patrol test (issue #54)
   - Spec: `tests/composer-templates.spec.ts`.
@@ -949,6 +951,8 @@ Spec: `tests/email-actions.spec.ts`. The reading view is the single email one (`
   - Spec: `tests/list-rows.spec.ts`.
 - [x] `LST-14` Where `position: relative` on a table row is ignored (Safari 18), a click on the sender of the first row opens that email, back shows the top of the list, and a click on a row one screen down opens that row. — web app (issue #1198)
   - Spec: `tests/list-row-click.spec.ts`.
+- [x] `LST-15` On a desktop, the buttons a row shows on hover are the quick actions picked in Settings > Preferences: their lists end where the switches of the page end, choosing "Mark as spam or not spam" for the first button saves `list.quick-actions` on the server, and that button moves the hovered email to Spam. — feature
+  - Spec: `tests/list-rows.spec.ts`.
 - [x] `TRE-01` Each folder tree (the system folders, the folders of the user, a team mailbox) is one tab stop, on the selected folder (else the first), the links and the buttons of the other rows being out of the tab sequence; Down / Up go to the next / previous visible folder (the subfolders of the Inbox, then Starred, then Drafts), Home / End to the first / last, and stop at the ends; the focused row becomes the tab stop; axe. Desktop and folder drawer. — web app, WAI-ARIA APG tree view (issue #102)
   - Spec: `tests/folder-tree-keyboard.spec.ts`.
 - [x] `TRE-02` Right expands a collapsed folder (the focus stays on it), then goes to its first child; Left goes from a child to its parent, collapses an expanded folder; Right on a folder without children does nothing; `aria-level`, `aria-posinset`, `aria-setsize` and `aria-expanded` follow; Enter opens the folder and the drawer closes. — web app, WAI-ARIA APG tree view (issue #102)
@@ -1085,6 +1089,16 @@ Spec: `tests/email-actions.spec.ts`. The reading view is the single email one (`
   - Spec: `tests/composer-templates.spec.ts`.
 - [x] `CMP-114` In dark mode, the composer casts the shadow of the dark scheme, edged with a light line, not the one of the light scheme, and the same shadow as the open search filters panel (issue #1043, decision of 2026-11-23). — web app only, no Patrol test
   - Spec: `tests/composer-format.spec.ts`.
+- [x] `CMP-115` A click in the empty part of the body, below a short message (no signature), puts the caret in the editor: the editing area fills the body. — web app only, no Patrol test
+  - Spec: `tests/composer-geometry.spec.ts`.
+- [x] `CMP-116` A mouse click in the empty part of the body, below a short signature, puts the caret above the signature: the text typed goes before it. — web app only, no Patrol test
+  - Spec: `tests/composer-geometry.spec.ts`.
+- [x] `CMP-117` In a reply, a mouse click in the empty part of the body, below a short quote, puts the caret on a new line after the quote, out of it, with or without a signature. — web app only, no Patrol test
+  - Spec: `tests/composer-reply.spec.ts`.
+- [x] `CMP-118` A drag that selects text and is released in the empty part of the body keeps the selection and adds no line. — web app only, no Patrol test
+  - Spec: `tests/composer-geometry.spec.ts`.
+- [x] `CMP-119` In a reply, a click below the quote without typing saves no draft: the empty line it adds is no change. — web app only, no Patrol test
+  - Spec: `tests/composer-reply.spec.ts`.
 - [x] `ATT-12` A password-protected PDF (RC4 128 bits, built by the spec) asks its password in the viewer, the field focused; a wrong one keeps the form ("Incorrect password", `aria-invalid`, focused again); the right one draws the page and leaves the focus on the Close button of the viewer, not the body (axe); one Escape closes the viewer only, gives the focus back to the card and keeps the email open (issue #667). — tmail-flutter `PDFViewer` (no Patrol test)
   - Spec: `tests/attachments.spec.ts`.
 - [x] `DLG-01` Settings → Delegation opens on "My delegates", empty ("No one has access yet", axe); "+ Add" opens "Delegate access", "Add" disabled; a contact of the domain picked by its name (the suggestions whole, below the field, not cut by the dialog) becomes a chip (axe), "Add", in one step, says "<name> has been added", lists the delegate, and the account is in the JMAP session of the delegate. — tmail-flutter#4977
@@ -1106,6 +1120,8 @@ Spec: `tests/email-actions.spec.ts`. The reading view is the single email one (`
 - [x] `EML-43` The body of an email is drawn with the Inter the app serves (`/fonts/InterVariable.ttf`), a web font and not a font of the system (`CSS.getPlatformFontsForNode`: `InterVariable`, `isCustomFont`), so it does not change on a machine without Inter. — web app only, no Patrol test
   - Spec: `tests/email.spec.ts`.
 - [x] `EML-47` In a conversation, a long sender address without a hyphen breaks inside the header and stays clear of "Unsubscribe", the date and "To:" (no two line boxes overlap) at 1440, 1000 (list beside the email), 820 and 390 px. — web app only, no Patrol test (issue #1153)
+  - Spec: `tests/reading-view.spec.ts`.
+- [x] `EML-48` An email whose only part is an inline HTML body lists no attachment, draws its Retina header once at its size (`-webkit-background-size`), and keeps its non-ASCII characters. — web app (issue #1394)
   - Spec: `tests/reading-view.spec.ts`.
 - [ ] `SHM-01` A folder another user shares (`Mailbox/set` `sharedWith`, namespace `Delegated[<owner>]`) shows in an "Other users" category below the team mailboxes, with the address of its owner, shown although the user is not subscribed to it; it opens and lists its emails, which have neither Archive nor Spam, and its menu offers neither move, rename, hide, delete nor filter. axe. CI to confirm. — web app only (issue #714), no Patrol test
   - Spec: `tests/shared-mailboxes.spec.ts`.

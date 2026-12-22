@@ -59,7 +59,10 @@ export function SenderLine({
             {formatAddressName(sender)}
           </MessageText>
           {hasName && !isPhone ? (
-            <MessageText variant="address">{` <${sender.email}>`}</MessageText>
+            <>
+              {' '}
+              <MessageText variant="address">{`<${sender.email}>`}</MessageText>
+            </>
           ) : null}
         </EmailAddressCard>
       ) : null}

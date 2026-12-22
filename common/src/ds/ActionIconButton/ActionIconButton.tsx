@@ -40,23 +40,31 @@ export const ActionIconButton = forwardRef<
   HTMLButtonElement,
   ActionIconButtonProps
 >(function ActionIconButton({ label, children, ...props }, ref): ReactElement {
+  const button = (
+    <IconButton
+      ref={ref}
+      size="small"
+      aria-label={label}
+      {...props}
+      sx={{
+        flexShrink: 0,
+        '&[aria-pressed="true"]': {
+          bgcolor: 'primary.light',
+          color: 'primary.dark'
+        }
+      }}
+    >
+      {children}
+    </IconButton>
+  )
   return (
     <Tooltip title={label}>
-      <IconButton
-        ref={ref}
-        size="small"
-        aria-label={label}
-        {...props}
-        sx={{
-          flexShrink: 0,
-          '&[aria-pressed="true"]': {
-            bgcolor: 'primary.light',
-            color: 'primary.dark'
-          }
-        }}
-      >
-        {children}
-      </IconButton>
+      {/* A disabled button gets no pointer events: its wrapper shows the tooltip */}
+      {props.disabled === true ? (
+        <span className="u-flex">{button}</span>
+      ) : (
+        button
+      )}
     </Tooltip>
   )
 })

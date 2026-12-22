@@ -541,7 +541,6 @@ test.describe('A11Y composer', () => {
     await expect(composer.templatePicker).toMatchAriaSnapshot(`
       - dialog "Insert a template":
         - heading "Insert a template" [level=2]
-        - button "Close"
         - combobox "Search templates"
         - listbox "Templates":
           - option "Weekly report"

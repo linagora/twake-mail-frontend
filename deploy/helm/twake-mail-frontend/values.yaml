@@ -148,6 +148,10 @@ config:
   # -- ALLOWED_LANGUAGES: the languages offered, comma-separated and in the
   # order of the picker (e.g. mn,en); empty offers every language
   allowedLanguages: ""
+  # -- When the folders change, read only the properties that did. Set it to
+  # false for the servers, such as Stalwart, that answer only the id of the
+  # folders when `updatedProperties` is null
+  jmapUpdatedPropertiesEnabled: true
   # -- Twake Drive picker of the composer, offered on the Workplace of the
   # user (OIDC, workplaceFqdn claim or workplaceFqdnFallback) when Drive is
   # installed there. Allow the Drive hosts in csp.frameSrc
@@ -170,6 +174,10 @@ config:
     # -- http(s) page where users read every change, linked under the
     # release notes of the dialog; no link when empty
     releaseNotesUrl: ""
+  # -- http(s) privacy notice of the deployment, linked next to the AI
+  # options of Settings > Preferences (what they send to the AI service);
+  # no link when empty
+  privacyNoticeUrl: ""
   # -- JavaScript appended to .env.js as is, for a variable this chart does not
   # know yet
   extraEnvJs: ""

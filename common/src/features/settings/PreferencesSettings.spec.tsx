@@ -1,6 +1,7 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
+import { resolveConfig, type AppConfig } from '@common/config/config'
 import {
   FAKE_ACCOUNT_ID,
   makeDefaultMailboxes,
@@ -24,6 +25,22 @@ function preferencesSection(): SettingsSection {
   const section = SETTINGS_SECTIONS.find(({ id }) => id === 'preferences')
   if (!section) throw new Error('No Preferences section')
   return section
+}
+
+function makeConfig(source: Record<string, unknown> = {}): AppConfig {
+  const result = resolveConfig(
+    { SERVER_URL: 'https://jmap.example.com', AUTH_MODE: 'basic', ...source },
+    'https://mail.example.com'
+  )
+  if (!result.ok) throw new Error('invalid test configuration')
+  return result.value
+}
+
+const AI_SERVER_CAPABILITIES = {
+  ...FAKE_LINAGORA_CAPABILITIES,
+  'com:linagora:params:jmap:aibot': {
+    scribeEndpoint: 'https://scribe.example.test/chat'
+  }
 }
 
 describe('PreferencesSettings', () => {
@@ -156,6 +173,87 @@ describe('PreferencesSettings', () => {
       'display.sender.priority': 'false',
       'read.receipts.always': 'true'
     })
+  })
+
+  it('picks the quick actions of the list, 4 at most, kept on the server', async () => {
+    const server = makeFakeJmapServer({
+      capabilities: FAKE_LINAGORA_CAPABILITIES
+    })
+    const settings = installFakeSettings(server)
+    renderWithProviders(
+      <PreferencesSettings section={preferencesSection()} />,
+      { jmapServer: server, withJmapSession: true }
+    )
+
+    // The buttons the list had before
+    const second = await screen.findByRole('combobox', { name: 'Button 2' })
+    expect(second).toHaveTextContent('Mark as read or unread')
+    expect(
+      screen.getByRole('combobox', { name: 'Button 1' })
+    ).toHaveTextContent('Open in new tab')
+
+    await userEvent.click(second)
+    // The action of another button is not offered twice
+    expect(
+      screen.getByRole('option', { name: 'Move message' })
+    ).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(
+      screen.getByRole('option', { name: 'Archive message' })
+    )
+    await waitFor(() => {
+      expect(settings.settings()).toEqual({
+        'list.quick-actions': 'open-in-new-tab,archive,move,remove'
+      })
+    })
+
+    // "None" empties a button, the next ones move up
+    await userEvent.click(screen.getByRole('combobox', { name: 'Button 1' }))
+    await userEvent.click(screen.getByRole('option', { name: 'None' }))
+    await waitFor(() => {
+      expect(settings.settings()).toEqual({
+        'list.quick-actions': 'archive,move,remove'
+      })
+    })
+    expect(
+      screen.getByRole('combobox', { name: 'Button 4' })
+    ).toHaveTextContent('None')
+  })
+
+  it('shows each quick action with the icon and the name of its button on the rows', async () => {
+    const server = makeFakeJmapServer({
+      capabilities: FAKE_LINAGORA_CAPABILITIES
+    })
+    installFakeSettings(server)
+    renderWithProviders(
+      <PreferencesSettings section={preferencesSection()} />,
+      { jmapServer: server, withJmapSession: true }
+    )
+
+    expect(
+      await screen.findByRole('heading', { name: 'Quick actions on hover' })
+    ).toBeInTheDocument()
+    const first = screen.getByRole('combobox', { name: 'Button 1' })
+    // The value shows the icon too, hidden from screen readers
+    expect(first).toHaveTextContent('Open in new tab')
+    expect(first.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+
+    await userEvent.click(first)
+    const options = screen.getAllByRole('option')
+    // The names of the buttons of the rows (EmailCell.spec)
+    expect(options.map(option => option.textContent)).toEqual([
+      'None',
+      'Open in new tab',
+      'Mark as read or unread',
+      'Star or unstar',
+      'Archive message',
+      'Move message',
+      'Delete',
+      'Mark as spam or not spam',
+      'Label as'
+    ])
+    for (const option of options.slice(1)) {
+      expect(option.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+    }
   })
 
   it('blocks remote images once the user turns it on, off by default', async () => {
@@ -412,5 +510,57 @@ describe('PreferencesSettings', () => {
       window.localStorage.getItem('twake-mail.preferences.ai-scribe')
     ).toBe('false')
     window.localStorage.clear()
+  })
+
+  it('says what each AI option sends, and links to the privacy notice', async () => {
+    const server = makeFakeJmapServer({ capabilities: AI_SERVER_CAPABILITIES })
+    installFakeSettings(server)
+    renderWithProviders(
+      <PreferencesSettings section={preferencesSection()} />,
+      {
+        jmapServer: server,
+        withJmapSession: true,
+        config: makeConfig({
+          PRIVACY_NOTICE_URL: 'https://example.com/privacy'
+        })
+      }
+    )
+
+    const categorization = await screen.findByRole('switch', {
+      name: 'Enable label categorisation'
+    })
+    expect(categorization).toHaveAccessibleDescription(
+      'Each incoming email, with its content, is sent to the AI service of your organisation to apply your labels using their description. Turn off to stop.'
+    )
+    expect(
+      screen.getByRole('switch', { name: 'Enable AI Scribe' })
+    ).toHaveAccessibleDescription(
+      'Use AI to help write and improve your emails. When you use it, the text you ask it to work on is sent to the AI service of your organisation.'
+    )
+    for (const testId of [
+      'ai-scribe-privacy-notice-link',
+      'ai-label-categorization-privacy-notice-link'
+    ]) {
+      const link = screen.getByTestId(testId)
+      expect(link).toHaveAttribute('href', 'https://example.com/privacy')
+      expect(link).toHaveAttribute('target', '_blank')
+      expect(link).toHaveAccessibleName(
+        'How your data is processed (opens in a new tab)'
+      )
+    }
+  })
+
+  it('has no privacy notice link when the deployment sets none', async () => {
+    const server = makeFakeJmapServer({ capabilities: AI_SERVER_CAPABILITIES })
+    installFakeSettings(server)
+    renderWithProviders(
+      <PreferencesSettings section={preferencesSection()} />,
+      { jmapServer: server, withJmapSession: true, config: makeConfig() }
+    )
+
+    await screen.findByRole('switch', { name: 'Enable label categorisation' })
+    expect(
+      screen.queryByRole('link', { name: /How your data is processed/ })
+    ).toBe(null)
   })
 })

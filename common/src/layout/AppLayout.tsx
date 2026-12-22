@@ -48,6 +48,7 @@ import { ServerThemeSync } from '@common/features/settings/ServerThemeSync'
 import { SettingsSidebar } from '@common/features/settings/SettingsSidebar'
 import { listWidthPreference } from '@common/features/settings/listWidthPreference'
 import { splitViewPreference } from '@common/features/settings/splitViewPreference'
+import { ServerShortcutsSettings } from '@common/features/shortcuts/ServerShortcutsSettings'
 import {
   ShortcutsProvider,
   useShortcuts
@@ -115,33 +116,35 @@ export function MailProviders({
   const listWidth = listWidthPreference.useValue()
   return (
     <PlatformProvider>
-      <ShortcutsProvider>
-        <MailboxPickerProvider>
-          <RecoveryProvider>
-            <FolderActionProgressProvider>
-              <FolderActionsProvider>
-                <LabelActionsProvider>
-                  <ComposerProvider>
-                    <SettingsExitProvider>
-                      <ListFilterProvider>
-                        <SplitOnDesktop isEnabled={isSplitOnDesktop}>
-                          <ResizableList
-                            width={listWidth}
-                            label={t('layout.resizeList')}
-                            onResize={rememberListWidth}
-                          >
-                            <LoadingAnnouncer>{children}</LoadingAnnouncer>
-                          </ResizableList>
-                        </SplitOnDesktop>
-                      </ListFilterProvider>
-                    </SettingsExitProvider>
-                  </ComposerProvider>
-                </LabelActionsProvider>
-              </FolderActionsProvider>
-            </FolderActionProgressProvider>
-          </RecoveryProvider>
-        </MailboxPickerProvider>
-      </ShortcutsProvider>
+      <ServerShortcutsSettings>
+        <ShortcutsProvider>
+          <MailboxPickerProvider>
+            <RecoveryProvider>
+              <FolderActionProgressProvider>
+                <FolderActionsProvider>
+                  <LabelActionsProvider>
+                    <ComposerProvider>
+                      <SettingsExitProvider>
+                        <ListFilterProvider>
+                          <SplitOnDesktop isEnabled={isSplitOnDesktop}>
+                            <ResizableList
+                              width={listWidth}
+                              label={t('layout.resizeList')}
+                              onResize={rememberListWidth}
+                            >
+                              <LoadingAnnouncer>{children}</LoadingAnnouncer>
+                            </ResizableList>
+                          </SplitOnDesktop>
+                        </ListFilterProvider>
+                      </SettingsExitProvider>
+                    </ComposerProvider>
+                  </LabelActionsProvider>
+                </FolderActionsProvider>
+              </FolderActionProgressProvider>
+            </RecoveryProvider>
+          </MailboxPickerProvider>
+        </ShortcutsProvider>
+      </ServerShortcutsSettings>
     </PlatformProvider>
   )
 }

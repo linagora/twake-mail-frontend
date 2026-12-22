@@ -61,6 +61,29 @@ export function caretBlockDecorations(
 }
 
 /**
+ * A long draft (a quoted thread, big tables) has thousands of nodes: the top
+ * level blocks out of view are not laid out nor painted at each key
+ * (docs/perf/composer.md). `auto` keeps their text reachable by find and by
+ * assistive technologies. Except where the caret is: Chrome lays a new block
+ * out a frame late, and the keys typed meanwhile in it (right after Enter)
+ * land before the caret (#429); and around it, where Enter in a quote leaves
+ * its first half (#672). Nothing skipped in WebKit (`GestureEvent`, Safari
+ * only): it leaves blocks in view blank while the user types (#1337).
+ */
+export function offscreenBlocksSx(view: Window): Record<string, object> {
+  if ('GestureEvent' in view) return {}
+  return {
+    '& .ProseMirror > *': {
+      contentVisibility: 'auto',
+      containIntrinsicSize: 'auto 300px'
+    },
+    [`& .ProseMirror > [${CARET_BLOCK_ATTRIBUTE}]`]: {
+      contentVisibility: 'visible'
+    }
+  }
+}
+
+/**
  * Marks the top level blocks the selection ends in and their neighbours, so
  * that the editor can treat them apart from the others (they stay laid out
  * while the others, out of view, are skipped)

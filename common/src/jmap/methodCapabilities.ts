@@ -16,6 +16,23 @@ export const DELEGATION_CAPABILITY = LINAGORA_CAPABILITIES.jamesDelegation
 
 type DelegationCapability = typeof DELEGATION_CAPABILITY
 
+/**
+ * Whether the server lets the owner of a mailbox choose if a delegate sends
+ * as them or on their behalf (`sendAs`); not before tmail-backend has it:
+ * every delegate then sends as the owner, as before
+ */
+export function isSendAsSupported(session: {
+  capabilities: Record<string, unknown>
+}): boolean {
+  const delegation = session.capabilities[DELEGATION_CAPABILITY]
+  return (
+    typeof delegation === 'object' &&
+    delegation !== null &&
+    'sendAsSupported' in delegation &&
+    delegation.sendAsSupported === true
+  )
+}
+
 /** tmail-backend team mailboxes: `TeamMailbox/revokeAccess` */
 export const TEAM_MAILBOXES_CAPABILITY = LINAGORA_CAPABILITIES.teamMailboxes
 
@@ -29,6 +46,12 @@ const MAIL_CAPABILITY = CAPABILITIES.mail
 export interface Delegation {
   id: string
   username: string
+  /**
+   * Whether the delegate may send as the owner of the account; else they
+   * send on their behalf, named in `Sender` (RFC 5322 §3.6.2). Missing from
+   * the servers that predate it: true then.
+   */
+  sendAs?: boolean
 }
 
 // Not in jmap-client-ts yet
@@ -41,7 +64,7 @@ declare module '@linagora/jmap-client-ts' {
     }
     'Delegate/set': {
       capability: DelegationCapability
-      args: SetArgs<Delegation, Pick<Delegation, 'username'>>
+      args: SetArgs<Delegation, Pick<Delegation, 'username' | 'sendAs'>>
       response: SetResponse<Delegation>
     }
     'DelegatedAccount/get': {

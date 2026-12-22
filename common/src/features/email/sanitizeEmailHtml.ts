@@ -16,7 +16,10 @@ import { sanitizeDeclarations, sanitizeStyleSheet } from './sanitizeCss'
  * do.
  */
 
-/** tmail-flutter `allowedTags`, SVG shapes included */
+/**
+ * tmail-flutter `allowedTags`, SVG shapes included. `style` and `svg` are
+ * also in `FORBIDDEN_CONTENTS`, which does not forbid them: see there.
+ */
 const ALLOWED_TAGS = [
   'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'br', 'b', 'i', 'strong', 'em', 'a',
   'pre', 'code', 'img', 'tt', 'div', 'ins', 'del', 'sup', 'sub', 'p', 'ol',
@@ -65,7 +68,17 @@ const FORBIDDEN_TAGS = [
   'meta', 'input', 'button', 'textarea', 'select', 'option'
 ] // prettier-ignore
 
-/** DOMPurify's default list, plus the form controls */
+/**
+ * DOMPurify's default list, plus the form controls. Not a list of forbidden
+ * tags: `FORBID_CONTENTS` only tells what happens to the children of an
+ * element DOMPurify removes. A tag of this list that is also in
+ * `ALLOWED_TAGS` (`style`, `svg`) is kept with its content; one that is not
+ * (`math`, `script`, `template`…) is removed with its content instead of
+ * being unwrapped. Both lists are meant: a `<svg>` or `<style>` DOMPurify
+ * still removes (in a namespace it refuses it in) takes its children with
+ * it, which are no HTML to unwrap. The regression tests
+ * for `svg` and `math` with `style` are in the spec ("foreign content").
+ */
 const FORBIDDEN_CONTENTS = [
   'annotation-xml', 'audio', 'colgroup', 'desc', 'foreignobject', 'head',
   'iframe', 'math', 'mi', 'mn', 'mo', 'ms', 'mtext', 'noembed', 'noframes',
@@ -384,6 +397,10 @@ export function sanitizeEmailHtml(
   }
   try {
     const content = purifier.sanitize(parseEmailHtml(html), CONFIG)
+    // DOMPurify gives null for an input it cannot parse: show nothing
+    if (content === null) {
+      return { html: '', blockedRemoteContent: run.blockedRemoteContent }
+    }
     // On the sanitized DOM: the links it adds are built, never parsed
     if (withAutolink) autolink(content)
     const container = document.createElement('div')

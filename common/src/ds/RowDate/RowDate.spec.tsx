@@ -18,4 +18,18 @@ describe('RowDate', () => {
     expect(screen.getByTestId('strong')).toHaveStyle({ fontWeight: '600' })
     expect(screen.getByTestId('regular')).toHaveStyle({ fontWeight: '400' })
   })
+
+  it('keeps 8 px before it, unless its row spaces its marks itself', () => {
+    renderDs(
+      <>
+        <RowDate data-testid="spaced">Aug 29</RowDate>
+        <RowDate isSpaced={false} data-testid="flush">
+          Aug 28
+        </RowDate>
+      </>
+    )
+
+    expect(screen.getByTestId('spaced')).toHaveStyle({ marginLeft: '8px' })
+    expect(screen.getByTestId('flush')).not.toHaveStyle({ marginLeft: '8px' })
+  })
 })

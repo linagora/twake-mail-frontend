@@ -55,4 +55,26 @@ describe('SelectableAvatar', () => {
     expect(glyph()?.innerHTML).not.toBe(squarePath)
     expect(glyph()).toHaveAttribute('width', '20')
   })
+
+  it.each(['square', 'round'] as const)(
+    'shows an empty %s box in place of the avatar while rows are selected',
+    look => {
+      renderDs(
+        <SelectableAvatar
+          avatar={<i>A</i>}
+          checked={false}
+          isSelecting
+          onClick={jest.fn()}
+          label="Select Hi"
+          checkedLook={look}
+          data-testid="avatar"
+        />
+      )
+      const checkbox = screen.getByRole('checkbox', { name: 'Select Hi' })
+
+      expect(checkbox).toHaveAttribute('aria-checked', 'false')
+      expect(screen.queryByText('A')).toBe(null)
+      expect(screen.getByTestId('avatar-empty')).toBeInTheDocument()
+    }
+  )
 })

@@ -61,7 +61,10 @@ export function FeedbackWidget({
   const [announcement, setAnnouncement] = useState('')
 
   useEffect(() => {
-    if (isShown) sentryLifecycle.setFeedbackTheme(colorScheme)
+    if (isShown)
+      sentryLifecycle.setFeedbackTheme(
+        colorScheme === 'contrast' ? 'light' : colorScheme
+      )
   }, [isShown, colorScheme])
 
   useEffect(() => {

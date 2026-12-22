@@ -409,6 +409,10 @@ test.describe("DR restricted distribution", () => {
     await page.clock.install();
     const mailbox = await new LoginPage(page).loginAs(user);
     let composer = await (await openReceived(mailbox, "Draft within")).reply();
+    // Loaded, the original read: the idle jump of the clock would time out a
+    // request still running
+    await expect(composer.editor).toBeFocused();
+    await expect(composer.root.getByTestId(CHIP)).toBeVisible();
     await page.keyboard.type("To finish later");
     await composer.idle();
     await expect(composer.saveStatus).toHaveText("Draft saved", {

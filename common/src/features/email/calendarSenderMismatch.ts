@@ -26,13 +26,21 @@ const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f-\u009f]/g
 
 const PARAMETER = /^\s*(organizer|sender)\s*=(.*)$/i
 
+/**
+ * Drops the `<…>` around an address. No regex: a sender controls the value,
+ * and `/\s*>$/` backtracks quadratically on a long run of spaces.
+ */
+function stripAngleBrackets(value: string): string {
+  const withoutOpening = value.startsWith('<') ? value.slice(1) : value
+  return withoutOpening.endsWith('>')
+    ? withoutOpening.slice(0, -1)
+    : withoutOpening
+}
+
 function cleanAddress(value: string): string | null {
-  const address = value
-    .replace(CONTROL_CHARACTERS, '')
-    .trim()
-    .replace(/^<\s*/, '')
-    .replace(/\s*>$/, '')
-    .trim()
+  const address = stripAngleBrackets(
+    value.replace(CONTROL_CHARACTERS, '').trim()
+  ).trim()
   if (address === '') return null
   const characters = graphemes(address)
   return characters.length > ADDRESS_MAX_LENGTH

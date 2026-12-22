@@ -118,10 +118,21 @@ jobs:
         with:
           context: .
           file: apps/private/Dockerfile
-          build-args: BUILD_VERSION=${{ steps.version.outputs.build }}
+          # Same arguments and secret as the published build, which reuses this build stage from
+          # the cache: the maps are uploaded once, here (docs/sentry.md)
+          build-args: |
+            BUILD_VERSION=${{ steps.version.outputs.build }}
+            SENTRY_URL=${{ vars.SENTRY_URL }}
+            SENTRY_ORG=${{ vars.SENTRY_ORG }}
+            SENTRY_PROJECT=${{ vars.SENTRY_PROJECT }}
+          # Only for an image that is pushed: the others never ship
+          secrets: ${{ steps.repository.outputs.push == 'true' && secrets.SENTRY_AUTH_TOKEN != '' && format('sentry_auth_token={0}', secrets.SENTRY_AUTH_TOKEN) || '' }}
           tags: twake-mail-frontend:smoke
           load: true
           cache-from: type=gha,scope=twake-mail-frontend
+          # The secret is not part of the cache key: a tag rebuilds the app, so that a cached
+          # build whose upload failed is not reused without its maps
+          no-cache-filters: ${{ startsWith(github.ref, 'refs/tags/v') && 'build' || '' }}
           cache-to: type=gha,mode=max,scope=twake-mail-frontend
 
       - name: Smoke test (non-root, read-only root filesystem)
@@ -151,7 +162,12 @@ jobs:
           context: .
           file: apps/private/Dockerfile
           platforms: linux/amd64,linux/arm64
-          build-args: BUILD_VERSION=${{ steps.version.outputs.build }}
+          build-args: |
+            BUILD_VERSION=${{ steps.version.outputs.build }}
+            SENTRY_URL=${{ vars.SENTRY_URL }}
+            SENTRY_ORG=${{ vars.SENTRY_ORG }}
+            SENTRY_PROJECT=${{ vars.SENTRY_PROJECT }}
+          secrets: ${{ steps.repository.outputs.push == 'true' && secrets.SENTRY_AUTH_TOKEN != '' && format('sentry_auth_token={0}', secrets.SENTRY_AUTH_TOKEN) || '' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           annotations: ${{ steps.meta.outputs.annotations }}

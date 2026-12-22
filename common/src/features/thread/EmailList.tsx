@@ -1,5 +1,7 @@
+import { Plus, Template } from '@linagora/twake-icons'
 import {
   Box,
+  Button,
   CircularProgress,
   Typography,
   type VirtualizedTableColumn,
@@ -34,6 +36,8 @@ import { ListPane } from '@/ds/ListPane/ListPane'
 import { SENDER_WIDTH } from '@/ds/RowSender/RowSender'
 import { ThinProgressBar } from '@/ds/ThinProgressBar/ThinProgressBar'
 import { useFloatingActionInset } from '@/ds/FloatingActionButton/FloatingActionButton'
+import { IconAction } from '@/ds/IconAction/IconAction'
+import { ToolbarButton } from '@/ds/ToolbarButton/ToolbarButton'
 import { useIsHandheld, useScreenSize } from '@/ds/useScreenSize/useScreenSize'
 import {
   VirtualizedListTable,
@@ -59,6 +63,7 @@ import { useAiNeedsActionEnabled } from '@common/features/ai/aiNeedsAction'
 import { useLabels, useLabelsAvailable } from '@common/features/labels/queries'
 import { mailboxKeys } from '@common/features/mailbox/queries'
 import { PAST_SEARCH_GC_TIME } from '@common/features/search/queries'
+import { useListQuickActions } from '@common/features/settings/listQuickActions'
 import { useShowsSenderPriority } from '@common/features/settings/serverSettings'
 import { useSpaceScrollRef } from '@common/features/teamMailboxEmbed/SpaceScrollContext'
 import { useTeamMailboxEmbed } from '@common/features/teamMailboxEmbed/TeamMailboxEmbedContext'
@@ -76,7 +81,8 @@ import {
   emailPath as mailboxEmailPath,
   isEmailRow,
   type EmailColumnId,
-  type EmailRowData
+  type EmailRowData,
+  type TemplateRowActions
 } from './EmailCell'
 import {
   emailListSourceQueryOptions,
@@ -121,7 +127,6 @@ import { EmailListSkeleton } from './EmailListSkeleton'
 import { useNewEmailCount } from './useNewEmailCount'
 import {
   getLeadWidth,
-  getHoverActionsRoom,
   getTrailingWidth,
   MAILBOX_TAG_ROOM,
   getCompactRowLayout,
@@ -166,7 +171,8 @@ function flattenPages(
         {
           ...email,
           snippet: page.snippets?.[email.id] ?? null,
-          thread: members === undefined ? null : summarize(members, email.id)
+          thread: members === undefined ? null : summarize(members, email.id),
+          isUnavailable: page.unavailable?.includes(email.id) ?? false
         }
       ]
     })
@@ -292,9 +298,15 @@ export function EmailList(props: EmailListProps): ReactElement {
   const mailboxes = useMailboxes()
   const mailbox =
     mailboxes.data?.find(candidate => candidate.id === mailboxId) ?? null
+  // The personal Templates folder lists templates, not emails: no filter,
+  // no correspondents, a click edits the template
+  const isTemplatesFolder =
+    search === null && mailbox !== null && isTemplatesMailbox(mailbox)
   const filterScope =
     search === null
-      ? mailboxFilterScope(mailboxId ?? '')
+      ? isTemplatesFolder
+        ? null
+        : mailboxFilterScope(mailboxId ?? '')
       : (search.filterScope ?? null)
   const listFilter = useListFilter(filterScope)
   // Nothing to filter in an empty Trash or Spam: the filters are gone
@@ -398,12 +410,14 @@ export function EmailList(props: EmailListProps): ReactElement {
   )
   const isOnline = useOnlineStatus()
   // The actions on a conversation act on all its emails of its side
-  const expandTargets = useCallback(
-    (rows: readonly EmailListItemData[]): TargetEmail[] => {
-      const byId = new Map(emails.map(row => [row.id, row]))
-      return rows.flatMap(row => byId.get(row.id)?.thread?.members ?? [row])
-    },
+  const emailsById = useMemo(
+    () => new Map(emails.map(row => [row.id, row])),
     [emails]
+  )
+  const expandTargets = useCallback(
+    (rows: readonly EmailListItemData[]): TargetEmail[] =>
+      rows.flatMap(row => emailsById.get(row.id)?.thread?.members ?? [row]),
+    [emailsById]
   )
   const total = listedTotal(query.data?.pages ?? [])
   const location = useLocation()
@@ -596,7 +610,9 @@ export function EmailList(props: EmailListProps): ReactElement {
   // only render again when their email changes
   const { canHover, isTouch } = useRowPointer()
   const isSearch = search !== null
-  const columns = useMemo<(VirtualizedTableColumn & { id: EmailColumnId })[]>(
+  const emailColumns = useMemo<
+    (VirtualizedTableColumn & { id: EmailColumnId })[]
+  >(
     () => [
       {
         id: 'lead',
@@ -634,6 +650,14 @@ export function EmailList(props: EmailListProps): ReactElement {
       }
     ],
     [t, showRecipients, canHover, isTouch, isSearch]
+  )
+  // A template has no correspondent: no sender column
+  const columns = useMemo(
+    () =>
+      isTemplatesFolder
+        ? emailColumns.filter(column => column.id !== 'sender')
+        : emailColumns,
+    [emailColumns, isTemplatesFolder]
   )
 
   // Below the desktop size, as tmail-flutter's compact tiles: the avatar
@@ -731,6 +755,24 @@ export function EmailList(props: EmailListProps): ReactElement {
     },
     [openComposer]
   )
+  // The quick actions of the settings; a row shows the ones its menu
+  // offers (no Archive in Archive, Spam or not spam...)
+  const quickActions = useListQuickActions()
+  const handleCreateTemplate = useCallback((): void => {
+    openComposer({ asTemplate: true })
+  }, [openComposer])
+  const templateActions = useMemo(
+    (): TemplateRowActions | null =>
+      isTemplatesFolder
+        ? {
+            onUse: handleOpenTemplate,
+            onEdit: email => {
+              openComposer({ templateId: email.id, asTemplate: true })
+            }
+          }
+        : null,
+    [isTemplatesFolder, handleOpenTemplate, openComposer]
+  )
 
   const componentsProps = useMemo(
     () => ({
@@ -747,14 +789,18 @@ export function EmailList(props: EmailListProps): ReactElement {
             deletesForever={listActions.deletesForever}
             onOpenMenu={listActions.onOpenMenu}
             onMove={listActions.onMove}
+            onRunAction={listActions.onRunAction}
+            quickActions={quickActions}
+            getEmailActions={listActions.actionsOf}
             openEmailId={openEmailId}
             onOpenDraft={handleOpenDraft}
             onOpenTemplate={handleOpenTemplate}
             templateMailboxIds={templateMailboxIds}
+            templateActions={templateActions}
             showImportant={showImportant}
             labels={labels}
             showActionRequired={showActionRequired}
-            hoverActionsRoom={getHoverActionsRoom(isTouch)}
+            isTouch={isTouch}
             screenSize={listScreenSize}
             isHandheld={isHandheld}
           />
@@ -775,10 +821,14 @@ export function EmailList(props: EmailListProps): ReactElement {
       listActions.deletesForever,
       listActions.onOpenMenu,
       listActions.onMove,
+      listActions.onRunAction,
+      quickActions,
+      listActions.actionsOf,
       openEmailId,
       handleOpenDraft,
       handleOpenTemplate,
       templateMailboxIds,
+      templateActions,
       showImportant,
       labels,
       showActionRequired
@@ -841,6 +891,23 @@ export function EmailList(props: EmailListProps): ReactElement {
     )
   } else if (emails.length === 0 && search !== null) {
     content = search.empty
+  } else if (emails.length === 0 && isTemplatesFolder) {
+    content = (
+      <EmptyListView
+        icon={Template}
+        title={t('templates.empty.title')}
+        text={t('templates.empty.text')}
+        data-testid="empty-thread-view"
+      >
+        <Button
+          variant="contained"
+          onClick={handleCreateTemplate}
+          data-testid="templates-create-button"
+        >
+          {t('templates.create')}
+        </Button>
+      </EmptyListView>
+    )
   } else if (emails.length === 0) {
     content = (
       <EmptyListView
@@ -915,6 +982,25 @@ export function EmailList(props: EmailListProps): ReactElement {
           onSelect: listFilter.select,
           onClear: listFilter.clear
         }
+  // A new template from the list too (the empty folder has its own button)
+  const createTemplateButton =
+    !isTemplatesFolder || emails.length === 0 ? undefined : screenSize ===
+      'mobile' ? (
+      <IconAction
+        label={t('templates.createTooltip')}
+        icon={Plus}
+        onClick={handleCreateTemplate}
+        data-testid="templates-toolbar-create-button"
+      />
+    ) : (
+      <ToolbarButton
+        label={t('templates.create')}
+        tooltip={t('templates.createTooltip')}
+        icon={Plus}
+        onClick={handleCreateTemplate}
+        data-testid="templates-toolbar-create-button"
+      />
+    )
   // Below the desktop size there is no filter button, the search field
   // filters; the selection bar goes over the app bar
   const selectionSlot = useSelectionBarSlot()
@@ -945,7 +1031,7 @@ export function EmailList(props: EmailListProps): ReactElement {
             isLoading={query.isPending}
             mailbox={mailbox}
             filter={screenSize === 'desktop' ? listToolbarFilter : null}
-            end={search?.toolbarEnd}
+            end={search?.toolbarEnd ?? createTemplateButton}
             isRefreshing={isRefreshing}
             onRefresh={handleRefresh}
           />

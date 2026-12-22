@@ -3,6 +3,10 @@ import { sanitizeEmailHtml } from './sanitizeEmailHtml'
 
 const LABEL = 'Show trimmed content'
 
+/** Misnested `<font>` elements around an Outlook header, found by fuzzing */
+const MISNESTED_BODY =
+  '<div><font dir="rtl"><font dir="ltr"><font dir="ltr"><font dir="ltr"></div><p>A<div><font dir="ltr"><font face="x"></div><p>B</p>&lt;1<div id="divRplyFwdMsg"><font><b>F</div><div>x<span><font dir="ltr"><font dir="ltr"></div><p>C<div>y<font dir="ltr"><font face="x"></div><p>D</p>z<span><font dir="ltr"><font dir="ltr"></div><p>E<div>w<font>x</div>'
+
 /** The folded part, null when nothing is */
 function folded(html: string): string | null {
   const container = document.createElement('div')
@@ -78,6 +82,39 @@ describe('foldQuotedHistory', () => {
   it('counts an image as content before the quote', () => {
     expect(folded('<img alt="logo"><blockquote>quoted</blockquote>')).toBe(
       '<blockquote>quoted</blockquote>'
+    )
+  })
+
+  it('folds a quote inside well-nested formatting elements', () => {
+    expect(
+      folded(
+        '<font face="x"><b>Answer<div id="divRplyFwdMsg">From: Bob</div><div>Original</div></b></font>'
+      )
+    ).toBe('<div id="divRplyFwdMsg">From: Bob</div><div>Original</div>')
+  })
+
+  it('folds a quote after a <details> of the same class in the email', () => {
+    const html = foldQuotedHistory(
+      '<details class="tmail-quoted-history">Mine</details><p>Answer</p><blockquote>quoted</blockquote>',
+      LABEL
+    )
+    expect(html).toContain('</span></summary><blockquote>quoted</blockquote>')
+  })
+
+  it('folds nothing when the parser of the frame would move the fold', () => {
+    // An Outlook header in a paragraph: every parser closes the <p> before
+    // the <details> put in its place
+    const html =
+      '<p>Answer</p><p>Hi <span id="divRplyFwdMsg">From: Bob</span> original</p>'
+    expect(foldQuotedHistory(html, LABEL)).toBe(html)
+  })
+
+  it('folds misnested formatting elements that the parser leaves around the fold', () => {
+    // Chromium keeps the fold where it was put; jsdom 26 moved it
+    const { html } = sanitizeEmailHtml(MISNESTED_BODY)
+    expect(html).toContain('id="divRplyFwdMsg"')
+    expect(foldQuotedHistory(html, LABEL)).toContain(
+      '<details class="tmail-quoted-history">'
     )
   })
 

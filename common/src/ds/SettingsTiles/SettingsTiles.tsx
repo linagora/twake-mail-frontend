@@ -228,6 +228,7 @@ export function SettingsTile({
           <Box component="span" sx={{ typography: 'body1' }}>
             {title}
           </Box>
+          {explanation === null ? null : ' '}
           {explanation === null ? null : (
             <Box component="span" sx={EXPLANATION_SX}>
               {explanation}

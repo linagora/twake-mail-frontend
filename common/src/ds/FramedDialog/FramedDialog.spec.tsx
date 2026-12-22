@@ -132,7 +132,7 @@ describe('FramedDialog', () => {
     expect(screen.getByRole('dialog', { name: 'Twake Drive' })).toBeVisible()
   })
 
-  it('keeps its close button above the frame in full window, once the page is ready', async () => {
+  it('fills the window, its close button floating over the page once it is ready', async () => {
     renderDs(
       <Harness isReadyAtOnce={false} showCloseButton={false} fullScreen />
     )
@@ -142,7 +142,7 @@ describe('FramedDialog', () => {
       window.dispatchEvent(new Event('frame-ready'))
     })
     const close = screen.getByRole('button', { name: 'Close' })
-    expect(screen.getByTestId('picker-frame')).not.toContainElement(close)
+    expect(screen.getByTestId('picker-frame')).toContainElement(close)
 
     await userEvent.click(close)
     await waitFor(() => {

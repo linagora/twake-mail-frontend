@@ -210,6 +210,10 @@ export function ForwardSettings({
       email =>
         !forwards.some(other => other.toLowerCase() === email.toLowerCase())
     )
+    if (added.length === 0) {
+      refuse('forward.errors.alreadyAdded')
+      return
+    }
     const run = async (): Promise<void> => {
       if (added.some(isExternal)) {
         const isConfirmed = await confirm({

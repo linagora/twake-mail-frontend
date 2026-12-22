@@ -510,6 +510,78 @@ describe('Folder actions', () => {
     )
   })
 
+  describe('when the cache has a former parent of a folder', () => {
+    /** Moves Clients out of Work without a change: the cache never knows */
+    async function renderStaleTree(): Promise<FakeJmapServer> {
+      const server = makeServer()
+      await renderTree(server)
+      const clients = mailbox(server, 'clients')
+      if (!clients) throw new Error('No folder Clients')
+      clients.parentId = null
+      return server
+    }
+
+    it('does not delete it with that parent', async () => {
+      const server = await renderStaleTree()
+
+      await userEvent.click(
+        within(await openMenu('Work')).getByRole('menuitem', {
+          name: 'Delete folder'
+        })
+      )
+      await userEvent.click(
+        within(
+          screen.getByRole('dialog', { name: 'Delete folders' })
+        ).getByRole('button', { name: 'Delete' })
+      )
+
+      expect(await screen.findByTestId('toast')).toHaveTextContent(
+        'Folders deleted'
+      )
+      expect(mailbox(server, 'work')).toBeUndefined()
+      expect(mailbox(server, 'clients')).toBeDefined()
+      expect(server.emails.map(email => email.id)).toEqual(['c1'])
+    })
+
+    it('does not hide it with that parent', async () => {
+      const server = await renderStaleTree()
+
+      await userEvent.click(
+        within(await openMenu('Work')).getByRole('menuitem', {
+          name: 'Hide folder'
+        })
+      )
+
+      await waitFor(() => {
+        expect(mailbox(server, 'work')?.isSubscribed).toBe(false)
+      })
+      expect(mailbox(server, 'clients')?.isSubscribed).not.toBe(false)
+    })
+  })
+
+  it('deletes nothing, and says so, when the folders cannot be read', async () => {
+    const server = makeServer()
+    await renderTree(server)
+    const logged = jest.spyOn(console, 'error').mockImplementation()
+    const menu = await openMenu('Work')
+    server.methodErrors.set('Mailbox/get', 'serverFail')
+
+    await userEvent.click(
+      within(menu).getByRole('menuitem', { name: 'Delete folder' })
+    )
+    await userEvent.click(
+      within(screen.getByRole('dialog', { name: 'Delete folders' })).getByRole(
+        'button',
+        { name: 'Delete' }
+      )
+    )
+
+    expect(await screen.findByRole('alert')).toBeVisible()
+    expect(server.callsOf('Mailbox/set')).toHaveLength(0)
+    expect(logged).toHaveBeenCalled()
+    logged.mockRestore()
+  })
+
   it('marks every email of a folder read', async () => {
     const server = makeServer()
     await renderTree(server)

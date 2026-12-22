@@ -35,9 +35,10 @@ describe('getTrailingWidth', () => {
 })
 
 describe('getHoverActionsRoom', () => {
-  it('holds the gap and the five actions', () => {
-    expect(getHoverActionsRoom(false)).toBe(32 + 5 * 32)
-    expect(getHoverActionsRoom(true)).toBe(32 + 5 * 44)
+  it('holds the gap and the actions of the row', () => {
+    expect(getHoverActionsRoom(false, 5)).toBe(32 + 5 * 32)
+    expect(getHoverActionsRoom(true, 5)).toBe(32 + 5 * 44)
+    expect(getHoverActionsRoom(false, 2)).toBe(32 + 2 * 32)
   })
 
   it('keeps 32 px between the preview and the attachment or the date, their 8 px margin included', () => {
