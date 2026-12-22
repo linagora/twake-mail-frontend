@@ -322,6 +322,17 @@ const SEND_FAILURE_KEYS: Record<SendFailure, TranslationKey> = {
   other: 'composer.sendErrors.generic'
 }
 
+function withTypedRecipients(
+  lists: RecipientLists,
+  typed: Record<RecipientKind, string>
+): RecipientLists {
+  const merged = { ...lists }
+  for (const kind of Object.keys(typed) as RecipientKind[]) {
+    merged[kind] = mergeRecipients(merged[kind], parseRecipients(typed[kind]))
+  }
+  return merged
+}
+
 function toAddresses(
   recipients: readonly Recipient[]
 ): { name: string | null; email: string }[] {
@@ -536,9 +547,19 @@ function LoadedComposerForm({
   const isAnonymousByDefault = isSendingAnonymouslyAsTeam(
     useServerSettings().settings ?? {}
   )
-  const [recipients, setRecipients] = useState<RecipientLists>(
+  const [recipients, setRecipientsState] = useState<RecipientLists>(
     content.recipients
   )
+  // The lists as last set: the body can take the focus, which folds them,
+  // before the render of lists just set (a template inserted)
+  const recipientsRef = useRef(recipients)
+  const setRecipients = (
+    update: RecipientLists | ((current: RecipientLists) => RecipientLists)
+  ): void => {
+    recipientsRef.current =
+      typeof update === 'function' ? update(recipientsRef.current) : update
+    setRecipientsState(recipientsRef.current)
+  }
   const [inputs, setInputs] = useState(EMPTY_INPUTS)
   const [shown, setShown] = useState<ReadonlySet<RecipientKind>>(
     new Set(content.shown)
@@ -644,13 +665,8 @@ function LoadedComposerForm({
   )
 
   /** Recipients, with what is still typed in the fields */
-  const allRecipients = (): RecipientLists => {
-    const lists = { ...recipients }
-    for (const kind of Object.keys(inputs) as RecipientKind[]) {
-      lists[kind] = mergeRecipients(lists[kind], parseRecipients(inputs[kind]))
-    }
-    return lists
-  }
+  const allRecipients = (): RecipientLists =>
+    withTypedRecipients(recipients, inputs)
 
   const fingerprintOf = (editor: Editor): string =>
     fingerprint(
@@ -1236,7 +1252,7 @@ function LoadedComposerForm({
 
   /** Leaving the recipients for the subject or the body folds them */
   const collapseRecipients = (): void => {
-    const lists = allRecipients()
+    const lists = withTypedRecipients(recipientsRef.current, inputs)
     setRecipients(lists)
     setInputs(EMPTY_INPUTS)
     if (lists.to.length + lists.cc.length + lists.bcc.length > 0) {

@@ -2556,6 +2556,71 @@ describe('ComposerForm', () => {
         await expectAttachedFiles(composer, 1)
       })
 
+      it('keeps the recipients of a template when the body takes the focus before they render', async () => {
+        renderComposer(serverWithSourceAndTemplate())
+        const composer = await openComposer()
+        await fill(composer, {
+          to: 'carol@example.com',
+          subject: 'My own subject'
+        })
+        const picker = await openPicker(composer)
+        const option = await within(picker).findByRole('option', {
+          name: /Weekly report/
+        })
+        await userEvent.click(option)
+        const replace = await screen.findByRole('button', {
+          name: 'Replace the message'
+        })
+        // The editor focuses its body a frame later (TipTap); a busy machine
+        // gets there before React renders the recipients of the template
+        jest
+          .spyOn(window, 'requestAnimationFrame')
+          .mockImplementation(callback => {
+            queueMicrotask(() => {
+              callback(performance.now())
+            })
+            return 0
+          })
+        await userEvent.click(replace)
+
+        await waitFor(() => {
+          expect(control(composer, 'textbox', 'Subject')).toHaveValue(
+            'Weekly report'
+          )
+        })
+        expect(
+          await within(composer).findAllByText(/boss@example\.com/)
+        ).not.toHaveLength(0)
+        expect(within(composer).queryByText(/carol@example\.com/)).toBe(null)
+      })
+
+      it('folds the recipients a template brings to an empty message when the body takes the focus before they render', async () => {
+        renderComposer(serverWithSourceAndTemplate())
+        const composer = await openComposer()
+        const picker = await openPicker(composer)
+        const option = await within(picker).findByRole('option', {
+          name: /Weekly report/
+        })
+        jest
+          .spyOn(window, 'requestAnimationFrame')
+          .mockImplementation(callback => {
+            queueMicrotask(() => {
+              callback(performance.now())
+            })
+            return 0
+          })
+        await userEvent.click(option)
+
+        await waitFor(() => {
+          expect(control(composer, 'textbox', 'Subject')).toHaveValue(
+            'Weekly report'
+          )
+        })
+        expect(
+          await within(composer).findByTestId('composer-recipients-summary')
+        ).toHaveTextContent(/boss@example\.com/)
+      })
+
       it('keeps the automatic Bcc of the identity seen when the template replaces the message', async () => {
         renderComposer(
           serverWithSourceAndTemplate({ identityBcc: 'archive@example.com' })
