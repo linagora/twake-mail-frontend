@@ -682,6 +682,7 @@
       "busy": "L'assistant est occupé, réessayez plus tard.",
       "forbidden": "Votre assistant n'est pas disponible pour votre compte.",
       "closed": "Cette demande a déjà reçu une réponse ou a expiré.",
+      "expired": "Cette conversation a expiré. Réessayez pour la recommencer.",
       "failed": "L'assistant n'a pas répondu. Réessayez."
     }
   },

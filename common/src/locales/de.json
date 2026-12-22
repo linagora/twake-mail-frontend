@@ -682,6 +682,7 @@
       "busy": "Der Assistent ist ausgelastet, versuchen Sie es später erneut.",
       "forbidden": "Ihr Assistent ist für Ihr Konto nicht verfügbar.",
       "closed": "Diese Anfrage wurde bereits beantwortet oder ist abgelaufen.",
+      "expired": "Diese Unterhaltung ist abgelaufen. Versuchen Sie es erneut, um neu zu beginnen.",
       "failed": "Der Assistent hat nicht geantwortet. Versuchen Sie es erneut."
     }
   },

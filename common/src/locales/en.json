@@ -682,6 +682,7 @@
       "busy": "The assistant is busy, try again later.",
       "forbidden": "Your assistant is not available for your account.",
       "closed": "This request was already answered or expired.",
+      "expired": "This conversation has expired. Retry to start again.",
       "failed": "The assistant did not answer. Try again."
     }
   },

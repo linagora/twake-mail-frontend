@@ -682,6 +682,7 @@
       "busy": "El asistente está ocupado, inténtalo de nuevo más tarde.",
       "forbidden": "Tu asistente no está disponible para tu cuenta.",
       "closed": "Esta solicitud ya fue respondida o ha caducado.",
+      "expired": "Esta conversación ha caducado. Vuelve a intentarlo para empezar de nuevo.",
       "failed": "El asistente no ha respondido. Inténtalo de nuevo."
     }
   },

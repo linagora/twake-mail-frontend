@@ -110,7 +110,9 @@ function AssistantCard({
               chat.decide(decision)
             }}
             onRetry={() => {
-              keepFocus()
+              // A conversation that starts again takes the reply field away
+              if (chat.error === 'expired') toggleRef.current?.focus()
+              else keepFocus()
               chat.retry()
             }}
           />

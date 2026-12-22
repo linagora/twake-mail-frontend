@@ -682,6 +682,7 @@
       "busy": "Trợ lý đang bận, hãy thử lại sau.",
       "forbidden": "Trợ lý không khả dụng cho tài khoản của bạn.",
       "closed": "Yêu cầu này đã được trả lời hoặc đã hết hạn.",
+      "expired": "Cuộc trò chuyện này đã hết hạn. Hãy thử lại để bắt đầu lại.",
       "failed": "Trợ lý không trả lời. Hãy thử lại."
     }
   },

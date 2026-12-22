@@ -6,10 +6,13 @@
 
 /**
  * Why a call failed: `busy` (429), `forbidden` (403, no assistant for the
- * account), `closed` (409, the request was answered or expired), `failed`
- * (anything else: network, other status, unreadable answer)
+ * account), `closed` (409, or 404 on a decision: the request was answered,
+ * expired or is gone), `expired` (404 on a message: the Harness no longer
+ * knows the session), `failed` (anything else: network, other status,
+ * unreadable answer)
  */
-export type AssistantError = 'busy' | 'forbidden' | 'closed' | 'failed'
+export type AssistantError =
+  'busy' | 'forbidden' | 'closed' | 'expired' | 'failed'
 
 export type AssistantResult<T> =
   { ok: true; value: T } | { ok: false; error: AssistantError }
@@ -81,7 +84,8 @@ async function post(
   url: string,
   authorization: string,
   body: Record<string, string>,
-  options: HarnessOptions
+  options: HarnessOptions,
+  notFound: AssistantError
 ): Promise<AssistantResult<unknown>> {
   try {
     const response = await (options.fetchFunction ?? fetch)(url, {
@@ -94,7 +98,9 @@ async function post(
       signal: options.signal
     })
     if (!response.ok) {
-      return { ok: false, error: STATUS_ERRORS[response.status] ?? 'failed' }
+      const error =
+        response.status === 404 ? notFound : STATUS_ERRORS[response.status]
+      return { ok: false, error: error ?? 'failed' }
     }
     const json: unknown = await response.json()
     return { ok: true, value: json }
@@ -128,7 +134,8 @@ export async function sendAssistantMessage(
       endpoint(baseUrl, '/v1/chat'),
       authorization,
       sessionId === null ? { message } : { message, session_id: sessionId },
-      options
+      options,
+      'expired'
     )
   )
 }
@@ -152,7 +159,8 @@ export async function answerPendingCall(
     ),
     authorization,
     {},
-    options
+    options,
+    'closed'
   )
   if (decision === 'approve') return readTurn(result)
   return result.ok ? { ok: true, value: null } : result

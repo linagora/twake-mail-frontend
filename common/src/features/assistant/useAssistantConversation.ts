@@ -130,6 +130,8 @@ function useConversationWriter(
   key: ConversationKey
 ): Pick<AssistantConversation, 'setDraft' | 'decide' | 'cancelQuestion'> & {
   send: (action: Send) => void
+  /** Forgets the conversation and asks its first question again */
+  restart: () => void
 } {
   const auth = useAuthService()
   const queryClient = useQueryClient()
@@ -180,6 +182,9 @@ function useConversationWriter(
   return {
     send,
     decide,
+    restart: (): void => {
+      queryClient.resetQueries({ queryKey: key, exact: true }).catch(logError)
+    },
     setDraft: (draft: string): void => {
       write(current => ({ ...current, draft }))
     },
@@ -247,7 +252,9 @@ export function useAssistantConversation(
     decide: writer.decide,
     cancelQuestion: writer.cancelQuestion,
     retry: () => {
-      if (failure?.action.kind === 'send') writer.send(failure.action)
+      // The session is gone: sending into it again can only fail
+      if (failure?.error === 'expired') writer.restart()
+      else if (failure?.action.kind === 'send') writer.send(failure.action)
       else if (failure !== null) writer.decide(failure.action.decision)
     }
   }
