@@ -514,6 +514,27 @@ describe('ConversationView', () => {
     expect(onBack).toHaveBeenCalledTimes(1)
   })
 
+  it('offers to unstar a conversation one of whose messages is starred, as its row', async () => {
+    const server = makeServer()
+    server.updateEmail('a', { keywords: { $seen: true, $flagged: true } })
+    await renderConversation(server)
+
+    await userEvent.click(
+      within(await openConversationMenu()).getByRole('menuitem', {
+        name: 'Unstar'
+      })
+    )
+
+    await waitFor(() => {
+      expect(
+        server.emails.find(email => email.id === 'a')?.keywords.$flagged
+      ).toBe(undefined)
+    })
+    expect(
+      server.emails.find(email => email.id === 'b')?.keywords.$flagged
+    ).toBe(undefined)
+  })
+
   it('labels every message of the conversation in one choice', async () => {
     const server = makeServer(FAKE_LINAGORA_CAPABILITIES)
     installFakeLabels(server, [
@@ -982,10 +1003,11 @@ describe('ConversationView, an expanded message', () => {
     expect(
       within(messageActions(/Dan/)).getByRole('button', { name: 'Starred' })
     ).toHaveAttribute('aria-pressed', 'true')
-    // The conversation is not starred: one message only is
+    // One message starred, the conversation is, as its row: its menu
+    // offers to take the star off all of them
     expect(
       within(await openConversationMenu()).getByRole('menuitem', {
-        name: 'Mark as starred'
+        name: 'Unstar'
       })
     ).toBeVisible()
   })

@@ -601,6 +601,24 @@ describe('Shortcuts of an open conversation', () => {
     expect(mailboxesOf(server, 'e2')).toEqual({ 'mailbox-sent': true })
   })
 
+  it('takes the star off every message with s when one of them is starred, as from its row', async () => {
+    const server = makeConversationServer()
+    server.updateEmail('e2', { keywords: { $seen: true, $flagged: true } })
+    renderMailScreen(server, '/mailbox/mailbox-inbox/email/e1')
+    await screen.findByTestId('conversation-subject')
+
+    await userEvent.keyboard('s')
+
+    await waitFor(() => {
+      expect(server.emails.find(email => email.id === 'e2')?.keywords).toEqual({
+        $seen: true
+      })
+    })
+    expect(server.emails.find(email => email.id === 'e1')?.keywords).toEqual({
+      $seen: true
+    })
+  })
+
   it('stars every message with s, and marks them unread with u', async () => {
     const server = makeConversationServer()
     renderMailScreen(server, '/mailbox/mailbox-inbox/email/e1')

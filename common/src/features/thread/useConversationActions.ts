@@ -91,7 +91,9 @@ export function useConversationActions({
   const removeEmails = useRemoveEmails()
   const canLabel = useLabelsAvailable()
   const isRead = emails.every(email => hasKeyword(email, SEEN))
-  const isStarred = emails.every(email => hasKeyword(email, FLAGGED))
+  // Starred when one of its messages is, as its row in the list: `s` and
+  // the menu then take the star off all of them
+  const isStarred = emails.some(email => hasKeyword(email, FLAGGED))
 
   const runOnAll = (action: EmailActionName): void => {
     void run({ action, emails, mailboxId: null })
