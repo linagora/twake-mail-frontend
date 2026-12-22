@@ -141,16 +141,27 @@ afterAll(() => {
 })
 
 function CreateTaskButton(): ReactElement {
-  const { isAvailable, createTaskFromEmail } = useTaskCreator()
+  const { isAvailable, createTaskFromEmail, createTaskFromSelection } =
+    useTaskCreator()
   return isAvailable ? (
-    <button
-      type="button"
-      onClick={() => {
-        createTaskFromEmail(EMAIL)
-      }}
-    >
-      Create a task
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          createTaskFromEmail(EMAIL)
+        }}
+      >
+        Create a task
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          createTaskFromSelection(EMAIL, ' Update the Q1 roadmap slides ')
+        }}
+      >
+        Create a task from the selection
+      </button>
+    </>
   ) : (
     <p>No Twake Project</p>
   )
@@ -254,6 +265,29 @@ describe('TaskCreatorProvider', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Open task' }))
     expect(open).toHaveBeenCalledWith(TASK_URL, '_blank', 'noopener,noreferrer')
+  })
+
+  it('opens the new task form of Twake Project with a passage of the email', async () => {
+    renderCreator()
+
+    await userEvent.click(
+      await screen.findByRole('button', {
+        name: 'Create a task from the selection'
+      })
+    )
+
+    const frame = await projectFrame()
+    expect(intents).toEqual(['CREATE com.twake.tasks'])
+    expect(ready(frame)).toHaveBeenCalledWith(
+      {
+        title: 'Update the Q1 roadmap slides',
+        description:
+          '> Update the Q1 roadmap slides\n\n' +
+          'Camille Bernard · Product committee prep\n\n' +
+          `<${window.location.origin}/email/e1>`
+      },
+      PROJECT
+    )
   })
 
   it('closes without a word when the form is cancelled', async () => {

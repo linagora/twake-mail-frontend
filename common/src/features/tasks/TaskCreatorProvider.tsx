@@ -25,7 +25,9 @@ import {
   readCreatedTask,
   safeTaskUrl,
   TASKS_DOCTYPE,
-  taskDraftOfEmail
+  taskDraftOfEmail,
+  taskDraftOfSelection,
+  type TaskDraft
 } from './taskDraft'
 
 export interface TaskCreator {
@@ -38,11 +40,20 @@ export interface TaskCreator {
       'id' | 'subject' | 'from' | 'htmlBody' | 'bodyValues'
     >
   ) => void
+  /**
+   * Opens the new task form of Twake Project, filled with a passage
+   * selected in the email
+   */
+  createTaskFromSelection: (
+    email: Pick<EmailDetail, 'id' | 'subject' | 'from'>,
+    text: string
+  ) => void
 }
 
 const UNAVAILABLE: TaskCreator = {
   isAvailable: false,
-  createTaskFromEmail: () => undefined
+  createTaskFromEmail: () => undefined,
+  createTaskFromSelection: () => undefined
 }
 
 const TaskCreatorContext = createContext<TaskCreator>(UNAVAILABLE)
@@ -67,17 +78,12 @@ export function TaskCreatorProvider({
   const dialog = useWorkplaceIntentDialog(sdk, t('tasks.dialogTitle'), 'tasks')
   const { open, close, state } = dialog
 
-  const createTaskFromEmail = useCallback<TaskCreator['createTaskFromEmail']>(
-    email => {
+  const openDraft = useCallback(
+    (draft: TaskDraft): void => {
       open({
         action: 'CREATE',
         doctype: TASKS_DOCTYPE,
-        data: {
-          ...taskDraftOfEmail(email, {
-            link: emailLink(email.id),
-            noSubject: t('tasks.noSubject')
-          })
-        },
+        data: { ...draft },
         onDocument: document => {
           const task = readCreatedTask(document)
           if (task === null) return
@@ -102,10 +108,38 @@ export function TaskCreatorProvider({
     [open, notify, t]
   )
 
+  const createTaskFromEmail = useCallback<TaskCreator['createTaskFromEmail']>(
+    email => {
+      openDraft(
+        taskDraftOfEmail(email, {
+          link: emailLink(email.id),
+          noSubject: t('tasks.noSubject')
+        })
+      )
+    },
+    [openDraft, t]
+  )
+
+  const createTaskFromSelection = useCallback<
+    TaskCreator['createTaskFromSelection']
+  >(
+    (email, text) => {
+      openDraft(
+        taskDraftOfSelection(email, text, {
+          link: emailLink(email.id),
+          noSubject: t('tasks.noSubject')
+        })
+      )
+    },
+    [openDraft, t]
+  )
+
   const value = useMemo<TaskCreator>(
     () =>
-      sdk === null ? UNAVAILABLE : { isAvailable: true, createTaskFromEmail },
-    [sdk, createTaskFromEmail]
+      sdk === null
+        ? UNAVAILABLE
+        : { isAvailable: true, createTaskFromEmail, createTaskFromSelection },
+    [sdk, createTaskFromEmail, createTaskFromSelection]
   )
 
   return (

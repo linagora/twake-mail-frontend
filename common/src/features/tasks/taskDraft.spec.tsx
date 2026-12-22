@@ -7,7 +7,9 @@ import {
   emailText,
   readCreatedTask,
   safeTaskUrl,
-  taskDraftOfEmail
+  SELECTION_TITLE_LENGTH,
+  taskDraftOfEmail,
+  taskDraftOfSelection
 } from './taskDraft'
 
 const LINK = 'https://mail.example.com/email/e1'
@@ -120,6 +122,51 @@ describe('taskDraftOfEmail', () => {
 
     expect(description.length).toBeLessThanOrEqual(DESCRIPTION_MAX_LENGTH)
     expect(description).toMatch(/…\n\nCamille Bernard · Minutes\n\n<.+>$/)
+  })
+})
+
+describe('taskDraftOfSelection', () => {
+  const EMAIL = {
+    subject: 'Product committee prep',
+    from: [{ name: 'Camille Bernard', email: 'camille@example.com' }]
+  }
+
+  it('proposes the start of the passage as title, and the passage as a quote with its sender and its link', () => {
+    const draft = taskDraftOfSelection(
+      EMAIL,
+      '  Update the Q1   roadmap slides\r\n\n\n\n  before Friday.  ',
+      { link: LINK, noSubject: '(No subject)' }
+    )
+
+    expect(draft).toEqual({
+      title: 'Update the Q1 roadmap slides before Friday.',
+      description:
+        '> Update the Q1 roadmap slides\n>\n> before Friday.\n\n' +
+        'Camille Bernard · Product committee prep\n\n' +
+        `<${LINK}>`
+    })
+  })
+
+  it('cuts a long passage after a word for the title, the whole passage quoted', () => {
+    const passage = `${'word '.repeat(40)}end`
+    const { title, description } = taskDraftOfSelection(EMAIL, passage, {
+      link: LINK,
+      noSubject: '(No subject)'
+    })
+
+    expect(title.length).toBeLessThanOrEqual(SELECTION_TITLE_LENGTH)
+    expect(title).toMatch(/^(word )*word…$/)
+    expect(description.startsWith(`> ${passage}\n\n`)).toBe(true)
+  })
+
+  it('names an email without a subject', () => {
+    const { description } = taskDraftOfSelection(
+      { subject: null, from: null },
+      'Call Bob',
+      { link: LINK, noSubject: '(No subject)' }
+    )
+
+    expect(description).toBe(`> Call Bob\n\n\\(No subject\\)\n\n<${LINK}>`)
   })
 })
 

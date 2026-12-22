@@ -1,3 +1,4 @@
+import { Icon, Task } from '@linagora/twake-icons'
 import { Box, Divider } from '@linagora/twake-mui'
 import { useMemo, type ReactElement, type RefObject } from 'react'
 
@@ -13,12 +14,13 @@ import { useIsRestrictedEmail } from '@common/features/labels/restrictedDistribu
 import { LoadingListSkeleton } from '@common/features/loading/LoadingListSkeleton'
 import { useFocusIndicator } from '@common/features/settings/accessibilityPreference'
 import { useShowsRemoteImages } from '@common/features/settings/serverSettings'
+import { useTaskCreator } from '@common/features/tasks/TaskCreatorProvider'
 import { useI18n } from '@common/i18n/useI18n'
 import { useJmapSession } from '@common/jmap/JmapSessionProvider'
 
 import { AttachmentList } from './AttachmentList'
 import { BodyLoadErrorBanner } from './BodyLoadErrorBanner'
-import { EmailBodyFrame } from './EmailBodyFrame'
+import { EmailBodyFrame, type EmailSelectionAction } from './EmailBodyFrame'
 import {
   buildEmailDocument,
   findReferencedCids,
@@ -92,6 +94,7 @@ export function EmailMessageBody({
   const trustedSender = useTrustedSender(accountId, sender?.email ?? null)
   const calendar = useCalendarInvitation(email.attachments)
   const { openComposer } = useComposer()
+  const taskCreator = useTaskCreator()
   const [isRemoteContentShown, showRemoteContent] = useRemoteContentConsent(
     email.id
   )
@@ -161,6 +164,20 @@ export function EmailMessageBody({
     if (mailto !== null) openComposer({ mailto })
   }
 
+  // « Create a task » from a selected passage, as the ··· menu offers it
+  // for the whole email (not on phones: their own selection menu is there)
+  const selectionAction: EmailSelectionAction | null =
+    !isPhone && taskCreator.isAvailable && !isRestrictedEmail(email)
+      ? {
+          label: t('emailActions.menu.createTask'),
+          icon: <Icon icon={Task} size={12} aria-hidden="true" />,
+          onSelect: text => {
+            taskCreator.createTaskFromSelection(email, text)
+          },
+          testId: 'email-create-task-selection-button'
+        }
+      : null
+
   // What the server gave of a body it could not give whole, nothing when
   // it gave nothing
   let bodyView: ReactElement | null = null
@@ -170,6 +187,7 @@ export function EmailMessageBody({
       <EmailBodyFrame
         document={body.document}
         onMailtoLink={handleMailtoLink}
+        selectionAction={selectionAction}
       />
     )
   }

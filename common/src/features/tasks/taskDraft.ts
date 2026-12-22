@@ -102,30 +102,39 @@ function fit(text: string, room: number): string {
   return `${text.slice(0, end).replace(/\s+$/, '')}…`
 }
 
+/** Twake Project shows the start of a passage as the title of its task */
+export const SELECTION_TITLE_LENGTH = 80
+
+/** What a draft says of an email, beside the text it quotes */
+interface DraftOptions {
+  /** Opens the email in Twake Mail, wherever it is filed */
+  link: string
+  /** The title of an email without a subject */
+  noSubject: string
+}
+
+type DraftEmail = Pick<EmailDetail, 'subject' | 'from'>
+
+/** The subject of `email`, on one line, or `noSubject` */
+function subjectOf(email: DraftEmail, noSubject: string): string {
+  return nonEmpty(email.subject?.replace(/\s+/g, ' ').trim()) ?? noSubject
+}
+
 /**
- * The task the intent proposes for a whole email, as « Create a task » on
- * a message of Twake Chat: the subject as title; the text of the email as a
- * quote, then who sent it and its subject, then the link to the email
+ * The description of a task: `text` as a quote, then who sent the email
+ * and its subject, then the link to the email; the quote cut so that it fits
  */
-export function taskDraftOfEmail(
-  email: Pick<EmailDetail, 'subject' | 'from' | 'htmlBody' | 'bodyValues'>,
-  {
-    link,
-    noSubject
-  }: {
-    /** Opens the email in Twake Mail, wherever it is filed */
-    link: string
-    /** The title of an email without a subject */
-    noSubject: string
-  }
-): TaskDraft {
-  const subject =
-    nonEmpty(email.subject?.replace(/\s+/g, ' ').trim()) ?? noSubject
+function quotedDescription(
+  text: string,
+  email: DraftEmail,
+  { link, noSubject }: DraftOptions
+): string {
   const sender = email.from?.[0]
   const author = sender ? (nonEmpty(sender.name?.trim()) ?? sender.email) : null
-  const from = [author, subject].filter(part => part !== null).map(plainLine)
+  const from = [author, subjectOf(email, noSubject)]
+    .filter(part => part !== null)
+    .map(plainLine)
   const ending = `\n\n${from.join(' · ')}\n\n<${link}>`
-  const text = emailText(email)
   const quote =
     text === ''
       ? ''
@@ -136,9 +145,61 @@ export function taskDraftOfEmail(
             .join('\n'),
           DESCRIPTION_MAX_LENGTH - ending.length
         )
+  return quote === '' ? ending.trimStart() : `${quote}${ending}`
+}
+
+/**
+ * The task the intent proposes for a whole email, as « Create a task » on
+ * a message of Twake Chat: the subject as title; the text of the email as a
+ * quote, then who sent it and its subject, then the link to the email
+ */
+export function taskDraftOfEmail(
+  email: Pick<EmailDetail, 'subject' | 'from' | 'htmlBody' | 'bodyValues'>,
+  options: DraftOptions
+): TaskDraft {
   return {
-    title: fit(subject, TITLE_MAX_LENGTH),
-    description: quote === '' ? ending.trimStart() : `${quote}${ending}`
+    title: fit(subjectOf(email, options.noSubject), TITLE_MAX_LENGTH),
+    description: quotedDescription(emailText(email), email, options)
+  }
+}
+
+/** The lines of a selected text, trimmed, at most one empty line in a row */
+function selectedLines(text: string): string {
+  return text
+    .split(/\r\n|\r|\n/)
+    .map(line => line.replace(/\s+/g, ' ').trim())
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
+/** The start of `text`, on one line, cut after a word when it is long */
+function startOf(text: string): string {
+  const line = text.replace(/\s+/g, ' ').trim()
+  if (line.length <= SELECTION_TITLE_LENGTH) return line
+  const cut = fit(line, SELECTION_TITLE_LENGTH).slice(0, -1)
+  const lastSpace = cut.lastIndexOf(' ')
+  return `${lastSpace > SELECTION_TITLE_LENGTH / 2 ? cut.slice(0, lastSpace) : cut}…`
+}
+
+/**
+ * The task the intent proposes for a passage selected in an email: the
+ * start of the passage as title; the passage as a quote, then who sent the
+ * email and its subject, then the link to the email
+ */
+export function taskDraftOfSelection(
+  email: DraftEmail,
+  text: string,
+  options: DraftOptions
+): TaskDraft {
+  const passage = selectedLines(text)
+  const title = startOf(passage)
+  return {
+    title:
+      title === ''
+        ? fit(subjectOf(email, options.noSubject), TITLE_MAX_LENGTH)
+        : title,
+    description: quotedDescription(passage, email, options)
   }
 }
 

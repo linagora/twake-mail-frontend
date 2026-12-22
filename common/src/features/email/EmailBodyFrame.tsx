@@ -1,6 +1,13 @@
-import { useEffect, useRef, useState, type ReactElement } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ReactElement,
+  type ReactNode
+} from 'react'
 
 import { ignoreFileDropsOnPage } from '@/ds/FileDropZone/FileDropZone'
+import { FrameSelectionAction } from '@/ds/FrameSelectionAction/FrameSelectionAction'
 import { LinkTooltip, type LinkRect } from '@/ds/LinkTooltip/LinkTooltip'
 import { useI18n } from '@common/i18n/useI18n'
 
@@ -23,6 +30,16 @@ export interface EmailBodyFrameProps {
   document: string
   /** A `mailto:` link of the email was followed: opens it in the app */
   onMailtoLink?: (href: string) => void
+  /** A button under the text selected in the email, and what it does with it */
+  selectionAction?: EmailSelectionAction | null
+}
+
+export interface EmailSelectionAction {
+  /** Accessible name and tooltip */
+  label: string
+  icon: ReactNode
+  onSelect: (text: string) => void
+  testId: string
 }
 
 /**
@@ -155,7 +172,8 @@ function followLinks(
  */
 export function EmailBodyFrame({
   document,
-  onMailtoLink
+  onMailtoLink,
+  selectionAction = null
 }: EmailBodyFrameProps): ReactElement {
   const { t } = useI18n()
   const frameRef = useRef<HTMLIFrameElement>(null)
@@ -165,6 +183,13 @@ export function EmailBodyFrame({
   const [link, setLink] = useState<{ href: string; rect: LinkRect } | null>(
     null
   )
+  // The frame once its document is loaded, whose selection is followed
+  const [loaded, setLoaded] = useState<{
+    document: string
+    frame: HTMLIFrameElement
+  } | null>(null)
+  // Not the frame of a previous document, until the new one loads
+  const loadedFrame = loaded?.document === document ? loaded.frame : null
 
   useEffect(() => {
     onMailtoLinkRef.current = onMailtoLink
@@ -195,6 +220,7 @@ export function EmailBodyFrame({
     const content = frameDocument?.getElementById(EMAIL_CONTENT_ID)
     if (!frame || !frameDocument || !content) return
 
+    setLoaded({ document, frame })
     forwardEscapeKey(frameDocument, frame)
     setLink(null)
     followLinks(frameDocument, frame, setLink)
@@ -269,7 +295,8 @@ export function EmailBodyFrame({
   }
 
   return (
-    <>
+    // Relative: the selection button is placed in it, over the frame
+    <div className="u-pos-relative">
       {/* A new frame per document: a new `src` on the same frame adds a
           history entry, and Back would load the revoked blob */}
       <iframe
@@ -294,6 +321,17 @@ export function EmailBodyFrame({
           data-testid="email-link-tooltip"
         />
       )}
-    </>
+      {selectionAction === null ? null : (
+        <FrameSelectionAction
+          frame={loadedFrame}
+          label={selectionAction.label}
+          icon={selectionAction.icon}
+          onSelect={text => {
+            selectionAction.onSelect(text)
+          }}
+          data-testid={selectionAction.testId}
+        />
+      )}
+    </div>
   )
 }
