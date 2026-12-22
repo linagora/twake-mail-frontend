@@ -149,11 +149,13 @@ function useConversationWriter(
   const send = (action: Send): void => {
     const sessionId = read()?.sessionId ?? null
     write(current => startTurn(current, action.bubble, action.typed))
-    callHarness(auth, authorization =>
-      sendAssistantMessage(apiUrl, authorization, {
-        message: action.message,
-        sessionId
-      })
+    callHarness(auth, (authorization, fetchFunction) =>
+      sendAssistantMessage(
+        apiUrl,
+        authorization,
+        { message: action.message, sessionId },
+        { fetchFunction }
+      )
     )
       .then(result => {
         write(current => settle(current, result, action))
@@ -166,8 +168,10 @@ function useConversationWriter(
     if (pending === null || pending === undefined) return
     const action: ChatAction = { kind: 'decide', decision }
     write(current => startTurn(current, null, false))
-    callHarness(auth, authorization =>
-      answerPendingCall(apiUrl, authorization, pending.id, decision)
+    callHarness(auth, (authorization, fetchFunction) =>
+      answerPendingCall(apiUrl, authorization, pending.id, decision, {
+        fetchFunction
+      })
     )
       .then(result => {
         // An answer after an approval: the action ran, the lists may differ

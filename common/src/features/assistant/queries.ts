@@ -52,18 +52,42 @@ function logError(error: unknown): void {
   console.error('[assistant] Cannot reach the assistant', error)
 }
 
-/** Calls the Harness with the user's token, a failure as a result */
+/**
+ * A `fetch` that renews a token the Harness refuses (401) and sends the call
+ * once more, as the JMAP client does for its own calls
+ */
+function renewingFetch(auth: AuthService): typeof fetch {
+  return async (input, init) => {
+    const response = await fetch(input, init)
+    if (response.status !== 401 || !(await auth.onUnauthorized())) {
+      return response
+    }
+    const authorization = await auth.getAuthorizationHeader()
+    if (authorization === null) return response
+    const headers = new Headers(init?.headers)
+    headers.set('Authorization', authorization)
+    return fetch(input, { ...init, headers })
+  }
+}
+
+/**
+ * Calls the Harness with the user's token, a failure as a result. `request`
+ * must use the `fetchFunction` it is given, which renews an expired token.
+ *
+ * Used by: the first question of the query, useAssistantConversation
+ */
 export async function callHarness(
   auth: AuthService,
   request: (
-    authorization: string
+    authorization: string,
+    fetchFunction: typeof fetch
   ) => Promise<AssistantResult<AssistantTurn | null>>
 ): Promise<AssistantResult<AssistantTurn | null>> {
   try {
     const authorization = await auth.getAuthorizationHeader()
     return authorization === null
       ? { ok: false, error: 'failed' }
-      : await request(authorization)
+      : await request(authorization, renewingFetch(auth))
   } catch (error) {
     logError(error)
     return { ok: false, error: 'failed' }
@@ -117,12 +141,12 @@ function askFirstQuestion({
 }) => Promise<Conversation> {
   return async ({ signal }) => {
     await pause(ASK_DELAY, signal)
-    const result = await callHarness(auth, authorization =>
+    const result = await callHarness(auth, (authorization, fetchFunction) =>
       sendAssistantMessage(
         apiUrl,
         authorization,
         { message: question, sessionId: null },
-        { signal }
+        { signal, fetchFunction }
       )
     )
     return settle(NEW_CONVERSATION, result, askAction(question))
