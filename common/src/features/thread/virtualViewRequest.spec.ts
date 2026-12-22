@@ -7,8 +7,18 @@ const STARRED = {
 } as const
 
 describe('virtualViewRequest', () => {
-  it('keeps the request of the view without conversations', () => {
-    expect(virtualViewRequest(STARRED, false, ['trash', 'spam'])).toBe(STARRED)
+  it('leaves out the Trash and the Spam without conversations too, one row per email', () => {
+    expect(virtualViewRequest(STARRED, false, ['trash', 'spam'])).toEqual({
+      filter: {
+        operator: 'AND',
+        conditions: [
+          { hasKeyword: '$flagged' },
+          { inMailboxOtherThan: ['trash', 'spam'] }
+        ]
+      },
+      sort: STARRED.sort,
+      isListFiltered: true
+    })
   })
 
   it('groups the emails by conversation, out of the Trash and the Spam', () => {

@@ -12,9 +12,8 @@ import { virtualViewRequest } from './virtualViewRequest'
 
 /**
  * `virtualViewRequest` for the "Thread" preference and the folders of the
- * account: null while the folders load when conversations are on, so that
- * the first query is the right one. Folders that fail to load leave the
- * Trash and the Spam in.
+ * account: null while the folders load, so that the first query is the
+ * right one. Folders that fail to load leave the Trash and the Spam in.
  */
 function useVirtualViewRequest(request: SearchRequest): SearchRequest | null {
   const { isEnabled: collapseThreads } = useThreadPreference()
@@ -23,7 +22,7 @@ function useVirtualViewRequest(request: SearchRequest): SearchRequest | null {
   const trashAndSpamKey = findTrashAndSpamIds(mailboxes.data ?? [])
     .sort()
     .join('\n')
-  const isWaiting = collapseThreads && mailboxes.isPending
+  const isWaiting = mailboxes.isPending
   return useMemo(
     () =>
       isWaiting
@@ -45,7 +44,8 @@ export interface VirtualViewListProps {
 /**
  * The list of a view gathering emails from every folder (Starred, a label,
  * Action required): one row per conversation when conversations are on, as
- * the search results, the skeleton while the folders it leaves out load
+ * the search results; out of the Trash and the Spam whatever the
+ * preference. The skeleton while the folders it leaves out load
  */
 export function VirtualViewList({
   search

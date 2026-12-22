@@ -42,7 +42,7 @@ describe('StarredList', () => {
     ).toBeInTheDocument()
   })
 
-  it('lists the starred emails of every folder, one per row without conversations', async () => {
+  it('lists the starred emails of every folder but the Trash, one per row without conversations', async () => {
     window.localStorage.setItem(THREAD_PREFERENCE, 'false')
     const server = makeFakeJmapServer({
       emails: [
@@ -63,7 +63,8 @@ describe('StarredList', () => {
     renderStarred(server)
 
     expect(await screen.findByText('Starred in Inbox')).toBeVisible()
-    expect(screen.getByText('Starred in Trash')).toBeVisible()
+    // Out of the Trash and the Spam whatever the preference
+    expect(screen.queryByText('Starred in Trash')).toBe(null)
     expect(screen.queryByText('Not starred')).toBe(null)
     expect(screen.getByRole('table', { name: 'Starred' })).toBeVisible()
     expect(document.title).toBe('Starred - Twake Mail')

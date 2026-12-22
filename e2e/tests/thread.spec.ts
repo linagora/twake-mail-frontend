@@ -740,7 +740,7 @@ test.describe('THR thread detail', () => {
   })
 
   test(
-    'THR-24 Starred lists a conversation once, out of the Trash, and its star takes off every star',
+    'THR-25 Starred lists a conversation once, out of the Trash, and its star takes off every star',
     { tag: '@desktop-only' },
     async ({ page, user, jmap }) => {
       const original = await importOriginal(jmap)

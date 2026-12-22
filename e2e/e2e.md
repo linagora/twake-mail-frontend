@@ -1155,5 +1155,5 @@ Spec: `tests/email-actions.spec.ts`. The reading view is the single email one (`
   - Spec: `tests/sender-header.spec.ts`.
 - [x] `SND-05` An email whose `Sender` differs from its author shows "Sent by: Name <address>" under the sender; one whose `Sender` is its author does not. axe. — web app only (ANFSI #59), no Patrol test
   - Spec: `tests/sender-header.spec.ts`.
-- [x] `THR-24` With conversations on, Starred lists a conversation with a starred email once, its starred email standing for it and the other messages counted, and leaves out a starred email of the Trash; the star of its row takes the star off every message of the conversation, which leaves the view. axe. — web app only, no Patrol test
+- [x] `THR-25` With conversations on, Starred lists a conversation with a starred email once, its starred email standing for it and the other messages counted, and leaves out a starred email of the Trash; the star of its row takes the star off every message of the conversation, which leaves the view. axe. — web app only, no Patrol test
   - Spec: `tests/thread.spec.ts`.
