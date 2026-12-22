@@ -432,6 +432,9 @@ test.describe('THR thread detail', () => {
         (email.subject ?? '').includes(SUBJECT)
       )
     await expect.poll(async () => (await threadEmails()).length).toBe(3)
+    // Another email: the Inbox is not empty once the conversation leaves
+    await jmap.sendEmail({ to: user.email, subject: 'Lunch', text: 'hi' })
+    await jmap.waitForEmail({ subject: 'Lunch' })
 
     const mailbox = await new LoginPage(page).loginAs(user)
     const subject = `Re: ${SUBJECT}`
@@ -449,7 +452,7 @@ test.describe('THR thread detail', () => {
     // e archives its messages of the Inbox, the copy in Sent stays there,
     // and goes back to the list
     await page.keyboard.press('e')
-    await expect(mailbox.emailList).toBeVisible()
+    await expect(mailbox.emailRow('Lunch')).toBeVisible()
     await expect(mailbox.emailRow(subject)).toBeHidden()
     const archive = await jmap.findMailboxByRole('archive')
     const sent = await jmap.findMailboxByRole('sent')
