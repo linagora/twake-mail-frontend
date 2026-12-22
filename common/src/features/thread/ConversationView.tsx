@@ -55,6 +55,7 @@ import {
   withoutTeamCopies
 } from './threadSummary'
 import { useConversationActions } from './useConversationActions'
+import { hoveredEmailId } from './hoveredEmailRow'
 import { focusedEmailId } from './useEmailListShortcuts'
 
 /** Shown expanded when the conversation opens: unread, last, opened */
@@ -253,7 +254,12 @@ function ConversationContent({
   })
   // As the menu, on the whole conversation, unless the focus is in the list
   // beside it; reply and forward stay on the message (useEmailViewShortcuts)
-  useShortcuts(shortcuts, () => focusedEmailId() === null)
+  // A row of the list beside it under the mouse pointer takes them, as
+  // beside an open email ("shortcuts on the hovered row")
+  useShortcuts(
+    shortcuts,
+    () => focusedEmailId() === null && hoveredEmailId() === null
+  )
   useEffect(() => {
     onShortcutsShown?.(true)
     return () => {

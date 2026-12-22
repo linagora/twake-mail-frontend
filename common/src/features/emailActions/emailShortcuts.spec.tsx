@@ -6,6 +6,7 @@ import { Outlet, Route, useParams } from 'react-router'
 
 import { EmailView } from '@common/features/email/EmailView'
 import { ShortcutsProvider } from '@common/features/shortcuts/ShortcutsProvider'
+import { THREAD_PREFERENCE_STORAGE_KEY } from '@common/features/settings/threadPreference'
 import { HOVER_SHORTCUTS_STORAGE_KEY } from '@common/features/shortcuts/shortcutsSetting'
 import { EmailList } from '@common/features/thread/EmailList'
 import { ListFilterProvider } from '@common/features/thread/ListFilterProvider'
@@ -551,6 +552,32 @@ describe('Email keyboard shortcuts on the hovered row', () => {
           server.emails.find(email => email.id === 'e1')?.keywords.$flagged
         ).toBe(true)
       })
+    })
+
+    it('leaves the actions to the hovered row beside an open conversation', async () => {
+      window.localStorage.setItem(HOVER_SHORTCUTS_STORAGE_KEY, 'true')
+      // Conversations on, where this block lists the emails one by one
+      window.localStorage.setItem(THREAD_PREFERENCE_STORAGE_KEY, 'true')
+      const server = makeServer()
+      // "Second" is a reply in the conversation of "First"
+      server.emails.forEach(email => {
+        if (email.id === 'e2') email.threadId = 'thread-e1'
+      })
+      renderSplitScreen(server)
+      await screen.findByTestId('conversation-subject')
+      await screen.findByText('Third')
+      await hoverRow('Third')
+
+      await userEvent.keyboard('s')
+
+      await waitFor(() => {
+        expect(
+          server.emails.find(email => email.id === 'e3')?.keywords.$flagged
+        ).toBe(true)
+      })
+      expect(
+        server.emails.find(email => email.id === 'e1')?.keywords.$flagged
+      ).toBeUndefined()
     })
   })
 })
