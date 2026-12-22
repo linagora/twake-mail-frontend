@@ -2025,6 +2025,7 @@ describe('SearchAssistantCard: an expired token (401)', () => {
       answer('From Alice: one')
     )
     await mountAnswered(search(), { authService })
+    await visibleText('Found 3 emails')
 
     await userEvent
       .setup({ advanceTimers: jest.advanceTimersByTime })
