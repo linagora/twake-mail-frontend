@@ -253,16 +253,13 @@ export function useAssistantConversation(
   )
   const conversation = query.data ?? NEW_CONVERSATION
   const { failure } = conversation
+  // A question that waits for its names is already on its way to the user
+  const isWaitingForNames = isEnabled && !isReady && query.data === undefined
 
   return {
     items: conversation.items,
     pending: conversation.pending,
-    // A question that waits for its names is already on its way to the user
-    isBusy: [
-      query.isFetching,
-      conversation.isBusy,
-      isEnabled && !isReady && query.data === undefined
-    ].includes(true),
+    isBusy: query.isFetching || conversation.isBusy || isWaitingForNames,
     ...describeFailure(failure),
     draft: conversation.draft,
     setDraft: writer.setDraft,
