@@ -509,7 +509,7 @@ export function UploadList({
           ))}
           {canFold ? (
             <Box component="li" sx={{ display: 'flex', maxWidth: '100%' }}>
-              {/* A chip as the "Show +N more" of a received email */}
+              {/* As the "Show +N more" of a received email */}
               <AttachmentTextButton
                 label={toggleLabel}
                 isExpanded={!isFolded}

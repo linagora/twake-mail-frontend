@@ -4,7 +4,7 @@
 // the size of the file in light grey, a 16 px file icon, the name in caption,
 // the size against the actions, then two 16 px actions, the "Save to my
 // Drive" cloud and the download arrow, always shown; a saved file turns the
-// chip green with a check. "+N more" is a chip of the same kind. On a desktop the chips that fit
+// chip green with a check. "+N more" keeps the paperclip and grey text. On a desktop the chips that fit
 // on one row, then "+N more"; on a phone three of them, one under the other.
 // Meanwhile local, on twake-mui `ButtonBase`, `IconButton` and `Tooltip`.
 import {
@@ -138,23 +138,20 @@ const SAVED_STATUS_SX = {
   color: 'success.main'
 } as const
 
-/** "+N more" and "Hide N": a chip as wide as its text, as the Figma */
+/** "+N more" and "Hide N", unchanged: the paperclip, then grey text */
 const TEXT_BUTTON_SX = {
   flexShrink: 0,
-  boxSizing: 'border-box',
-  maxWidth: '100%',
+  // In the column of a phone, as wide as its text
+  alignSelf: 'flex-start',
   height: CHIP_HEIGHT,
-  px: '12px',
-  justifyContent: 'center',
-  bgcolor: 'background.default',
-  borderRadius: radius.md,
-  typography: 'caption',
-  fontWeight: 500,
-  letterSpacing: '0.5px',
-  lineHeight: '15.8px',
-  color: 'text.primary',
+  px: '10px',
+  gap: 1,
+  borderRadius: radius.sm,
+  typography: 'button',
+  color: 'text.secondary',
   whiteSpace: 'nowrap',
-  '&:hover': HOVER_SX
+  '&:hover': { bgcolor: 'action.hover' },
+  '& .AttachmentCard-icon': { color: 'text.icon', display: 'flex' }
 } as const
 
 /** The header actions, unchanged: grey text, the icon after it */
@@ -352,29 +349,29 @@ export interface AttachmentTextButtonProps {
   /** E.g. "Show +5 more", "Hide 5" */
   label: string
   onClick: () => void
-  /** As wide as its container, as the chips of a phone */
-  isFullWidth?: boolean
   /** When it folds a list it is part of: its `aria-expanded` */
   isExpanded?: boolean
   'data-testid'?: string
 }
 
-/** "Show +N more" and "Hide N": a chip with its text */
+/** "Show +N more" and "Hide N": the paperclip, then grey text */
 export function AttachmentTextButton({
   label,
   onClick,
-  isFullWidth = false,
   isExpanded,
   'data-testid': testId
 }: AttachmentTextButtonProps): ReactElement {
   return (
     <ButtonBase
-      sx={isFullWidth ? { ...TEXT_BUTTON_SX, width: '100%' } : TEXT_BUTTON_SX}
+      sx={TEXT_BUTTON_SX}
       onClick={onClick}
       aria-expanded={isExpanded}
       data-testid={testId}
     >
-      <span className="u-ellipsis">{label}</span>
+      <span className="AttachmentCard-icon" aria-hidden="true">
+        <Icon icon={Attachment} size={16} />
+      </span>
+      {label}
     </ButtonBase>
   )
 }

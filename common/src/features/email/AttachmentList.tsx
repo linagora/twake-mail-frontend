@@ -215,7 +215,6 @@ export function AttachmentList({
         onClick={() => {
           setIsExpanded(true)
         }}
-        isFullWidth={isPhone}
         data-testid="attachment-show-more"
       />
     ) : null
@@ -226,7 +225,6 @@ export function AttachmentList({
         onClick={() => {
           setIsExpanded(false)
         }}
-        isFullWidth={isPhone}
         data-testid="attachment-show-less"
       />
     ) : null
