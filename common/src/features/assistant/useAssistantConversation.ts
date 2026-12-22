@@ -120,6 +120,22 @@ function describeFailure(failure: ChatFailure | null): {
 
 type Send = Extract<ChatAction, { kind: 'send' }>
 
+/** Sends a failed call again, the way that can succeed */
+function retryFailure(
+  failure: ChatFailure | null,
+  writer: {
+    send: (action: Send) => void
+    decide: (decision: 'approve' | 'refuse') => void
+    restart: () => void
+  }
+): void {
+  if (failure === null) return
+  // The session is gone: sending into it again can only fail
+  if (failure.error === 'expired') writer.restart()
+  else if (failure.action.kind === 'send') writer.send(failure.action)
+  else writer.decide(failure.action.decision)
+}
+
 /**
  * What follows the first question: each call writes into the conversation
  * of `key`, the one it started under, so that an answer that comes late
@@ -130,8 +146,7 @@ function useConversationWriter(
   key: ConversationKey
 ): Pick<AssistantConversation, 'setDraft' | 'decide' | 'cancelQuestion'> & {
   send: (action: Send) => void
-  /** Forgets the conversation and asks its first question again */
-  restart: () => void
+  retry: (failure: ChatFailure | null) => void
 } {
   const auth = useAuthService()
   const queryClient = useQueryClient()
@@ -183,11 +198,15 @@ function useConversationWriter(
       .catch(logError)
   }
 
+  const restart = (): void => {
+    queryClient.resetQueries({ queryKey: key, exact: true }).catch(logError)
+  }
+
   return {
     send,
     decide,
-    restart: (): void => {
-      queryClient.resetQueries({ queryKey: key, exact: true }).catch(logError)
+    retry: failure => {
+      retryFailure(failure, { send, decide, restart })
     },
     setDraft: (draft: string): void => {
       write(current => ({ ...current, draft }))
@@ -239,10 +258,11 @@ export function useAssistantConversation(
     items: conversation.items,
     pending: conversation.pending,
     // A question that waits for its names is already on its way to the user
-    isBusy:
-      query.isFetching ||
-      conversation.isBusy ||
-      (isEnabled && !isReady && query.data === undefined),
+    isBusy: [
+      query.isFetching,
+      conversation.isBusy,
+      isEnabled && !isReady && query.data === undefined
+    ].includes(true),
     ...describeFailure(failure),
     draft: conversation.draft,
     setDraft: writer.setDraft,
@@ -260,10 +280,7 @@ export function useAssistantConversation(
     decide: writer.decide,
     cancelQuestion: writer.cancelQuestion,
     retry: () => {
-      // The session is gone: sending into it again can only fail
-      if (failure?.error === 'expired') writer.restart()
-      else if (failure?.action.kind === 'send') writer.send(failure.action)
-      else if (failure !== null) writer.decide(failure.action.decision)
+      writer.retry(failure)
     }
   }
 }

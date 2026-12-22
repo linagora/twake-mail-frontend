@@ -11,7 +11,8 @@ import {
   useState,
   type ReactElement,
   type ReactNode,
-  type Ref
+  type Ref,
+  type RefObject
 } from 'react'
 
 import { AssistantIcon } from '@/ds/AssistantIcon/AssistantIcon'
@@ -116,35 +117,20 @@ export interface AssistantPanelProps {
 }
 
 /**
- * The card of an assistant above the content it speaks about. Its header is
- * a button (`aria-expanded`) that folds what is under it. The live region
- * is mounted even while folded and empty (a live region only announces what
- * changes in an element that was already there): it holds the latest thing
- * said, so that the buttons and the older lines are never read again. The
- * answer area is a tab stop only while it overflows (it holds no control, and
- * Safari does not focus a scroller by itself); the card never takes the focus
- * when it shows. No animation, so nothing to calm under
- * `prefers-reduced-motion`.
- *
- * Used by: SearchAssistantCard
+ * The scroller of the conversation: brings the start of the last line into
+ * view when a line is added, and makes it a tab stop while it overflows.
  */
-export function AssistantPanel({
-  label,
-  toggleLabel,
-  isExpanded,
-  onToggle,
-  announcement,
-  scrollKey,
-  children,
-  actions,
-  hasActionsRoom = false,
-  footer,
-  hasFooterRoom = false,
-  isHeightFixed = false,
-  'data-testid': testId,
-  toggleTestId,
-  toggleRef
-}: AssistantPanelProps): ReactElement {
+function useScroller(
+  scrollKey: number | undefined,
+  announcement: string | undefined,
+  isExpanded: boolean,
+  isHeightFixed: boolean,
+  label: string
+): {
+  contentRef: RefObject<HTMLDivElement | null>
+  /** What makes the scroller a named tab stop, none while it all shows */
+  tabStopProps: { role?: 'group'; 'aria-label'?: string; tabIndex?: 0 }
+} {
   const contentRef = useRef<HTMLDivElement>(null)
   const [isScrollable, setScrollable] = useState(false)
 
@@ -181,6 +167,52 @@ export function AssistantPanel({
     // keystroke in the reply field, and each run here forces a layout
   }, [scrollKey, announcement, isExpanded, isHeightFixed])
 
+  return {
+    contentRef,
+    tabStopProps: isScrollable
+      ? { role: 'group', 'aria-label': label, tabIndex: 0 }
+      : {}
+  }
+}
+
+/**
+ * The card of an assistant above the content it speaks about. Its header is
+ * a button (`aria-expanded`) that folds what is under it. The live region
+ * is mounted even while folded and empty (a live region only announces what
+ * changes in an element that was already there): it holds the latest thing
+ * said, so that the buttons and the older lines are never read again. The
+ * answer area is a tab stop only while it overflows (it holds no control, and
+ * Safari does not focus a scroller by itself); the card never takes the focus
+ * when it shows. No animation, so nothing to calm under
+ * `prefers-reduced-motion`.
+ *
+ * Used by: SearchAssistantCard
+ */
+export function AssistantPanel({
+  label,
+  toggleLabel,
+  isExpanded,
+  onToggle,
+  announcement,
+  scrollKey,
+  children,
+  actions,
+  hasActionsRoom = false,
+  footer,
+  hasFooterRoom = false,
+  isHeightFixed = false,
+  'data-testid': testId,
+  toggleTestId,
+  toggleRef
+}: AssistantPanelProps): ReactElement {
+  const { contentRef, tabStopProps } = useScroller(
+    scrollKey,
+    announcement,
+    isExpanded,
+    isHeightFixed,
+    label
+  )
+
   return (
     <Box
       component="section"
@@ -208,9 +240,7 @@ export function AssistantPanel({
         <>
           <Box
             ref={contentRef}
-            role={isScrollable ? 'group' : undefined}
-            aria-label={isScrollable ? label : undefined}
-            tabIndex={isScrollable ? 0 : undefined}
+            {...tabStopProps}
             sx={{
               ...ANSWER_SX,
               ...(isHeightFixed ? { height: FIXED_ANSWER_HEIGHT } : {})

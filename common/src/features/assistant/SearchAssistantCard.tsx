@@ -11,8 +11,7 @@ import { useTeamMailboxScope } from '@common/features/teamMailboxEmbed/TeamMailb
 import { useI18n } from '@common/i18n/useI18n'
 import { useJmapSession } from '@common/jmap/JmapSessionProvider'
 
-import { AssistantQuickActions } from './AssistantQuickActions'
-import { AssistantTurnActions } from './AssistantTurnActions'
+import { AssistantCardActions } from './AssistantCardActions'
 import { AssistantTurns } from './AssistantTurns'
 import { assistantCollapsedPreference } from './collapsedPreference'
 import { useAssistantApiUrl } from './useAssistantApiUrl'
@@ -49,6 +48,28 @@ interface AssistantCardProps {
   hasResults: boolean
 }
 
+/** What the card shows, read from the conversation */
+function cardStateOf(chat: AssistantConversation): {
+  hasAnswered: boolean
+  isWaitingForFirstAnswer: boolean
+  hasSent: boolean
+  isAsking: boolean
+  /** Allow, Refuse or Retry take the place of the quick actions */
+  isAnswering: boolean
+} {
+  const hasAnswered = chat.items.length > 0
+  const isAsking = chat.pending !== null && !chat.canRetry
+  return {
+    hasAnswered,
+    isWaitingForFirstAnswer: chat.isBusy && !hasAnswered && chat.error === null,
+    hasSent: chat.items.some(
+      item => item.kind === 'user' || item.kind === 'refused'
+    ),
+    isAsking,
+    isAnswering: isAsking || chat.canRetry
+  }
+}
+
 /** The card itself, for a search the assistant may speak about */
 function AssistantCard({
   apiUrl,
@@ -64,22 +85,13 @@ function AssistantCard({
   // The account has no assistant: no card, no sign of one
   if (chat.error === 'forbidden') return null
 
-  // A button that goes away or is disabled drops the focus: the reply field
-  // gets it, where the user goes on writing, or the toggle of the card while
-  // there is no field yet (the first question failed)
-  const keepFocus = (): void => {
-    const target = inputRef.current ?? toggleRef.current
-    target?.focus()
-  }
-  const hasAnswered = chat.items.length > 0
-  const isWaitingForFirstAnswer =
-    chat.isBusy && !hasAnswered && chat.error === null
-  const hasSent = chat.items.some(
-    item => item.kind === 'user' || item.kind === 'refused'
-  )
-  const isAsking = chat.pending !== null && !chat.canRetry
-  // Allow, Refuse or Retry take the place of the quick actions
-  const isAnswering = isAsking || chat.canRetry
+  const {
+    hasAnswered,
+    isWaitingForFirstAnswer,
+    hasSent,
+    isAsking,
+    isAnswering
+  } = cardStateOf(chat)
 
   return (
     <AssistantPanel
@@ -100,31 +112,16 @@ function AssistantCard({
       data-testid="assistant-card"
       toggleTestId="assistant-card-toggle"
       actions={
-        isAnswering ? (
-          <AssistantTurnActions
+        // An element, even one that shows nothing, takes the room of the line
+        isAnswering || hasAnswered ? (
+          <AssistantCardActions
+            chat={chat}
             isAsking={isAsking}
-            canRetry={chat.canRetry}
-            isBusy={chat.isBusy}
-            onDecide={decision => {
-              keepFocus()
-              chat.decide(decision)
-            }}
-            onRetry={() => {
-              // A conversation that starts again takes the reply field away
-              if (chat.error === 'expired') toggleRef.current?.focus()
-              else keepFocus()
-              chat.retry()
-            }}
-          />
-        ) : hasAnswered ? (
-          <AssistantQuickActions
+            isAnswering={isAnswering}
             filter={filter}
-            isOffered={hasResults}
-            isBusy={chat.isBusy}
-            onPick={(prompt, label) => {
-              keepFocus()
-              chat.ask(prompt, label)
-            }}
+            hasResults={hasResults}
+            inputRef={inputRef}
+            toggleRef={toggleRef}
           />
         ) : null
       }
