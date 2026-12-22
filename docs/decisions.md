@@ -653,3 +653,10 @@ Decisions taken on Mail, oldest first. The log starts on 2026-11-20 with the rec
 - Decided by: Crash-- (CTO), 2026-12-20.
 - Why: jsdom 31 has its own CSS engine; the audit of 2026-12-11 measured 19 % less CPU on ComposerForm and `getByRole` ten times faster than jsdom 30.
 - Scope: the unit tests.
+
+## 2026-12-22, [UX] "Edit as HTML" is an option of the composer's More menu
+
+- Decision: the composer shows the HTML of the message, to edit it, from "Edit as HTML" in its More menu (a `menuitemcheckbox`, checked while the HTML shows), on desktops, tablets and phones, as tmail-flutter's web composer ("Embed code", "Éditer en HTML" in French); not in the formatting toolbar. The field shows the body as it would be sent. What is typed goes into the editor once typing pauses (300 ms), and at once when the field loses the focus or the message is read (send, save, print, close), read as a draft opened from the server (`sanitizeDraftHtml`: no script, event handler nor `javascript:` link; the signature, quote and Drive cards kept from an allow-list), so that sending, saving or printing without going back to the text reads it. Meanwhile formatting, image, link, emoji and the assistant are disabled. The English label is "Edit as HTML", not tmail-flutter's "Embed code", which reads as embedding a snippet; the other languages say the same. The vacation message and the signature editor have no such switch, as in tmail-flutter, whose Android and iOS composers have none either.
+- Decided by: Crash-- (CTO) asked for the feature, [#1431](https://github.com/linagora/twake-mail-frontend/issues/1431); placement and label proposed in its pull request, to confirm in review
+- Why: tmail-flutter web users edit the HTML of their messages; the placement follows tmail-flutter.
+- Scope: the composer, every width.

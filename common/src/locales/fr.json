@@ -387,6 +387,10 @@
     "send": "Envoyer",
     "saveAsDraft": "Enregistrer comme brouillon",
     "print": "Imprimer",
+    "htmlSource": {
+      "toggle": "Éditer en HTML",
+      "field": "Code HTML du message"
+    },
     "fields": {
       "to": "À",
       "cc": "Copie à",

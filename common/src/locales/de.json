@@ -387,6 +387,10 @@
     "send": "Senden",
     "saveAsDraft": "Als Entwurf speichern",
     "print": "Drucken",
+    "htmlSource": {
+      "toggle": "Als HTML bearbeiten",
+      "field": "HTML-Code der Nachricht"
+    },
     "fields": {
       "to": "An",
       "cc": "Cc",

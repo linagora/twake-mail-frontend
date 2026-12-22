@@ -387,6 +387,10 @@
     "send": "Gửi",
     "saveAsDraft": "Lưu nháp",
     "print": "In",
+    "htmlSource": {
+      "toggle": "Chỉnh sửa dạng HTML",
+      "field": "Mã HTML của thư"
+    },
     "fields": {
       "to": "Đến",
       "cc": "Cc",

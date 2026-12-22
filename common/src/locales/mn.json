@@ -387,6 +387,10 @@
     "send": "Илгээх",
     "saveAsDraft": "Ноорог болгон хадгалах",
     "print": "Хэвлэх",
+    "htmlSource": {
+      "toggle": "HTML-ээр засах",
+      "field": "Захидлын HTML код"
+    },
     "fields": {
       "to": "Хэнд",
       "cc": "Cc",
