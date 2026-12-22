@@ -229,7 +229,9 @@ describe('CalendarInvitationCard', () => {
     // The nameless calendar part is the card; the named file stays listed
     expect(screen.getAllByTestId('attachment-item')).toHaveLength(1)
     expect(
-      within(screen.getByTestId('attachment-item')).getByTitle('invite.ics')
+      within(screen.getByTestId('attachment-item')).getByTitle(
+        'invite.ics (0 bytes)'
+      )
     ).toBeVisible()
   })
 

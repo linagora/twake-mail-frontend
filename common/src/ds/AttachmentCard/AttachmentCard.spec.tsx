@@ -102,14 +102,12 @@ describe('AttachmentCard save action', () => {
     return { onSave, onOpenSaved }
   }
 
-  it('saves the file, shown with the focus before the download action', async () => {
+  it('always shows the save action, before the download action', async () => {
     const { onSave, onOpenSaved } = renderSave('idle')
-    // At rest the name keeps the room of the action
-    expect(
-      screen.queryByRole('button', { name: 'Save to my Drive report.pdf' })
-    ).toBe(null)
 
-    await userEvent.tab()
+    expect(
+      screen.getByRole('button', { name: 'Save to my Drive report.pdf' })
+    ).toBeVisible()
     const buttons = screen.getAllByRole('button')
 
     expect(buttons.map(button => button.getAttribute('aria-label'))).toEqual([
@@ -187,13 +185,13 @@ describe('AttachmentCard save action', () => {
 
 describe('visibleAttachmentCount', () => {
   it('shows every chip that fits on the row', () => {
-    // 3 x 260 + 2 x 8
-    expect(visibleAttachmentCount(3, 796, false)).toBe(3)
+    // 3 x 200 + 2 x 12
+    expect(visibleAttachmentCount(3, 624, false)).toBe(3)
   })
 
   it('keeps room for "Show +N more" when they do not all fit, as tmail-flutter', () => {
-    // 1188 - 150 - 20 - 32 = 986: three chips of 260 px, 8 px apart
-    expect(visibleAttachmentCount(6, 1188, false)).toBe(3)
+    // 1000 - 150 - 12 = 838: four chips of 200 px, 12 px apart (836)
+    expect(visibleAttachmentCount(10, 1000, false)).toBe(4)
     expect(visibleAttachmentCount(6, 300, false)).toBe(1)
   })
 

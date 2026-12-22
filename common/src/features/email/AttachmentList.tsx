@@ -215,6 +215,7 @@ export function AttachmentList({
         onClick={() => {
           setIsExpanded(true)
         }}
+        isFullWidth={isPhone}
         data-testid="attachment-show-more"
       />
     ) : null
@@ -225,6 +226,7 @@ export function AttachmentList({
         onClick={() => {
           setIsExpanded(false)
         }}
+        isFullWidth={isPhone}
         data-testid="attachment-show-less"
       />
     ) : null
@@ -263,11 +265,7 @@ export function AttachmentList({
         />
       }
     >
-      <AttachmentCardRow
-        isColumn={isPhone}
-        isExpanded={isExpanded}
-        rowRef={row.ref}
-      >
+      <AttachmentCardRow isColumn={isPhone} rowRef={row.ref}>
         {shown.map((part, index) => {
           const name = cleanFileName(part.name) ?? t('email.attachment')
           const kind = previewKind({ type: part.type, name: part.name })
@@ -338,9 +336,8 @@ export function AttachmentList({
             />
           )
         })}
-        {isPhone ? null : (showMore ?? showLess)}
+        {showMore ?? showLess}
       </AttachmentCardRow>
-      {isPhone ? (showMore ?? showLess) : null}
       {previewed ? (
         <AttachmentPreviewDialog
           part={previewed.part}

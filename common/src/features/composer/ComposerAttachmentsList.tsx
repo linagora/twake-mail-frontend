@@ -22,9 +22,6 @@ import { saveBlob } from '@common/utils/saveBlob'
 import type { ComposerAttachment } from './composerContent'
 import type { ComposerAttachments } from './useComposerAttachments'
 
-/** Files shown while the list is folded (tmail-flutter, mobile composer) */
-export const FOLDED_ATTACHMENTS = 2
-
 /** The upload list popup replaces the chips above this many uploads at once */
 export const POPUP_UPLOADS = 9
 
@@ -169,13 +166,14 @@ export function ComposerAttachmentsList({
         labels={{
           ...labels,
           list: t('composer.attachments.list', { smart_count: inline.length }),
-          showLess: t('composer.attachments.showLess'),
-          showMore: count => t('composer.attachments.showMore', { count })
+          // The words of the attachments of a received email
+          showLess: count => t('email.attachmentsHide', { count }),
+          showMore: count => t('email.attachmentsMore', { count })
         }}
         onRemove={files.remove}
         onRetry={files.retry}
         onOpen={handleOpen}
-        foldedCount={FOLDED_ATTACHMENTS}
+        isFoldable
         status={files.status}
         testIds={TEST_IDS}
       />

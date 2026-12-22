@@ -360,6 +360,11 @@ describe('EmailView', () => {
     const attachment = await screen.findByTestId('attachment-item')
     expect(attachment).toHaveTextContent('report.zip')
     expect(attachment).toHaveTextContent('12.3 kB')
+    expect(
+      within(attachment).getByRole('button', {
+        name: /report\.zip \(12\.3 kB\)$/
+      })
+    ).toBeVisible()
 
     await userEvent.click(
       within(attachment).getByRole('button', { name: 'Download report.zip' })
