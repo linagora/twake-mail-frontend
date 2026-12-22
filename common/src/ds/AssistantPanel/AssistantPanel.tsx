@@ -177,7 +177,9 @@ export function AssistantPanel({
     return () => {
       observer.disconnect()
     }
-  }, [announcement, children, isExpanded, isHeightFixed])
+    // What says the lines changed, not `children`: they are new on every
+    // keystroke in the reply field, and each run here forces a layout
+  }, [scrollKey, announcement, isExpanded, isHeightFixed])
 
   return (
     <Box
