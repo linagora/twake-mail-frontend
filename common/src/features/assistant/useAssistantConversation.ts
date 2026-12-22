@@ -238,7 +238,11 @@ export function useAssistantConversation(
   return {
     items: conversation.items,
     pending: conversation.pending,
-    isBusy: query.isFetching || conversation.isBusy,
+    // A question that waits for its names is already on its way to the user
+    isBusy:
+      query.isFetching ||
+      conversation.isBusy ||
+      (isEnabled && !isReady && query.data === undefined),
     ...describeFailure(failure),
     draft: conversation.draft,
     setDraft: writer.setDraft,
