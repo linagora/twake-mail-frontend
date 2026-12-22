@@ -589,15 +589,21 @@ describe('Shortcuts of an open conversation', () => {
 
   it('moves only its messages of the folder: the reply sent stays in Sent', async () => {
     const server = makeConversationServer()
+    // "Third" joins the conversation too, in the Inbox: # trashes it with
+    // "First", not only the message open
     server.updateEmail('e2', { mailboxIds: { 'mailbox-sent': true } })
+    server.emails.forEach(email => {
+      if (email.id === 'e3') email.threadId = 'thread-e1'
+    })
     renderMailScreen(server, '/mailbox/mailbox-inbox/email/e1')
     await screen.findByTestId('conversation-subject')
 
     await userEvent.keyboard('#')
 
     await waitFor(() => {
-      expect(mailboxesOf(server, 'e1')).toEqual({ 'mailbox-trash': true })
+      expect(mailboxesOf(server, 'e3')).toEqual({ 'mailbox-trash': true })
     })
+    expect(mailboxesOf(server, 'e1')).toEqual({ 'mailbox-trash': true })
     expect(mailboxesOf(server, 'e2')).toEqual({ 'mailbox-sent': true })
   })
 

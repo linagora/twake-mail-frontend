@@ -1,5 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useState, type ReactElement } from 'react'
 
 import { mockViewport, resetViewport } from '@/ds/testing/mockViewport'
 import {
@@ -512,6 +513,66 @@ describe('ConversationView', () => {
       projects: true
     })
     expect(onBack).toHaveBeenCalledTimes(1)
+  })
+
+  it('stays on the email opened once a move of its conversation ends', async () => {
+    const server = makeServer()
+    server.mailboxes.push(makeMailbox({ id: 'work', name: 'Work' }))
+    const onBack = jest.fn()
+    /** "Open another email": the conversation goes, as the next one opens */
+    function Screen(): ReactElement {
+      const [isOpen, setIsOpen] = useState(true)
+      return (
+        <MailboxPickerProvider>
+          <button
+            type="button"
+            onClick={() => {
+              setIsOpen(false)
+            }}
+          >
+            Open another email
+          </button>
+          {isOpen ? (
+            <ConversationView threadId={THREAD} emailId="c" onBack={onBack} />
+          ) : null}
+        </MailboxPickerProvider>
+      )
+    }
+    renderWithProviders(<Screen />, {
+      withJmapSession: true,
+      jmapServer: server
+    })
+    await screen.findByRole('list', { name: 'Messages of the conversation' })
+    const release = server.holdRequests('Email/set')
+
+    await userEvent.click(
+      within(await openConversationMenu()).getByRole('menuitem', {
+        name: 'Move the conversation'
+      })
+    )
+    const picker = await screen.findByRole('dialog', { name: 'Move To' })
+    await userEvent.click(
+      await within(picker).findByRole('option', { name: 'Work' })
+    )
+    // The picker leaves after its closing transition
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBe(null)
+    })
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Open another email' })
+    )
+    release()
+
+    await waitFor(() => {
+      expect(server.emails.find(email => email.id === 'c')?.mailboxIds).toEqual(
+        { work: true }
+      )
+    })
+    // The answer of the move does not take the user back to the list
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(onBack).not.toHaveBeenCalled()
   })
 
   it('offers to unstar a conversation one of whose messages is starred, as its row', async () => {
