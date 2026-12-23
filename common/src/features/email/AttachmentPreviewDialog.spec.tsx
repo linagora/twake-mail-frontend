@@ -1,4 +1,5 @@
-import { screen } from '@testing-library/react'
+import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import {
@@ -11,9 +12,9 @@ import { AttachmentPreviewDialog } from './AttachmentPreviewDialog'
 import { loadPdf } from './pdfjs'
 
 // pdf.js is ESM with `import.meta`: Jest does not load it
-jest.mock('./pdfjs', () => ({ loadPdf: jest.fn(), renderTextLayer: jest.fn() }))
+vi.mock('./pdfjs', () => ({ loadPdf: vi.fn(), renderTextLayer: vi.fn() }))
 
-const mockedLoadPdf = jest.mocked(loadPdf)
+const mockedLoadPdf = vi.mocked(loadPdf)
 
 /** No page scrolls into view in these tests */
 class IdleIntersectionObserver implements IntersectionObserver {
@@ -21,9 +22,9 @@ class IdleIntersectionObserver implements IntersectionObserver {
   readonly rootMargin = ''
   readonly scrollMargin = ''
   readonly thresholds = []
-  readonly observe = jest.fn()
-  readonly disconnect = jest.fn()
-  readonly unobserve = jest.fn()
+  readonly observe = vi.fn()
+  readonly disconnect = vi.fn()
+  readonly unobserve = vi.fn()
   takeRecords(): IntersectionObserverEntry[] {
     return []
   }
@@ -33,8 +34,8 @@ beforeEach(() => {
   window.IntersectionObserver = IdleIntersectionObserver
 })
 
-function renderPdf(numPages: number, isPrintable = true): jest.Mock {
-  const getPage = jest.fn().mockResolvedValue({
+function renderPdf(numPages: number, isPrintable = true): Mock {
+  const getPage = vi.fn().mockResolvedValue({
     getViewport: ({ scale }: { scale: number }) => ({
       width: 100 * scale,
       height: 100 * scale
@@ -43,7 +44,7 @@ function renderPdf(numPages: number, isPrintable = true): jest.Mock {
   })
   mockedLoadPdf.mockReturnValue({
     promise: Promise.resolve({ pdf: { numPages, getPage } as never }),
-    destroy: jest.fn().mockResolvedValue(undefined)
+    destroy: vi.fn().mockResolvedValue(undefined)
   })
   const server = makeFakeJmapServer()
   server.blobs.set('b1', '%PDF-1.4')
@@ -56,7 +57,7 @@ function renderPdf(numPages: number, isPrintable = true): jest.Mock {
         size: 8
       })}
       kind="pdf"
-      onClose={jest.fn()}
+      onClose={vi.fn()}
       isPrintable={isPrintable}
     />,
     { withJmapSession: true, jmapServer: server }
@@ -66,7 +67,7 @@ function renderPdf(numPages: number, isPrintable = true): jest.Mock {
 
 describe('AttachmentPreviewDialog', () => {
   it('keeps the focus in the viewer once the password of a PDF is accepted', async () => {
-    const getPage = jest.fn().mockResolvedValue({
+    const getPage = vi.fn().mockResolvedValue({
       getViewport: ({ scale }: { scale: number }) => ({
         width: 100 * scale,
         height: 100 * scale
@@ -79,7 +80,7 @@ describe('AttachmentPreviewDialog', () => {
         await requestPassword(true)
         return { pdf: { numPages: 1, getPage } as never }
       })(),
-      destroy: jest.fn().mockResolvedValue(undefined)
+      destroy: vi.fn().mockResolvedValue(undefined)
     }))
     const server = makeFakeJmapServer()
     server.blobs.set('b1', '%PDF-1.4')
@@ -93,7 +94,7 @@ describe('AttachmentPreviewDialog', () => {
           size: 8
         })}
         kind="pdf"
-        onClose={jest.fn()}
+        onClose={vi.fn()}
       />,
       { withJmapSession: true, jmapServer: server }
     )
@@ -118,24 +119,39 @@ describe('AttachmentPreviewDialog', () => {
     const getPage = renderPdf(2)
     const print = await screen.findByRole('button', { name: 'Print' })
     expect(print).toHaveAttribute('data-testid', 'attachment-preview-print')
-    jest
-      .spyOn(HTMLCanvasElement.prototype, 'getContext')
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext')
       // SAFETY: pdf.js is faked, it never draws on it
       .mockReturnValue({} as CanvasRenderingContext2D)
-    jest
-      .spyOn(HTMLCanvasElement.prototype, 'toBlob')
-      .mockImplementation(callback => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(
+      callback => {
         callback(new Blob(['png'], { type: 'image/png' }))
-      })
+      }
+    )
     // jsdom cannot print
-    jest.spyOn(console, 'error').mockImplementation(() => undefined)
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    // A browser without a print dialog removes the frame once it printed
+    const printFrames: Element[] = []
+    const observer = new MutationObserver(records => {
+      for (const node of records.flatMap(record => [...record.addedNodes])) {
+        if (
+          node instanceof Element &&
+          node.matches('[data-testid="print-frame"]')
+        ) {
+          printFrames.push(node)
+        }
+      }
+    })
+    observer.observe(document.body, { childList: true, subtree: true })
 
     await userEvent.click(print)
 
     // The toast, and its live region
     expect(await screen.findAllByText('Printing in progress')).not.toEqual([])
     // Each page is drawn again, for the print frame
-    expect(await screen.findByTestId('print-frame')).toBeInTheDocument()
+    await waitFor(() => {
+      expect(printFrames).toHaveLength(1)
+    })
+    observer.disconnect()
     expect(getPage).toHaveBeenCalledWith(2)
   })
 

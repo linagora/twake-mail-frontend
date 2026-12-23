@@ -1,3 +1,4 @@
+import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest'
 import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -7,10 +8,10 @@ import { PdfPreview } from './PdfPreview'
 import { loadPdf, renderTextLayer } from './pdfjs'
 
 // pdf.js is ESM with `import.meta`: Jest does not load it
-jest.mock('./pdfjs', () => ({ loadPdf: jest.fn(), renderTextLayer: jest.fn() }))
+vi.mock('./pdfjs', () => ({ loadPdf: vi.fn(), renderTextLayer: vi.fn() }))
 
-const mockedLoadPdf = jest.mocked(loadPdf)
-const mockedRenderTextLayer = jest.mocked(renderTextLayer)
+const mockedLoadPdf = vi.mocked(loadPdf)
+const mockedRenderTextLayer = vi.mocked(renderTextLayer)
 
 interface Observer {
   callback: IntersectionObserverCallback
@@ -32,7 +33,14 @@ function intersect(target: Element, isIntersecting: boolean): void {
   }
 }
 
-function makePdf(numPages: number, getPage: jest.Mock): unknown {
+/** Once observed: the effect that watches a page can run after it shows */
+async function watched(target: Element): Promise<void> {
+  await waitFor(() => {
+    expect(observers.some(({ targets }) => targets.includes(target))).toBe(true)
+  })
+}
+
+function makePdf(numPages: number, getPage: Mock): unknown {
   return { numPages, getPage }
 }
 
@@ -83,8 +91,8 @@ function makeDrawablePage(annotations: unknown[]): unknown {
         (100 - y) * scale
       ]
     }),
-    render: () => ({ promise: Promise.resolve(), cancel: jest.fn() }),
-    getAnnotations: jest.fn().mockResolvedValue(annotations)
+    render: () => ({ promise: Promise.resolve(), cancel: vi.fn() }),
+    getAnnotations: vi.fn().mockResolvedValue(annotations)
   }
 }
 
@@ -93,29 +101,29 @@ async function renderDrawnPage(
   annotations: unknown[],
   props: { onMailtoLink?: (href: string) => void } = {}
 ): Promise<HTMLElement> {
-  jest
-    .spyOn(HTMLCanvasElement.prototype, 'getContext')
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext')
     // SAFETY: pdf.js is faked, it never draws on it
     .mockReturnValue({} as CanvasRenderingContext2D)
   mockedRenderTextLayer.mockImplementation((_page, _viewport, container) => {
     const run = container.ownerDocument.createElement('span')
     run.textContent = 'Quarterly report'
     container.append(run)
-    return { promise: Promise.resolve(), cancel: jest.fn() }
+    return { promise: Promise.resolve(), cancel: vi.fn() }
   })
-  const getPage = jest.fn().mockResolvedValue(makeDrawablePage(annotations))
+  const getPage = vi.fn().mockResolvedValue(makeDrawablePage(annotations))
   mockedLoadPdf.mockReturnValue({
     promise: Promise.resolve({ pdf: makePdf(1, getPage) as never }),
-    destroy: jest.fn().mockResolvedValue(undefined)
+    destroy: vi.fn().mockResolvedValue(undefined)
   })
   renderWithProviders(
     <PdfPreview
       bytes={new Uint8Array([1])}
-      onError={jest.fn()}
-      onMailtoLink={props.onMailtoLink ?? jest.fn()}
+      onError={vi.fn()}
+      onMailtoLink={props.onMailtoLink ?? vi.fn()}
     />
   )
   const canvas = await screen.findByRole('img', { name: 'Page 1 of 1' })
+  await watched(canvas)
   intersect(canvas, true)
   await waitFor(() => {
     expect(canvas).toHaveAttribute('data-rendered', 'true')
@@ -125,8 +133,8 @@ async function renderDrawnPage(
 
 describe('PdfPreview', () => {
   it('names a canvas per page, draws none before it is in view, and terminates the worker on unmount', async () => {
-    const destroy = jest.fn().mockResolvedValue(undefined)
-    const getPage = jest
+    const destroy = vi.fn().mockResolvedValue(undefined)
+    const getPage = vi
       .fn()
       .mockResolvedValue({ getViewport: () => ({ width: 100, height: 100 }) })
     mockedLoadPdf.mockReturnValue({
@@ -136,8 +144,8 @@ describe('PdfPreview', () => {
     const { unmount } = renderWithProviders(
       <PdfPreview
         bytes={new Uint8Array([1])}
-        onError={jest.fn()}
-        onMailtoLink={jest.fn()}
+        onError={vi.fn()}
+        onMailtoLink={vi.fn()}
       />
     )
 
@@ -153,23 +161,24 @@ describe('PdfPreview', () => {
   })
 
   it('reads a page only when it scrolls into view', async () => {
-    const getPage = jest
+    const getPage = vi
       .fn()
       .mockResolvedValue({ getViewport: () => ({ width: 100, height: 100 }) })
     mockedLoadPdf.mockReturnValue({
       promise: Promise.resolve({ pdf: makePdf(50, getPage) as never }),
-      destroy: jest.fn().mockResolvedValue(undefined)
+      destroy: vi.fn().mockResolvedValue(undefined)
     })
-    jest.spyOn(console, 'error').mockImplementation(() => undefined)
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
     renderWithProviders(
       <PdfPreview
         bytes={new Uint8Array([1])}
-        onError={jest.fn()}
-        onMailtoLink={jest.fn()}
+        onError={vi.fn()}
+        onMailtoLink={vi.fn()}
       />
     )
     const canvas = await screen.findByRole('img', { name: 'Page 7 of 50' })
     expect(getPage).toHaveBeenCalledTimes(1)
+    await watched(canvas)
     intersect(canvas, true)
     await waitFor(() => {
       expect(getPage).toHaveBeenCalledWith(7)
@@ -178,7 +187,7 @@ describe('PdfPreview', () => {
   })
 
   it('terminates the worker when closed while the document is loading', () => {
-    const destroy = jest.fn().mockResolvedValue(undefined)
+    const destroy = vi.fn().mockResolvedValue(undefined)
     mockedLoadPdf.mockReturnValue({
       promise: new Promise(() => undefined),
       destroy
@@ -186,8 +195,8 @@ describe('PdfPreview', () => {
     const { unmount } = renderWithProviders(
       <PdfPreview
         bytes={new Uint8Array([1])}
-        onError={jest.fn()}
-        onMailtoLink={jest.fn()}
+        onError={vi.fn()}
+        onMailtoLink={vi.fn()}
       />
     )
     unmount()
@@ -195,7 +204,7 @@ describe('PdfPreview', () => {
   })
 
   it('asks the password of an encrypted document, again while it is wrong', async () => {
-    const getPage = jest
+    const getPage = vi
       .fn()
       .mockResolvedValue({ getViewport: () => ({ width: 100, height: 100 }) })
     const answers: (string | null)[] = []
@@ -205,15 +214,15 @@ describe('PdfPreview', () => {
         answers.push(await requestPassword(true))
         return { pdf: makePdf(1, getPage) as never }
       })(),
-      destroy: jest.fn().mockResolvedValue(undefined)
+      destroy: vi.fn().mockResolvedValue(undefined)
     }))
     const user = userEvent.setup()
-    const onPasswordSubmitted = jest.fn()
+    const onPasswordSubmitted = vi.fn()
     renderWithProviders(
       <PdfPreview
         bytes={new Uint8Array([1])}
-        onError={jest.fn()}
-        onMailtoLink={jest.fn()}
+        onError={vi.fn()}
+        onMailtoLink={vi.fn()}
         onPasswordSubmitted={onPasswordSubmitted}
       />
     )
@@ -247,7 +256,7 @@ describe('PdfPreview', () => {
   })
 
   it('gives up the password and terminates the worker when closed while asking it', async () => {
-    const destroy = jest.fn().mockResolvedValue(undefined)
+    const destroy = vi.fn().mockResolvedValue(undefined)
     let answer: Promise<string | null> | null = null
     mockedLoadPdf.mockImplementation((_data, requestPassword) => {
       answer = requestPassword(false)
@@ -256,8 +265,8 @@ describe('PdfPreview', () => {
     const { unmount } = renderWithProviders(
       <PdfPreview
         bytes={new Uint8Array([1])}
-        onError={jest.fn()}
-        onMailtoLink={jest.fn()}
+        onError={vi.fn()}
+        onMailtoLink={vi.fn()}
       />
     )
     expect(await screen.findByTestId('pdf-password-form')).toBeVisible()
@@ -271,15 +280,15 @@ describe('PdfPreview', () => {
   it('reports a document pdf.js cannot read', async () => {
     mockedLoadPdf.mockReturnValue({
       promise: Promise.reject(new Error('Invalid PDF structure')),
-      destroy: jest.fn().mockResolvedValue(undefined)
+      destroy: vi.fn().mockResolvedValue(undefined)
     })
-    const onError = jest.fn()
-    jest.spyOn(console, 'error').mockImplementation(() => undefined)
+    const onError = vi.fn()
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
     renderWithProviders(
       <PdfPreview
         bytes={new Uint8Array([1])}
         onError={onError}
-        onMailtoLink={jest.fn()}
+        onMailtoLink={vi.fn()}
       />
     )
     await waitFor(() => {
@@ -314,7 +323,7 @@ describe('PdfPreview', () => {
   })
 
   it('writes to the address of a mailto: link in the composer', async () => {
-    const onMailtoLink = jest.fn()
+    const onMailtoLink = vi.fn()
     const user = userEvent.setup()
     await renderDrawnPage(
       [
@@ -349,20 +358,20 @@ describe('PdfPreview', () => {
   })
 
   it('gives the open document, and null again once closed', async () => {
-    const getPage = jest
+    const getPage = vi
       .fn()
       .mockResolvedValue({ getViewport: () => ({ width: 100, height: 100 }) })
     const pdf = makePdf(2, getPage)
     mockedLoadPdf.mockReturnValue({
       promise: Promise.resolve({ pdf: pdf as never }),
-      destroy: jest.fn().mockResolvedValue(undefined)
+      destroy: vi.fn().mockResolvedValue(undefined)
     })
-    const onOpened = jest.fn()
+    const onOpened = vi.fn()
     const { unmount } = renderWithProviders(
       <PdfPreview
         bytes={new Uint8Array([1])}
-        onError={jest.fn()}
-        onMailtoLink={jest.fn()}
+        onError={vi.fn()}
+        onMailtoLink={vi.fn()}
         onOpened={onOpened}
       />
     )

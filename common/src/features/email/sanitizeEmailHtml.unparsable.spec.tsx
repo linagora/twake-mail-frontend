@@ -1,13 +1,14 @@
+import { describe, expect, it, vi } from 'vitest'
 import type { DOMPurify } from 'dompurify'
 
 import { sanitizeEmailHtml } from './sanitizeEmailHtml'
 
 // DOMPurify gives null when it cannot parse its input
-jest.mock('dompurify', () => {
-  const createDOMPurify =
-    jest.requireActual<(root: Window) => DOMPurify>('dompurify')
+vi.mock('dompurify', async () => {
+  const { default: createDOMPurify } = await vi.importActual<{
+    default: (root: Window) => DOMPurify
+  }>('dompurify')
   return {
-    __esModule: true,
     default: (root: Window): DOMPurify => {
       return Object.assign(createDOMPurify(root), {
         sanitize: (): null => null

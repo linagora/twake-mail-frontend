@@ -1,3 +1,4 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route } from 'react-router'
@@ -17,7 +18,7 @@ import { saveBlob } from '@common/utils/saveBlob'
 
 import { EmailView } from './EmailView'
 
-jest.mock('@common/utils/saveBlob', () => ({ saveBlob: jest.fn() }))
+vi.mock('@common/utils/saveBlob', () => ({ saveBlob: vi.fn() }))
 
 function renderView(
   jmapServer: FakeJmapServer
@@ -77,7 +78,7 @@ describe('EmailMessageBody, when the server cannot give the body (tf#3487, #654)
   listEmailsOneByOne()
 
   beforeEach(() => {
-    jest.mocked(saveBlob).mockClear()
+    vi.mocked(saveBlob).mockClear()
   })
 
   it('says that the content could not be loaded, rather than an empty message, when a text part comes without value', async () => {
@@ -226,7 +227,7 @@ describe('EmailMessageBody, when the server cannot give the body (tf#3487, #654)
     await waitFor(() => {
       expect(saveBlob).toHaveBeenCalledTimes(1)
     })
-    const [blob, name] = jest.mocked(saveBlob).mock.calls[0] ?? []
+    const [blob, name] = vi.mocked(saveBlob).mock.calls[0] ?? []
     expect(name).toBe('Quarterly report.eml')
     expect(await blob?.text()).toContain('All of it')
   })

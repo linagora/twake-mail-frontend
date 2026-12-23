@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import {
   MAX_CANVAS_PIXELS,
   MAX_IMAGE_PIXELS,

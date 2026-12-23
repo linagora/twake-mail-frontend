@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import type { EmailBodyValue } from '@linagora/jmap-client-ts'
 
 import { makeBodyPart } from '@common/testing/fakeJmapServer'
@@ -185,7 +186,7 @@ describe('buildEmailDocument', () => {
     const document = buildEmailDocument('<p>Hi</p>', { textColor })
 
     expect(document).toContain(
-      "default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; font-src data: http://localhost/fonts/InterVariable.ttf\""
+      `default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; font-src data: ${location.origin}/fonts/InterVariable.ttf"`
     )
     expect(document).toContain('<meta name="referrer" content="no-referrer">')
     expect(document).toContain('<div id="tmail-content"><p>Hi</p></div>')
@@ -195,7 +196,7 @@ describe('buildEmailDocument', () => {
     const document = buildEmailDocument('<p>Hi</p>', { textColor })
 
     expect(document).toContain(
-      '@font-face { font-family: Inter; src: url("http://localhost/fonts/InterVariable.ttf")'
+      `@font-face { font-family: Inter; src: url("${location.origin}/fonts/InterVariable.ttf")`
     )
   })
 
@@ -207,7 +208,7 @@ describe('buildEmailDocument', () => {
 
     expect(document).toContain('img-src data: blob: https: http:')
     expect(document).toContain(
-      'font-src data: http://localhost/fonts/InterVariable.ttf https: http:'
+      `font-src data: ${location.origin}/fonts/InterVariable.ttf https: http:`
     )
     expect(document).toContain('<meta name="referrer" content="no-referrer">')
   })

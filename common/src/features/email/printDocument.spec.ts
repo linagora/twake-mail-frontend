@@ -1,6 +1,7 @@
 /**
- * @jest-environment <rootDir>/common/src/testing/jsdomEnvironment.ts
+ * @vitest-environment jsdom
  */
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   buildPrintDocument,
   PRINT_BODY_SELECTOR,
@@ -94,10 +95,10 @@ describe('printHtmlDocument', () => {
       throw new Error('No print frame')
     }
     // As a browser does: printing focuses the frame
-    jest.spyOn(frame.contentWindow, 'focus').mockImplementation(() => {
+    vi.spyOn(frame.contentWindow, 'focus').mockImplementation(() => {
       frame.focus()
     })
-    jest.spyOn(frame.contentWindow, 'print').mockImplementation(() => {
+    vi.spyOn(frame.contentWindow, 'print').mockImplementation(() => {
       printed.push(document.activeElement)
     })
     frame.dispatchEvent(new Event('load'))

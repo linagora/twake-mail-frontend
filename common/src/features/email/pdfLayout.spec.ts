@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import { fitPage } from './pdfLayout'
 import { MAX_CANVAS_PIXELS, MAX_CANVAS_SIDE } from './pdfLimits'
 

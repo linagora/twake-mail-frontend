@@ -1,6 +1,7 @@
 /**
- * @jest-environment <rootDir>/common/src/testing/jsdomEnvironment.ts
+ * @vitest-environment jsdom
  */
+import { describe, expect, it } from 'vitest'
 import {
   FIT_SCALED_CLASS,
   FIT_ZOOM_PROPERTY,

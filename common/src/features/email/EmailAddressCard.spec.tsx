@@ -1,8 +1,12 @@
+import { describe, expect, it } from 'vitest'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route } from 'react-router'
 
 import { ComposerProvider } from '@common/features/composer/ComposerProvider'
+// Loaded up front: the provider loads it lazily, which takes longer than the
+// wait for the composer on a loaded CI runner
+import '@common/features/composer/ComposerForm'
 import { makeFakeJmapServer } from '@common/testing/fakeJmapServer'
 import { FAKE_LINAGORA_CAPABILITIES } from '@common/testing/fakeLinagora'
 import { resolveConfig, type AppConfig } from '@common/config/config'

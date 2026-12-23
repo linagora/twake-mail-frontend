@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import { messageMailboxId } from './messageMailbox'
 
 const MAILBOXES = [{ id: 'inbox' }, { id: 'sent' }, { id: 'trash' }]

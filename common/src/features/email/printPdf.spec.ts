@@ -1,16 +1,25 @@
 /**
- * @jest-environment <rootDir>/common/src/testing/jsdomEnvironment.ts
+ * @vitest-environment jsdom
  */
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type Mock,
+  vi
+} from 'vitest'
 import { waitFor } from '@testing-library/react'
 
 import { PRINT_SCALE } from './pdfLimits'
 import { buildPdfPrintDocument, printPdf } from './printPdf'
 
-const render = jest.fn()
+const render = vi.fn()
 
 interface FakePdf {
   numPages: number
-  getPage: jest.Mock
+  getPage: Mock
 }
 
 function makePage(): unknown {
@@ -28,7 +37,7 @@ function makePage(): unknown {
 }
 
 function makePdf(numPages: number): FakePdf {
-  return { numPages, getPage: jest.fn().mockResolvedValue(makePage()) }
+  return { numPages, getPage: vi.fn().mockResolvedValue(makePage()) }
 }
 
 let created = 0
@@ -38,20 +47,19 @@ beforeEach(() => {
   created = 0
   revoked.length = 0
   render.mockClear()
-  jest
-    .spyOn(HTMLCanvasElement.prototype, 'getContext')
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext')
     // SAFETY: pdf.js is faked, it never draws on it
     .mockReturnValue({} as CanvasRenderingContext2D)
-  jest
-    .spyOn(HTMLCanvasElement.prototype, 'toBlob')
-    .mockImplementation(callback => {
+  vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(
+    callback => {
       callback(new Blob(['png'], { type: 'image/png' }))
-    })
-  URL.createObjectURL = jest.fn(() => {
+    }
+  )
+  URL.createObjectURL = vi.fn(() => {
     created += 1
     return `blob:page-${created}`
   })
-  URL.revokeObjectURL = jest.fn((url: string) => {
+  URL.revokeObjectURL = vi.fn((url: string) => {
     revoked.push(url)
   })
 })
@@ -84,7 +92,7 @@ describe('buildPdfPrintDocument', () => {
 describe('printPdf', () => {
   it('draws every page at the print resolution into the print frame', async () => {
     // jsdom cannot print
-    jest.spyOn(console, 'error').mockImplementation(() => undefined)
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
     printPdf(makePdf(2) as never, {
       ...options,
       signal: new AbortController().signal
