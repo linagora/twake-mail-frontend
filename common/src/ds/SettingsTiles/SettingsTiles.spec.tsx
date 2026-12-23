@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import { Check } from '@linagora/twake-icons'
 import { screen } from '@testing-library/react'
 import type { ReactElement, ReactNode } from 'react'

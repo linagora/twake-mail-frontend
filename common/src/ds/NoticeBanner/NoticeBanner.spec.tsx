@@ -1,3 +1,4 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -10,7 +11,7 @@ describe('NoticeBanner', () => {
   afterEach(resetViewport)
 
   it('is a note with its message and its action', async () => {
-    const onClick = jest.fn()
+    const onClick = vi.fn()
     renderDs(
       <NoticeBanner actions={[{ label: 'Empty trash now', onClick }]}>
         Trash is emptied when storage runs out.
@@ -27,7 +28,7 @@ describe('NoticeBanner', () => {
   })
 
   it('closes with a named button after its actions', async () => {
-    const onDismiss = jest.fn()
+    const onDismiss = vi.fn()
     renderDs(
       <NoticeBanner
         actions={[{ label: 'View', onClick: () => undefined }]}

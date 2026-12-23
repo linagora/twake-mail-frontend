@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -7,7 +8,7 @@ import { AiScribePopover } from './AiScribePopover'
 
 describe('AiScribePopover', () => {
   it('holds the cards above its anchor, Escape closing them', async () => {
-    const onClose = jest.fn()
+    const onClose = vi.fn()
     const anchor = document.createElement('button')
     document.body.append(anchor)
     renderDs(

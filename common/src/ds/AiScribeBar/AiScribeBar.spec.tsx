@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { Send } from '@linagora/twake-icons'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -8,7 +9,7 @@ import { AiScribeBar } from './AiScribeBar'
 
 describe('AiScribeBar', () => {
   it('sends the prompt on Enter, Shift+Enter starting a new line, the button waiting for text', async () => {
-    const onSubmit = jest.fn()
+    const onSubmit = vi.fn()
     renderDs(
       <AiScribeBar
         label="Help me write"

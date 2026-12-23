@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState, type ReactElement } from 'react'
@@ -30,7 +31,7 @@ function Picker({ onCustom }: { onCustom: () => void }): ReactElement {
 
 describe('ColorPopoverPicker', () => {
   it('opens the colours as a radio group, a click picks one and closes', async () => {
-    renderDs(<Picker onCustom={jest.fn()} />)
+    renderDs(<Picker onCustom={vi.fn()} />)
 
     const button = screen.getByRole('button', { name: 'Color: none' })
     expect(button).toHaveAttribute('aria-haspopup', 'dialog')
@@ -55,7 +56,7 @@ describe('ColorPopoverPicker', () => {
   })
 
   it('keeps the colours open on the arrows, Enter closes them', async () => {
-    renderDs(<Picker onCustom={jest.fn()} />)
+    renderDs(<Picker onCustom={vi.fn()} />)
 
     await userEvent.click(screen.getByRole('button', { name: 'Color: none' }))
     await waitFor(() => {
@@ -74,7 +75,7 @@ describe('ColorPopoverPicker', () => {
   })
 
   it('offers the free colour last', async () => {
-    const onCustom = jest.fn()
+    const onCustom = vi.fn()
     renderDs(<Picker onCustom={onCustom} />)
 
     await userEvent.click(screen.getByRole('button', { name: 'Color: none' }))

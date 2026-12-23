@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { Pen } from '@linagora/twake-icons'
 import { fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -11,7 +12,7 @@ import { FloatingActionButton } from './FloatingActionButton'
 
 describe('FloatingActionButton', () => {
   it('is a labelled button fixed at the bottom of the screen', async () => {
-    const onClick = jest.fn()
+    const onClick = vi.fn()
     renderDs(
       <FloatingActionButton
         label="New message"

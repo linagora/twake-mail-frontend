@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { Plus } from '@linagora/twake-icons'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -9,7 +10,7 @@ import { NavSectionAction } from './NavSectionAction'
 
 describe('NavSectionAction', () => {
   it('is a button named by its label, which calls onClick', async () => {
-    const onClick = jest.fn()
+    const onClick = vi.fn()
     renderDs(
       <NavSectionAction label="New folder" icon={Plus} onClick={onClick} />
     )
@@ -22,12 +23,12 @@ describe('NavSectionAction', () => {
   it('draws a 10 px glyph unless told otherwise', () => {
     renderDs(
       <>
-        <NavSectionAction label="Add" icon={Plus} onClick={jest.fn()} />
+        <NavSectionAction label="Add" icon={Plus} onClick={vi.fn()} />
         <NavSectionAction
           label="Refresh"
           icon={Plus}
           iconSize={20}
-          onClick={jest.fn()}
+          onClick={vi.fn()}
         />
       </>
     )
@@ -40,7 +41,7 @@ describe('NavSectionAction', () => {
 
   it('keeps a 16 px glyph on a touch screen', () => {
     mockViewport({ width: 820, touch: true })
-    renderDs(<NavSectionAction label="Add" icon={Plus} onClick={jest.fn()} />)
+    renderDs(<NavSectionAction label="Add" icon={Plus} onClick={vi.fn()} />)
 
     expect(
       screen.getByRole('button', { name: 'Add' }).querySelector('svg')
@@ -56,7 +57,7 @@ describe('NavSectionAction', () => {
         aria-pressed
         aria-controls="panel"
         disabled
-        onClick={jest.fn()}
+        onClick={vi.fn()}
       />
     )
 

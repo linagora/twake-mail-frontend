@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import { act, screen, waitFor, within } from '@testing-library/react'
 import type { Editor } from '@tiptap/core'
 import userEvent from '@testing-library/user-event'

@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -12,7 +13,7 @@ const SWATCHES = [
 
 describe('ColorSwatchPicker', () => {
   it('is a named radio group, moved with the arrows', async () => {
-    const onChange = jest.fn()
+    const onChange = vi.fn()
     renderDs(
       <ColorSwatchPicker
         legend="Choose a color"

@@ -1,3 +1,4 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactElement } from 'react'
@@ -26,7 +27,7 @@ describe('PickerSheet', () => {
 
   it('is a named dialog with a close button, on a desktop', async () => {
     mockViewport({ width: 1280 })
-    const onClose = jest.fn()
+    const onClose = vi.fn()
     renderDs(<Sheet onClose={onClose} />)
 
     const dialog = screen.getByRole('dialog', { name: 'Insert a template' })
@@ -40,7 +41,7 @@ describe('PickerSheet', () => {
 
   it('closes with Escape', async () => {
     mockViewport({ width: 1280 })
-    const onClose = jest.fn()
+    const onClose = vi.fn()
     renderDs(<Sheet onClose={onClose} />)
 
     await userEvent.keyboard('{Escape}')
@@ -50,7 +51,7 @@ describe('PickerSheet', () => {
 
   it('is a modal sheet from the bottom on a phone, named the same', async () => {
     mockViewport({ width: 390, touch: true })
-    const onClose = jest.fn()
+    const onClose = vi.fn()
     renderDs(<Sheet onClose={onClose} />)
 
     const sheet = screen.getByRole('dialog', { name: 'Insert a template' })
@@ -63,7 +64,7 @@ describe('PickerSheet', () => {
 
   it('is a card named by its hidden title above its anchor, on a desktop', async () => {
     mockViewport({ width: 1280 })
-    const onClose = jest.fn()
+    const onClose = vi.fn()
     const anchor = document.createElement('button')
     document.body.append(anchor)
     renderDs(

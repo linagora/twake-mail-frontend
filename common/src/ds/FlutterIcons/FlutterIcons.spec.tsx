@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import { Icon } from '@linagora/twake-icons'
 
 import { renderDs } from '@/ds/testing/renderDs'

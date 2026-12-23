@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -7,7 +8,7 @@ import { PointerShortcut } from './PointerShortcut'
 
 describe('PointerShortcut', () => {
   it('runs its action on a click', async () => {
-    const onClick = jest.fn()
+    const onClick = vi.fn()
     renderDs(
       <PointerShortcut onClick={onClick} data-testid="shortcut">
         A
@@ -22,7 +23,7 @@ describe('PointerShortcut', () => {
   it('adds no tab stop and nothing for assistive technologies', async () => {
     renderDs(
       <>
-        <PointerShortcut onClick={jest.fn()} data-testid="shortcut">
+        <PointerShortcut onClick={vi.fn()} data-testid="shortcut">
           A
         </PointerShortcut>
         <button type="button">Next</button>
@@ -38,7 +39,7 @@ describe('PointerShortcut', () => {
 
   it('keeps the focus where it was on a click', () => {
     renderDs(
-      <PointerShortcut onClick={jest.fn()} data-testid="shortcut">
+      <PointerShortcut onClick={vi.fn()} data-testid="shortcut">
         A
       </PointerShortcut>
     )

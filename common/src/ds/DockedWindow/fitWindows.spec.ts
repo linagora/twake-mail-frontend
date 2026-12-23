@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import { dockedWindowWidth, fitWindows } from './fitWindows'
 
 describe('fitWindows', () => {

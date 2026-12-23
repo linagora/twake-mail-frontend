@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen } from '@testing-library/react'
 
 import { renderDs } from '@/ds/testing/renderDs'
@@ -11,7 +12,7 @@ function transfer(files: File[]): { types: string[]; files: File[] } {
 
 describe('FileDropZone', () => {
   it('shows its label while files are dragged over, and takes the dropped files', () => {
-    const onFiles = jest.fn()
+    const onFiles = vi.fn()
     renderDs(
       <FileDropZone
         label="Drop file here to attach them"
@@ -35,8 +36,8 @@ describe('FileDropZone', () => {
   })
 
   it('takes the data of its type dragged inside the app', () => {
-    const onFiles = jest.fn()
-    const onData = jest.fn()
+    const onFiles = vi.fn()
+    const onData = vi.fn()
     renderDs(
       <FileDropZone
         label="Drop file here"
@@ -66,7 +67,7 @@ describe('FileDropZone', () => {
   })
 
   it('leaves dragged text alone', () => {
-    const onFiles = jest.fn()
+    const onFiles = vi.fn()
     renderDs(
       <FileDropZone label="Drop file here" onFiles={onFiles} data-testid="zone">
         <p>Content</p>
@@ -80,8 +81,8 @@ describe('FileDropZone', () => {
   })
 
   it('leaves to its child the drags it says are for it', () => {
-    const onFiles = jest.fn()
-    const onChildDrop = jest.fn()
+    const onFiles = vi.fn()
+    const onChildDrop = vi.fn()
     renderDs(
       <FileDropZone
         label="Drop file here"
@@ -113,7 +114,7 @@ describe('FileDropZone', () => {
 
 describe('ignoreFileDropsOnPage (tf#2600)', () => {
   it('keeps the browser from opening a file dropped out of every zone', () => {
-    const onFiles = jest.fn()
+    const onFiles = vi.fn()
     renderDs(
       <>
         <p>The list</p>

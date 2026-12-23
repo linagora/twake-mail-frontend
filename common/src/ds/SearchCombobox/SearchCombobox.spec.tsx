@@ -1,3 +1,4 @@
+import { describe, expect, it, type Mock, vi } from 'vitest'
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState, type ReactElement } from 'react'
@@ -73,14 +74,14 @@ function Harness({
 }
 
 function setup(): {
-  onSubmit: jest.Mock
-  onSelect: jest.Mock
-  onPageEscape: jest.Mock
+  onSubmit: Mock
+  onSelect: Mock
+  onPageEscape: Mock
 } {
   const handlers = {
-    onSubmit: jest.fn(),
-    onSelect: jest.fn(),
-    onPageEscape: jest.fn()
+    onSubmit: vi.fn(),
+    onSelect: vi.fn(),
+    onPageEscape: vi.fn()
   }
   renderDs(<Harness {...handlers} />)
   return handlers
@@ -215,9 +216,9 @@ describe('SearchCombobox', () => {
     renderDs(
       <SearchCombobox
         value=""
-        onChange={jest.fn()}
-        onSubmit={jest.fn()}
-        onSelect={jest.fn()}
+        onChange={vi.fn()}
+        onSubmit={vi.fn()}
+        onSelect={vi.fn()}
         groups={[{ id: 'recent', label: 'Recent', options: [] }]}
         header={<button type="button">Has attachment</button>}
         label="Search emails"
@@ -243,9 +244,9 @@ describe('SearchCombobox', () => {
     renderDs(
       <SearchCombobox
         value="re"
-        onChange={jest.fn()}
-        onSubmit={jest.fn()}
-        onSelect={jest.fn()}
+        onChange={vi.fn()}
+        onSubmit={vi.fn()}
+        onSelect={vi.fn()}
         groups={[
           {
             id: 'emails',

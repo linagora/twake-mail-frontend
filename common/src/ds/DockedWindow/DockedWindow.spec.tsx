@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState, type ReactElement } from 'react'
@@ -23,8 +24,8 @@ function Harness({
   isTitleBarHidden = false,
   isTitleCentered = false,
   card,
-  onEscape = jest.fn(),
-  onClose = jest.fn()
+  onEscape = vi.fn(),
+  onClose = vi.fn()
 }: {
   viewTransitionName?: string
   isModal?: boolean
@@ -145,8 +146,8 @@ describe('DockedWindow', () => {
   })
 
   it('hands Escape and the close button to its owner', async () => {
-    const onEscape = jest.fn()
-    const onClose = jest.fn()
+    const onEscape = vi.fn()
+    const onClose = vi.fn()
     renderDs(<Harness onEscape={onEscape} onClose={onClose} />)
 
     await userEvent.click(screen.getByRole('textbox', { name: 'Subject' }))

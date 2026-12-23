@@ -1,3 +1,4 @@
+import { describe, expect, it, type Mock, vi } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactElement } from 'react'
@@ -61,14 +62,14 @@ const SECTIONS: FolderPickerSection[] = [
   }
 ]
 
-function renderPicker(onSelect = jest.fn()): jest.Mock {
+function renderPicker(onSelect = vi.fn()): Mock {
   renderDs(
     <FolderPicker
       open
       labels={LABELS}
       sections={SECTIONS}
       onSelect={onSelect}
-      onClose={jest.fn()}
+      onClose={vi.fn()}
     />
   )
   return onSelect
@@ -117,7 +118,7 @@ describe('FolderPicker', () => {
   })
 
   it('reaches a disabled folder with subfolders to unfold it, without picking it', async () => {
-    const onSelect = jest.fn()
+    const onSelect = vi.fn()
     renderDs(
       <FolderPicker
         open
@@ -146,7 +147,7 @@ describe('FolderPicker', () => {
           }
         ]}
         onSelect={onSelect}
-        onClose={jest.fn()}
+        onClose={vi.fn()}
       />
     )
     const search = screen.getByRole('combobox', { name: 'Search folders' })
@@ -186,14 +187,14 @@ describe('FolderPicker', () => {
   })
 
   it('offers a "New folder" button only when asked', async () => {
-    const onCreate = jest.fn()
+    const onCreate = vi.fn()
     const picker = (create: (() => void) | null): ReactElement => (
       <FolderPicker
         open
         labels={{ ...LABELS, create: 'New folder' }}
         sections={SECTIONS}
-        onSelect={jest.fn()}
-        onClose={jest.fn()}
+        onSelect={vi.fn()}
+        onClose={vi.fn()}
         onCreate={create}
       />
     )

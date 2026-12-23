@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import { Box } from '@linagora/twake-mui'
 import { screen } from '@testing-library/react'
 import type { ReactElement } from 'react'

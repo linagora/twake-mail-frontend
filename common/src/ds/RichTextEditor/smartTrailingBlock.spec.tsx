@@ -1,6 +1,7 @@
 // Cases adapted from Messages (suitenumerique/messages,
 // smart-trailing-block.test.ts), MIT License, Copyright (c) 2025 Direction
 // Interministérielle du Numérique - Gouvernement Français.
+import { describe, expect, it } from 'vitest'
 import { Editor, type Extensions } from '@tiptap/core'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import StarterKit from '@tiptap/starter-kit'

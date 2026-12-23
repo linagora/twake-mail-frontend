@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { Editor } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
 
@@ -58,7 +59,7 @@ describe('HtmlBlock', () => {
     const editor = makeEditor(
       '<div data-html-block="x"><img src="https://tracker.example/pixel"></div>'
     )
-    const createElement = jest.spyOn(document, 'createElement')
+    const createElement = vi.spyOn(document, 'createElement')
 
     expect(editor.getHTML()).toContain('https://tracker.example/pixel')
     expect(createElement).not.toHaveBeenCalledWith('div')
