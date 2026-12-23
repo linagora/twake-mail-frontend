@@ -1487,6 +1487,9 @@ function LoadedComposerForm({
    * (read receipt, important, restricted distribution) stay. The
    * files of the template are added to the ones already attached. One
    * transaction: Ctrl/⌘+Z undoes the inserted text (the files stay).
+   * So does an answer to a restricted email (the lock), even a draft of
+   * another client that does not say what it answers: no recipient of the
+   * template, nor automatic Bcc of the identity, reaches it.
    *
    * Files of the template over the size limits: the alert says so, and
    * nothing of the template goes in.
@@ -1508,7 +1511,7 @@ function LoadedComposerForm({
         images,
         { isTemplate: true }
       )
-      if (content.answering !== null) {
+      if (content.answering !== null || isRestrictedLocked) {
         const toAdd = templateFilesToAdd(loaded.attachments, false)
         if (toAdd === null) return
         const { to } = editor.state.selection

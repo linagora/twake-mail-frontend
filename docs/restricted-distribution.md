@@ -64,6 +64,9 @@ extension).
 - Print, "Save as template" and "Reply to" are not offered in such an answer: a template would
   let the quoted content reach anyone, and Reply-To would bring in an address that was not in
   the conversation (the automatic Bcc and Reply-To of the identity are not added either).
+  "Insert template" stays, text and files only: the recipients, subject and options of the
+  template are left out, as in any answer, and so is the automatic Bcc of the identity, also in a
+  draft that does not say what it answers (`In-Reply-To` only).
 
 While the labels of the account load, an email with `dr` is treated as restricted, so that
 Forward never shows for a moment. Hiding the labels (Preferences) does not turn the feature off.
