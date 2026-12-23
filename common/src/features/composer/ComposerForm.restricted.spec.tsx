@@ -282,6 +282,9 @@ describe('ComposerForm, restricted distribution', () => {
                 keywords: { $seen: true, $draft: true, dr: true },
                 subject: 'Re: Plans',
                 to: [{ name: null, email: 'alice@example.com' }],
+                cc: [{ name: null, email: 'carol@example.com' }],
+                bcc: [{ name: null, email: 'dave@example.com' }],
+                replyTo: [{ name: null, email: 'team@example.com' }],
                 inReplyTo: ['plans@example.com']
               },
               { html: '<p>The quoted plans</p>' }
@@ -343,9 +346,11 @@ describe('ComposerForm, restricted distribution', () => {
         ).toHaveValue('Re: Plans')
         const sent = await send(server, composer)
         expect(sent?.to).toEqual([{ name: null, email: 'alice@example.com' }])
-        expect(sent?.cc ?? []).toEqual([])
-        expect(sent?.bcc ?? []).toEqual([])
-        expect(sent?.replyTo ?? null).toBe(null)
+        expect(sent?.cc).toEqual([{ name: null, email: 'carol@example.com' }])
+        expect(sent?.bcc).toEqual([{ name: null, email: 'dave@example.com' }])
+        expect(sent?.replyTo).toEqual([
+          { name: null, email: 'team@example.com' }
+        ])
         expect(sent?.keywords).toMatchObject({ dr: true })
       })
     })

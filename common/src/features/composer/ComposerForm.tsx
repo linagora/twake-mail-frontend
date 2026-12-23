@@ -591,6 +591,11 @@ function LoadedComposerForm({
   /** Answering a restricted email: on for good, and no recipient added */
   const isRestrictedLocked =
     content.isRestrictedRequired && restrictedStatus !== 'off'
+  // The lock of the last render: labels may resolve while a template loads
+  const isRestrictedLockedRef = useRef(isRestrictedLocked)
+  useEffect(() => {
+    isRestrictedLockedRef.current = isRestrictedLocked
+  }, [isRestrictedLocked])
   const isRestrictedSent =
     restrictedStatus !== 'off' &&
     (options.isRestricted || content.isRestrictedRequired)
@@ -1511,7 +1516,7 @@ function LoadedComposerForm({
         images,
         { isTemplate: true }
       )
-      if (content.answering !== null || isRestrictedLocked) {
+      if (content.answering !== null || isRestrictedLockedRef.current) {
         const toAdd = templateFilesToAdd(loaded.attachments, false)
         if (toAdd === null) return
         const { to } = editor.state.selection
