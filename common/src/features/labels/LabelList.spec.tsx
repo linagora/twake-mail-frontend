@@ -63,6 +63,43 @@ describe('LabelList', () => {
     expect(screen.queryByText('Not labelled')).toBe(null)
   })
 
+  it('lists the labelled emails of the Trash and the Spam too, as tmail-flutter', async () => {
+    const server = makeFakeJmapServer({
+      emails: [
+        makeEmail({
+          id: 'trashed',
+          subject: 'Labelled in Trash',
+          mailboxIds: { 'mailbox-trash': true },
+          keywords: { work: true }
+        }),
+        makeEmail({
+          id: 'spam',
+          subject: 'Labelled in Spam',
+          mailboxIds: { 'mailbox-spam': true },
+          keywords: { work: true }
+        })
+      ],
+      capabilities: FAKE_LINAGORA_CAPABILITIES
+    })
+    installFakeLabels(server, [WORK])
+    renderWithProviders(
+      <VirtuosoMockContext.Provider
+        value={{ viewportHeight: 10_000, itemHeight: 56 }}
+      >
+        <LabelList label={WORK} />
+      </VirtuosoMockContext.Provider>,
+      {
+        route: '/label/l1',
+        path: '/label/:labelId/*',
+        withJmapSession: true,
+        jmapServer: server
+      }
+    )
+
+    expect(await screen.findByText('Labelled in Trash')).toBeVisible()
+    expect(screen.getByText('Labelled in Spam')).toBeVisible()
+  })
+
   it('drops an email once the label is taken off it', async () => {
     const tagged = makeEmail({
       id: 'a',
