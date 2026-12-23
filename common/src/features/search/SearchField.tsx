@@ -42,6 +42,10 @@ import {
 import { addRecentSearch, storeSortOrder } from './searchStorage'
 import { useSearchContext } from './useSearchContext'
 import { useSearchSuggestions } from './useSearchSuggestions'
+import {
+  useTypedAddressField,
+  type SearchNavigationState
+} from './useTypedAddressField'
 
 const UNSTARRED_COLOR = 'var(--twake-palette-text-icon)'
 
@@ -85,7 +89,14 @@ export function SearchField({
     anchor: HTMLElement | null
   } | null>(null)
   const combobox = useRef<SearchComboboxActions>(null)
-  const suggestions = useSearchSuggestions(draft.text, draft, context, isOpen)
+  const addressField = useTypedAddressField(draft.scope)
+  const suggestions = useSearchSuggestions(
+    draft.text,
+    draft,
+    context,
+    isOpen,
+    addressField
+  )
   const hasText = draft.text.trim() !== ''
   // Filters picked under an empty field: an option runs them, as "Search
   // for …" does for a text (Enter alone is no help to a mouse or a finger)
@@ -94,11 +105,12 @@ export function SearchField({
   const runSearch = (filter: SearchFilter): void => {
     addRecentSearch(accountId, filter.text)
     setAdvanced(null)
-    void navigate(searchPath(filter))
+    const state: SearchNavigationState = { typedAddressField: addressField }
+    void navigate(searchPath(filter), { state })
   }
 
   const handleSubmit = (): void => {
-    runSearch(withTypedText(draft, draft.text))
+    runSearch(withTypedText(draft, draft.text, addressField))
   }
 
   const handleChange = (text: string): void => {
@@ -221,16 +233,22 @@ export function SearchField({
     if (option.id === SHOW_ALL) {
       handleSubmit()
     } else if (option.id.startsWith(RECENT_PREFIX)) {
-      runSearch(withTypedText(draft, option.id.slice(RECENT_PREFIX.length)))
+      runSearch(
+        withTypedText(
+          draft,
+          option.id.slice(RECENT_PREFIX.length),
+          addressField
+        )
+      )
     } else if (option.id.startsWith(CONTACT_PREFIX)) {
       // As tmail-flutter: the emails of that contact, nothing else
       runSearch({
         ...EMPTY_SEARCH_FILTER,
         sort: draft.sort,
-        from: [option.id.slice(CONTACT_PREFIX.length)]
+        [addressField]: [option.id.slice(CONTACT_PREFIX.length)]
       })
     } else if (option.id.startsWith(EMAIL_PREFIX)) {
-      const filter = withTypedText(draft, draft.text)
+      const filter = withTypedText(draft, draft.text, addressField)
       addRecentSearch(accountId, filter.text)
       const emailId = encodeURIComponent(option.id.slice(EMAIL_PREFIX.length))
       void navigate(
@@ -294,7 +312,7 @@ export function SearchField({
       />
       {advanced !== null ? (
         <AdvancedSearchDialog
-          filter={withTypedText(draft, draft.text)}
+          filter={withTypedText(draft, draft.text, addressField)}
           anchorEl={advanced.anchor}
           onClose={() => {
             setAdvanced(null)

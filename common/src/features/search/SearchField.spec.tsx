@@ -13,6 +13,7 @@ import {
   type FakeJmapServer
 } from '@common/testing/fakeJmapServer'
 import { renderWithProviders } from '@common/testing/renderWithProviders'
+import { MailSearchBar } from '@common/layout/MailSearchBar'
 
 import { EMPTY_SEARCH_FILTER, type SearchFilter } from './searchFilter'
 import { SearchField } from './SearchField'
@@ -24,7 +25,8 @@ function Location(): ReactElement {
 
 async function renderField(
   jmapServer: FakeJmapServer,
-  initialFilter: SearchFilter = EMPTY_SEARCH_FILTER
+  initialFilter: SearchFilter = EMPTY_SEARCH_FILTER,
+  route = '/mailbox/mailbox-inbox'
 ): Promise<void> {
   // The field stays on screen wherever it navigates, as in the top bar
   renderWithProviders(
@@ -33,7 +35,7 @@ async function renderField(
       <Location />
     </MailboxPickerProvider>,
     {
-      route: '/mailbox/mailbox-inbox',
+      route,
       path: '*',
       withJmapSession: true,
       jmapServer
@@ -130,6 +132,93 @@ describe('SearchField', () => {
     )
     expect(params.getAll('from')).toEqual([FAKE_USERNAME, 'bob@example.com'])
     expect(params.get('q')).toBe(null)
+  })
+
+  it('searches the recipient of an address typed in Sent', async () => {
+    await renderField(
+      makeServer(),
+      EMPTY_SEARCH_FILTER,
+      '/mailbox/mailbox-sent'
+    )
+
+    await userEvent.type(combobox(), 'bob@example.com{Enter}')
+
+    const params = new URLSearchParams(
+      screen.getByTestId('location').textContent.split('?')[1] ?? ''
+    )
+    expect(params.getAll('to')).toEqual(['bob@example.com'])
+    expect(params.getAll('from')).toEqual([])
+  })
+
+  it('searches the recipient of an address typed in a search of Sent', async () => {
+    await renderField(
+      makeServer(),
+      {
+        ...EMPTY_SEARCH_FILTER,
+        scope: { kind: 'mailbox', mailboxId: 'mailbox-sent' }
+      },
+      '/search'
+    )
+
+    await userEvent.type(combobox(), 'bob@example.com{Enter}')
+
+    const params = new URLSearchParams(
+      screen.getByTestId('location').textContent.split('?')[1] ?? ''
+    )
+    expect(params.getAll('to')).toEqual(['bob@example.com'])
+    expect(params.getAll('from')).toEqual([])
+  })
+
+  it('keeps searching recipients in the results of a search started in Sent', async () => {
+    // The bar of the app: it starts over from the search of each new URL
+    renderWithProviders(
+      <MailboxPickerProvider>
+        <MailSearchBar />
+        <Location />
+      </MailboxPickerProvider>,
+      {
+        route: '/mailbox/mailbox-sent',
+        path: '*',
+        withJmapSession: true,
+        jmapServer: makeServer()
+      }
+    )
+    await userEvent.type(
+      await screen.findByRole('combobox', { name: 'Search emails' }),
+      'bob@example.com{Enter}'
+    )
+    await waitFor(() => {
+      expect(screen.getByTestId('location')).toHaveTextContent('to=bob')
+    })
+
+    await userEvent.type(combobox(), 'carol@example.com{Enter}')
+
+    const params = new URLSearchParams(
+      screen.getByTestId('location').textContent.split('?')[1] ?? ''
+    )
+    expect(params.getAll('to')).toEqual([
+      'bob@example.com',
+      'carol@example.com'
+    ])
+    expect(params.getAll('from')).toEqual([])
+  })
+
+  it('searches the contact suggested in Sent as a recipient', async () => {
+    await renderField(
+      makeServer(true),
+      EMPTY_SEARCH_FILTER,
+      '/mailbox/mailbox-sent'
+    )
+    await userEvent.type(combobox(), 'bob')
+
+    const contacts = await screen.findByRole('group', { name: 'Contacts' })
+    await userEvent.click(
+      within(contacts).getByRole('option', { name: /Bob Dupont/ })
+    )
+
+    expect(screen.getByTestId('location')).toHaveTextContent(
+      '/search?to=bob%40example.com&sort=relevance'
+    )
   })
 
   it('opens an email suggestion among the results of the text', async () => {

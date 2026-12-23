@@ -63,7 +63,8 @@ export function useSearchSuggestions(
   typed: string,
   draft: SearchFilter,
   context: SearchContext | null,
-  isOpen: boolean
+  isOpen: boolean,
+  addressField: 'from' | 'to' = 'from'
 ): SearchSuggestions {
   const client = useJmapClient()
   const { accountId, session } = useJmapSession()
@@ -75,8 +76,8 @@ export function useSearchSuggestions(
     () =>
       context === null || text === ''
         ? null
-        : toSearchRequest(withTypedText(draft, text), context),
-    [context, text, draft]
+        : toSearchRequest(withTypedText(draft, text, addressField), context),
+    [context, text, draft, addressField]
   )
   const emails = useQuery({
     ...emailSuggestionsQueryOptions(

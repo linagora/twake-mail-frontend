@@ -144,6 +144,19 @@ describe('search filter helpers', () => {
     )
   })
 
+  it('searches the recipient of a typed email address when asked to', () => {
+    expect(
+      withTypedText(EMPTY_SEARCH_FILTER, ' bob@example.com ', 'to')
+    ).toEqual(filter({ to: ['bob@example.com'] }))
+    expect(
+      withTypedText(
+        filter({ to: ['bob@example.com'] }),
+        'bob@example.com',
+        'to'
+      )
+    ).toEqual(filter({ to: ['bob@example.com'], text: 'bob@example.com' }))
+  })
+
   it('tells an empty search, whatever its order', () => {
     expect(isEmptySearch(filter({ sort: 'oldest' }))).toBe(true)
     expect(isEmptySearch(filter({ unread: true }))).toBe(false)

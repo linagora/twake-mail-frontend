@@ -139,15 +139,18 @@ const EMAIL_ADDRESS = /^[^\s@,<>]+@(?=[^\s@,<>]+$)[^\s@,<>]+\.[^\s@,<>]+$/
 
 /**
  * The filter for a text typed in the search bar: an email address searches
- * for its sender, as in tmail-flutter, anything else for its words
+ * for its sender, as in tmail-flutter, or its recipient in Sent (`to`),
+ * anything else for its words
  */
 export function withTypedText(
   filter: SearchFilter,
-  typed: string
+  typed: string,
+  addressField: 'from' | 'to' = 'from'
 ): SearchFilter {
   const text = typed.trim()
-  if (EMAIL_ADDRESS.test(text) && !filter.from.includes(text)) {
-    return { ...filter, text: '', from: [...filter.from, text] }
+  const addresses = filter[addressField]
+  if (EMAIL_ADDRESS.test(text) && !addresses.includes(text)) {
+    return { ...filter, text: '', [addressField]: [...addresses, text] }
   }
   return { ...filter, text }
 }
