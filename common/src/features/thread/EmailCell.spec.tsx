@@ -1,3 +1,4 @@
+import { afterEach, describe, expect, it, type Mock, vi } from 'vitest'
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ComponentProps } from 'react'
@@ -16,14 +17,14 @@ import type { ScreenSize } from '@/ds/useScreenSize/useScreenSize'
 
 import { EmailCell, type EmailColumnId } from './EmailCell'
 
-jest.mock('@common/features/email/addresses', () => {
-  const actual = jest.requireActual<typeof Addresses>(
+vi.mock('@common/features/email/addresses', async () => {
+  const actual = await vi.importActual<typeof Addresses>(
     '@common/features/email/addresses'
   )
   return {
     ...actual,
-    addressAvatar: jest.fn(actual.addressAvatar),
-    formatAddressNames: jest.fn(actual.formatAddressNames)
+    addressAvatar: vi.fn(actual.addressAvatar),
+    formatAddressNames: vi.fn(actual.formatAddressNames)
   }
 })
 
@@ -44,12 +45,12 @@ function renderCell(
       <EmailCell
         getEmailPath={id => `/mailbox/inbox/email/${id}`}
         showRecipients={false}
-        onToggleStar={jest.fn()}
-        onToggleSeen={jest.fn()}
-        onRemove={jest.fn()}
+        onToggleStar={vi.fn()}
+        onToggleSeen={vi.fn()}
+        onRemove={vi.fn()}
         deletesForever={false}
-        onOpenMenu={jest.fn()}
-        onMove={jest.fn()}
+        onOpenMenu={vi.fn()}
+        onMove={vi.fn()}
         openEmailId={null}
         screenSize={screenSize}
         isHandheld={false}
@@ -63,7 +64,7 @@ function renderCell(
 
 describe('EmailCell', () => {
   afterEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   // A table renders the cell once per column: 4 times for a wide row, 2 for
@@ -81,10 +82,8 @@ describe('EmailCell', () => {
       renderCell(column)
 
       expect(await screen.findByTestId(`cell-${column}`)).toBeInTheDocument()
-      expect(jest.mocked(addressAvatar).mock.calls.length > 0).toBe(hasAvatar)
-      expect(jest.mocked(formatAddressNames).mock.calls.length > 0).toBe(
-        hasNames
-      )
+      expect(vi.mocked(addressAvatar).mock.calls.length > 0).toBe(hasAvatar)
+      expect(vi.mocked(formatAddressNames).mock.calls.length > 0).toBe(hasNames)
     }
   )
 
@@ -118,23 +117,23 @@ describe('EmailCell quick actions', () => {
     quickActions,
     // What the menu of an email of the Inbox offers
     offered = ['move-to-trash', 'mark-as-read', 'star', 'move'],
-    onRunAction = jest.fn()
+    onRunAction = vi.fn()
   }: {
     quickActions?: readonly ListQuickActionId[]
     offered?: readonly EmailActionId[]
-    onRunAction?: jest.Mock
+    onRunAction?: Mock
   }): void {
     renderWithProviders(
       <div data-testid="cell-trailing">
         <EmailCell
           getEmailPath={id => `/mailbox/inbox/email/${id}`}
           showRecipients={false}
-          onToggleStar={jest.fn()}
-          onToggleSeen={jest.fn()}
-          onRemove={jest.fn()}
+          onToggleStar={vi.fn()}
+          onToggleSeen={vi.fn()}
+          onRemove={vi.fn()}
           deletesForever={false}
-          onOpenMenu={jest.fn()}
-          onMove={jest.fn()}
+          onOpenMenu={vi.fn()}
+          onMove={vi.fn()}
           onRunAction={onRunAction}
           quickActions={quickActions}
           getEmailActions={() => new Set(offered)}
@@ -217,7 +216,7 @@ describe('EmailCell quick actions', () => {
   })
 
   it('stars or unstars as the menu, on the emails the row acts on', async () => {
-    const onRunAction = jest.fn()
+    const onRunAction = vi.fn()
     renderActions({
       quickActions: ['toggle-star'],
       // A selection with every email starred
@@ -235,7 +234,7 @@ describe('EmailCell quick actions', () => {
   })
 
   it('takes the email out of Spam from Spam', async () => {
-    const onRunAction = jest.fn()
+    const onRunAction = vi.fn()
     renderActions({
       quickActions: ['spam'],
       offered: ['not-spam'],
@@ -250,7 +249,7 @@ describe('EmailCell quick actions', () => {
   })
 
   it('archives the row', async () => {
-    const onRunAction = jest.fn()
+    const onRunAction = vi.fn()
     renderActions({
       quickActions: ['archive'],
       offered: ['archive'],

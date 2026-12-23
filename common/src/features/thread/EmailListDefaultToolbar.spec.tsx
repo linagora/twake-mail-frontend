@@ -1,3 +1,4 @@
+import { afterEach, describe, expect, it, type Mock, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -17,10 +18,10 @@ function makeSelection(): EmailSelection {
     selected: [],
     isAllInFolder: false,
     isSelected: () => false,
-    toggle: jest.fn(),
-    selectLoaded: jest.fn(),
-    selectAllInFolder: jest.fn(),
-    clear: jest.fn()
+    toggle: vi.fn(),
+    selectLoaded: vi.fn(),
+    selectAllInFolder: vi.fn(),
+    clear: vi.fn()
   }
 }
 
@@ -30,8 +31,8 @@ function makeFilter(
   return {
     current,
     options: ['attachments', 'unread', 'starred'],
-    onSelect: jest.fn(),
-    onClear: jest.fn()
+    onSelect: vi.fn(),
+    onClear: vi.fn()
   }
 }
 
@@ -47,11 +48,11 @@ function renderToolbar({
   isRefreshing = false
 }: ToolbarOptions = {}): {
   selection: EmailSelection
-  onRefresh: jest.Mock
+  onRefresh: Mock
   filter: ListToolbarFilter | null
 } {
   const selection = makeSelection()
-  const onRefresh = jest.fn()
+  const onRefresh = vi.fn()
   renderWithProviders(
     <EmailListDefaultToolbar
       selection={selection}

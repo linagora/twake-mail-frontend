@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { VirtuosoMockContext } from '@linagora/twake-mui'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -123,7 +124,7 @@ function emailSets(server: FakeJmapServer): Record<string, unknown>[] {
 
 // Selecting a whole folder renders two pages and more of rows (30 each) in jsdom: about
 // 3.5 s on an idle machine, past the default 5 s on a loaded one
-jest.setTimeout(15_000)
+vi.setConfig({ testTimeout: 15_000 })
 
 describe('Acting on emails of the list', () => {
   listEmailsOneByOne()
@@ -497,7 +498,7 @@ describe('Acting on emails of the list', () => {
       get types(): string[] {
         return [...data.keys()]
       },
-      setDragImage: jest.fn(),
+      setDragImage: vi.fn(),
       effectAllowed: 'none',
       dropEffect: 'none'
     }

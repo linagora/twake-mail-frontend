@@ -1,3 +1,4 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   formatFullDate,
   formatHeaderDate,
@@ -50,12 +51,12 @@ describe('formatHeaderDate', () => {
 
 describe('the formatters', () => {
   afterEach(() => {
-    jest.restoreAllMocks()
-    jest.useRealTimers()
+    vi.restoreAllMocks()
+    vi.useRealTimers()
   })
 
   it('builds one per language and format, not one per date', () => {
-    const build = jest.spyOn(Intl, 'DateTimeFormat')
+    const build = vi.spyOn(Intl, 'DateTimeFormat')
     const dates = Array.from(
       { length: 50 },
       (_, day) => `2026-09-${String((day % 28) + 1).padStart(2, '0')}T10:00:00Z`
@@ -72,24 +73,25 @@ describe('the formatters', () => {
   })
 
   it('follows a change of the time zone of the device', () => {
-    jest.useFakeTimers({ now: NOW })
+    vi.useFakeTimers({ now: NOW })
     const DateTimeFormat = Intl.DateTimeFormat
     let deviceZone = 'Europe/Paris'
-    // The time zone of the device is the one of a formatter built bare
-    jest
-      .spyOn(Intl, 'DateTimeFormat')
-      .mockImplementation((locales, options) =>
-        locales === undefined
+    // The time zone of the device is the one of a formatter built bare. A
+    // function, as the code calls it with `new`
+    vi.spyOn(Intl, 'DateTimeFormat').mockImplementation(
+      function (locales, options) {
+        return locales === undefined
           ? new DateTimeFormat(undefined, { timeZone: deviceZone })
           : new DateTimeFormat(locales, options)
-      )
+      }
+    )
     const email = '2026-10-04T08:05:00Z'
-    jest.advanceTimersByTime(1000)
+    vi.advanceTimersByTime(1000)
     expect(formatListDate(email, 'en', NOW)).toBe('10:05 AM')
     expect(formatHeaderDate(email, 'en', NOW)).toBe('Oct 4, 10:05 AM')
 
     deviceZone = 'America/New_York'
-    jest.advanceTimersByTime(1000)
+    vi.advanceTimersByTime(1000)
 
     expect(formatListDate(email, 'en', NOW)).toBe('4:05 AM')
     expect(formatHeaderDate(email, 'en', NOW)).toBe('Oct 4, 4:05 AM')

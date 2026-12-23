@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import type { EmailChanges } from './patchEmailList'
 import type { EmailListData, EmailListItemData, EmailListPage } from './queries'
 import { makeEmail } from '@common/testing/fakeJmapServer'

@@ -1,3 +1,12 @@
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type MockInstance,
+  vi
+} from 'vitest'
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -88,7 +97,7 @@ async function renderConversation(
       threadId={THREAD}
       emailId={emailId}
       fromList={fromList}
-      onBack={jest.fn()}
+      onBack={vi.fn()}
     />,
     { withJmapSession: true, jmapServer: server }
   )
@@ -135,11 +144,25 @@ function messageActions(name: RegExp): HTMLElement {
   })
 }
 
+/**
+ * The actions of an expanded message once it is loaded: they take the place
+ * of the same buttons of its row, and a click on those as they go is lost
+ */
+async function loadedMessageActions(name: RegExp): Promise<HTMLElement> {
+  await waitFor(() => {
+    expect(messageActions(name)).toHaveAttribute(
+      'data-testid',
+      'email-view-actions'
+    )
+  })
+  return messageActions(name)
+}
+
 describe('ConversationView', () => {
   it('scrolls its messages between its bars, 16 px inside the sides, in the pane of a team mailbox', async () => {
     renderWithProviders(
       <TeamMailboxPane>
-        <ConversationView threadId={THREAD} emailId="c" onBack={jest.fn()} />
+        <ConversationView threadId={THREAD} emailId="c" onBack={vi.fn()} />
       </TeamMailboxPane>,
       { withJmapSession: true, jmapServer: makeServer() }
     )
@@ -230,10 +253,10 @@ describe('ConversationView', () => {
   })
 
   describe('the message it opens on', () => {
-    let scrollIntoView: jest.SpyInstance
+    let scrollIntoView: MockInstance
 
     beforeEach(() => {
-      scrollIntoView = jest.spyOn(Element.prototype, 'scrollIntoView')
+      scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView')
       mockViewport({ width: 1400 })
     })
 
@@ -307,7 +330,7 @@ describe('ConversationView', () => {
       }
       renderWithProviders(
         <LabelActionsProvider>
-          <ConversationView threadId={THREAD} emailId="c" onBack={jest.fn()} />
+          <ConversationView threadId={THREAD} emailId="c" onBack={vi.fn()} />
         </LabelActionsProvider>,
         { withJmapSession: true, jmapServer: server }
       )
@@ -394,7 +417,7 @@ describe('ConversationView', () => {
     if (message) {
       message.headers = { 'List-Unsubscribe': '<https://example.com/u?id=1>' }
     }
-    const open = jest.spyOn(window, 'open').mockReturnValue(null)
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
     await renderConversation(server)
 
     const links = await screen.findAllByTestId('email-unsubscribe-link')
@@ -535,7 +558,7 @@ describe('ConversationView', () => {
             threadId={THREAD}
             emailId="team-mail"
             mailboxId="team-inbox"
-            onBack={jest.fn()}
+            onBack={vi.fn()}
           />
         </TeamMailboxEmbedProvider>,
         { withJmapSession: true, jmapServer: makeMixedServer() }
@@ -556,7 +579,7 @@ describe('ConversationView', () => {
           threadId={THREAD}
           emailId="team-mail"
           mailboxId="team-inbox"
-          onBack={jest.fn()}
+          onBack={vi.fn()}
         />,
         { withJmapSession: true, jmapServer: makeMixedServer() }
       )
@@ -597,7 +620,7 @@ describe('ConversationView', () => {
         threadId={THREAD}
         emailId="c"
         mailboxId="team-inbox"
-        onBack={jest.fn()}
+        onBack={vi.fn()}
       />,
       { withJmapSession: true, jmapServer: server }
     )
@@ -630,7 +653,7 @@ describe('ConversationView', () => {
   describe('shown from Trash or Spam', () => {
     function renderFrom(
       mailboxId: string,
-      onBack: () => void = jest.fn()
+      onBack: () => void = vi.fn()
     ): FakeJmapServer {
       const server = makeServer()
       for (const email of server.emails) {
@@ -651,7 +674,7 @@ describe('ConversationView', () => {
     }
 
     it('deletes it permanently from Trash, once confirmed, and goes back', async () => {
-      const onBack = jest.fn()
+      const onBack = vi.fn()
       const server = renderFrom('mailbox-trash', onBack)
       await screen.findByRole('list', { name: 'Messages of the conversation' })
 
@@ -856,6 +879,7 @@ describe('ConversationView, an expanded message', () => {
         $seen: true
       })
     })
+    await loadedMessageActions(/Dan/)
   }
 
   function setsSince(
@@ -936,7 +960,7 @@ describe('ConversationView, an expanded message', () => {
     server.updateEmail('a', { keywords: {} })
     const release = server.holdRequests('Mailbox/get')
     renderWithProviders(
-      <ConversationView threadId={THREAD} emailId="c" onBack={jest.fn()} />,
+      <ConversationView threadId={THREAD} emailId="c" onBack={vi.fn()} />,
       { withJmapSession: true, jmapServer: server }
     )
     await waitFor(() => {
@@ -965,7 +989,7 @@ describe('ConversationView, an expanded message', () => {
         threadId={THREAD}
         emailId="b"
         mailboxId="mailbox-trash"
-        onBack={jest.fn()}
+        onBack={vi.fn()}
       />,
       { withJmapSession: true, jmapServer: server }
     )
@@ -990,7 +1014,7 @@ describe('ConversationView, an expanded message', () => {
         threadId={THREAD}
         emailId="c"
         mailboxId="mailbox-inbox"
-        onBack={jest.fn()}
+        onBack={vi.fn()}
       />,
       { withJmapSession: true, jmapServer: server }
     )
@@ -1017,7 +1041,7 @@ describe('ConversationView, an expanded message', () => {
     server.updateEmail('a', { keywords: {} })
     server.methodErrors.set('Mailbox/get', 'serverFail')
     renderWithProviders(
-      <ConversationView threadId={THREAD} emailId="c" onBack={jest.fn()} />,
+      <ConversationView threadId={THREAD} emailId="c" onBack={vi.fn()} />,
       { withJmapSession: true, jmapServer: server }
     )
     await screen.findByRole('list', { name: 'Messages of the conversation' })
@@ -1074,7 +1098,7 @@ describe('ConversationView, an expanded message', () => {
     ])
     renderWithProviders(
       <LabelActionsProvider>
-        <ConversationView threadId={THREAD} emailId="solo" onBack={jest.fn()} />
+        <ConversationView threadId={THREAD} emailId="solo" onBack={vi.fn()} />
       </LabelActionsProvider>,
       { withJmapSession: true, jmapServer: server }
     )
@@ -1111,7 +1135,7 @@ describe('ConversationView, an expanded message', () => {
     }
     renderWithProviders(
       <LabelActionsProvider>
-        <ConversationView threadId={THREAD} emailId="c" onBack={jest.fn()} />
+        <ConversationView threadId={THREAD} emailId="c" onBack={vi.fn()} />
       </LabelActionsProvider>,
       { withJmapSession: true, jmapServer: server }
     )
@@ -1148,7 +1172,7 @@ describe('ConversationView, an expanded message', () => {
 
   it('leaves once none of its messages is left in the folder', async () => {
     const server = makeServer()
-    const onBack = jest.fn()
+    const onBack = vi.fn()
     renderWithProviders(
       <ConversationView
         threadId={THREAD}
@@ -1164,7 +1188,7 @@ describe('ConversationView, an expanded message', () => {
         await userEvent.click(toggle(name))
       }
       await userEvent.click(
-        await within(messageActions(name)).findByRole('button', {
+        within(await loadedMessageActions(name)).getByRole('button', {
           name: 'Move to trash'
         })
       )
@@ -1196,7 +1220,7 @@ describe('ConversationView, an expanded message', () => {
     await renderConversation(server)
 
     await userEvent.click(
-      await within(messageActions(/Dan/)).findByRole('button', {
+      within(await loadedMessageActions(/Dan/)).getByRole('button', {
         name: 'Move to trash'
       })
     )
@@ -1336,7 +1360,7 @@ describe('ConversationView, an expanded message', () => {
   it('names the page and keeps the way back when the conversation fails to load', async () => {
     const server = makeServer()
     server.methodErrors.set('Email/get', 'serverFail')
-    const onBack = jest.fn()
+    const onBack = vi.fn()
     renderWithProviders(
       <ConversationView threadId={THREAD} emailId="c" onBack={onBack} />,
       { withJmapSession: true, jmapServer: server }
@@ -1358,7 +1382,7 @@ describe('ConversationView, an expanded message', () => {
 
   it('keeps the way back when the conversation no longer exists', async () => {
     const server = makeServer()
-    const onBack = jest.fn()
+    const onBack = vi.fn()
     renderWithProviders(
       <ConversationView
         threadId="thread-gone"
@@ -1408,7 +1432,7 @@ describe('ConversationView, an expanded message', () => {
     async function renderWithComposer(server: FakeJmapServer): Promise<void> {
       renderWithProviders(
         <ComposerProvider>
-          <ConversationView threadId={THREAD} emailId="c" onBack={jest.fn()} />
+          <ConversationView threadId={THREAD} emailId="c" onBack={vi.fn()} />
         </ComposerProvider>,
         { withJmapSession: true, jmapServer: server }
       )
@@ -1480,7 +1504,7 @@ describe('ConversationView, an expanded message', () => {
               threadId={THREAD}
               emailId="c"
               mailboxId={mailboxId}
-              onBack={jest.fn()}
+              onBack={vi.fn()}
             />
           </ComposerProvider>,
           { withJmapSession: true, jmapServer: server }
@@ -1550,7 +1574,7 @@ describe('ConversationView, a conversation of one message', () => {
       ]
     })
     renderWithProviders(
-      <ConversationView threadId={THREAD} emailId="solo" onBack={jest.fn()} />,
+      <ConversationView threadId={THREAD} emailId="solo" onBack={vi.fn()} />,
       { withJmapSession: true, jmapServer: server }
     )
     await screen.findByRole('list', { name: 'Messages of the conversation' })

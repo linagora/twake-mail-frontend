@@ -1,3 +1,4 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { VirtuosoMockContext } from '@linagora/twake-mui'
 import { onlineManager } from '@tanstack/react-query'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
@@ -29,6 +30,9 @@ import { listEmailsOneByOne } from '@common/testing/emailsOneByOne'
 import { answerQueriesFromStaleIndex } from '@common/testing/staleIndex'
 
 import { ComposerProvider } from '../composer/ComposerProvider'
+// Loaded up front: the provider loads it lazily, which takes longer than the
+// wait for the composer on a loaded CI runner
+import '../composer/ComposerForm'
 import { EmailList } from './EmailList'
 import { ListFilterProvider } from './ListFilterProvider'
 import { keepFirstPage } from './patchEmailList'
@@ -69,7 +73,7 @@ function renderList(
 }
 
 function setOnline(isOnline: boolean): void {
-  jest.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(isOnline)
+  vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(isOnline)
   act(() => {
     window.dispatchEvent(new Event(isOnline ? 'online' : 'offline'))
   })
@@ -90,7 +94,7 @@ function makeEmails(count: number): ReturnType<typeof makeEmail>[] {
 
 // Its paging tests render two pages and more of rows (30 each) in jsdom: about
 // 3.5 s on an idle machine, past the default 5 s on a loaded one
-jest.setTimeout(15_000)
+vi.setConfig({ testTimeout: 15_000 })
 
 describe('EmailList', () => {
   listEmailsOneByOne()
@@ -375,7 +379,7 @@ describe('EmailList', () => {
     const toggle = screen.getByRole('button', { name: 'Toggle the list' })
 
     await userEvent.click(toggle)
-    const now = jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 60_000)
+    const now = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 60_000)
     try {
       await userEvent.click(toggle)
 
@@ -625,7 +629,7 @@ describe('EmailList', () => {
   })
 
   it('shows the error with Retry when the server never answers, and recovers once it does', async () => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
     try {
       const server = makeFakeJmapServer({ emails: makeEmails(2) })
       const release = server.holdRequests('Email/query')
@@ -635,7 +639,7 @@ describe('EmailList', () => {
       })
 
       act(() => {
-        jest.advanceTimersByTime(JMAP_REQUEST_TIMEOUT_MS)
+        vi.advanceTimersByTime(JMAP_REQUEST_TIMEOUT_MS)
       })
 
       const error = await screen.findByTestId('email-list-error')
@@ -643,7 +647,7 @@ describe('EmailList', () => {
       fireEvent.click(within(error).getByRole('button', { name: 'Retry' }))
       expect(await screen.findByText('Email 0')).toBeInTheDocument()
     } finally {
-      jest.useRealTimers()
+      vi.useRealTimers()
     }
   })
 
@@ -766,7 +770,7 @@ describe('EmailList', () => {
   describe('offline', () => {
     afterEach(() => {
       onlineManager.setOnline(true)
-      jest.restoreAllMocks()
+      vi.restoreAllMocks()
     })
 
     it('says there is no connection instead of the empty view', async () => {
@@ -914,7 +918,7 @@ describe('EmailList', () => {
 
     await userEvent.click(await screen.findByText('Email 0'))
 
-    expect(screen.getByText('Opened e0 of mailbox-inbox')).toBeVisible()
+    expect(await screen.findByText('Opened e0 of mailbox-inbox')).toBeVisible()
   })
 
   it('stars and unstars an email', async () => {
@@ -1003,7 +1007,7 @@ describe('EmailList', () => {
 
     await userEvent.keyboard('{ArrowDown}{Enter}')
 
-    expect(screen.getByText('Opened e1 of mailbox-inbox')).toBeVisible()
+    expect(await screen.findByText('Opened e1 of mailbox-inbox')).toBeVisible()
   })
 
   it('marks an email as read, then unread, from its row actions', async () => {

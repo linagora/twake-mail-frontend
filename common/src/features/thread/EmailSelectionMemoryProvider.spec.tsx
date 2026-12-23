@@ -1,3 +1,4 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { VirtuosoMockContext } from '@linagora/twake-mui'
 import type { QueryClient } from '@tanstack/react-query'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
@@ -138,7 +139,7 @@ async function openAndGoBack(subject: string): Promise<void> {
 }
 
 describe('EmailSelectionMemoryProvider', () => {
-  jest.setTimeout(30_000)
+  vi.setConfig({ testTimeout: 30_000 })
   listEmailsOneByOne()
 
   it('keeps the selection while an email opened from the list is shown', async () => {
@@ -196,7 +197,7 @@ describe('EmailSelectionMemoryProvider', () => {
 })
 
 describe('scroll position of the list', () => {
-  jest.setTimeout(30_000)
+  vi.setConfig({ testTimeout: 30_000 })
   listEmailsOneByOne()
 
   // Two pages: the email opened is past the first one
@@ -206,12 +207,12 @@ describe('scroll position of the list', () => {
   // within its scroll height, and learns where it is from its scroll event
   const viewportHeight = ROW_HEIGHT * 10
   beforeEach(() => {
-    jest
-      .spyOn(HTMLElement.prototype, 'offsetHeight', 'get')
-      .mockReturnValue(viewportHeight)
-    jest
-      .spyOn(Element.prototype, 'scrollHeight', 'get')
-      .mockReturnValue(ROW_HEIGHT * total)
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(
+      viewportHeight
+    )
+    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(
+      ROW_HEIGHT * total
+    )
     Element.prototype.scrollTo = function scrollTo(
       this: Element,
       options?: ScrollToOptions | number
@@ -221,7 +222,7 @@ describe('scroll position of the list', () => {
     }
   })
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
     Reflect.deleteProperty(Element.prototype, 'scrollTo')
   })
 

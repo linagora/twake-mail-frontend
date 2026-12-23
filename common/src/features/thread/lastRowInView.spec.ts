@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import { lastRowInView, type RenderedRow } from './lastRowInView'
 
 function rowsOf(count: number, size: number, first = 0): RenderedRow[] {
