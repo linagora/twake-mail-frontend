@@ -165,7 +165,7 @@ tmail-flutter), `SSO_BASE_URL` (the issuer; overrides the WebFinger lookup), `SS
 a new tab waits for a signed-in tab to share its session before the login
 form, 400 ms by default; the e2e suite lowers it), `PRIVACY_NOTICE_URL` (the
 privacy notice of the deployment, linked next to the AI options of Settings >
-Preferences; no link when unset). tmail-flutter takes the calendar and
+Preferences; no link when unset), `ASSISTANT_API_URL` ([the assistant](#the-assistant)). tmail-flutter takes the calendar and
 the Workplace host from the `.well-known/linagora-ecosystem` document of the
 server; this app reads that document only for error reporting and the storage
 upgrade (below), not for the calendar nor the Workplace of the user.
@@ -248,7 +248,7 @@ generated `/.env.js` when the `env.file` has no such key, as are
 [Twake Drive picker](#twake-drive-picker)), `SAVE_TO_DRIVE_ENABLED` and
 `DRIVE_VIEWER_ENABLED` ([Save to my Drive](#save-to-my-drive)), `NEW_VERSION_CHECK_ENABLED` and
 `RELEASE_NOTES_URL` ([New version available](#new-version-available)),
-`PRIVACY_NOTICE_URL` and `JMAP_UPDATED_PROPERTIES_ENABLED`.
+`PRIVACY_NOTICE_URL`, `JMAP_UPDATED_PROPERTIES_ENABLED` and `ASSISTANT_API_URL`.
 
 ### Custom logotype
 
@@ -619,7 +619,7 @@ object-src 'none'; base-uri 'self'; form-action 'self'
   The image adds, from the configuration it reads at startup: the origin of
   `SERVER_URL` and its `ws:`/`wss:` counterpart, `SSO_BASE_URL`, the SSO found
   by WebFinger on `SERVER_URL` (see [below](#finding-the-sso-webfinger)) and
-  the Sentry origin of `SENTRY_DSN`.
+  the Sentry origin of `SENTRY_DSN` and the origin of `ASSISTANT_API_URL`.
   `data:` and `blob:`: the composer reads pasted and quoted images with
   `fetch()` before uploading them.
 - `frame-src blob:`: the email body and the HTML blocks of the composer.
@@ -628,7 +628,7 @@ Environment variables of the container:
 
 | Variable | Default | |
 |---|---|---|
-| `CSP_CONNECT_SRC` | | Extra `connect-src` sources, space separated, added to those the image derives from `SERVER_URL`, `SSO_BASE_URL` and `SENTRY_DSN`: the origins of the SSO endpoints when they are not on the one of the issuer, the Sentry ingest origin of a DSN given by the ecosystem of the server, a SSO the image could not find |
+| `CSP_CONNECT_SRC` | | Extra `connect-src` sources, space separated, added to those the image derives from `SERVER_URL`, `SSO_BASE_URL`, `SENTRY_DSN` and `ASSISTANT_API_URL`: the origins of the SSO endpoints when they are not on the one of the issuer, the Sentry ingest origin of a DSN given by the ecosystem of the server, a SSO the image could not find |
 | `CSP_WEBFINGER_DISCOVERY` | `true` | `false`: no WebFinger request at startup |
 | `CSP_WEBFINGER_TIMEOUT` | `3` | Seconds of each of its two attempts |
 | `LISTEN_PORT` | `80` | The port nginx listens on |
@@ -773,6 +773,32 @@ where the release is announced. Unset, or not an http(s) URL, no link shows.
 
 With the `linagora/tmail-frontend` chart, set both in the environment of the
 container (`extraEnv`, see [Mounting an `env.file`](#mounting-an-envfile)).
+
+## The assistant
+
+Off unless `ASSISTANT_API_URL` is an https URL (Helm: `config.assistantApiUrl`)
+and the user signed in with OIDC. A search that asks for something then shows
+an assistant card above its results (the search field is the same as without
+an assistant, and the results never wait for the card). Once the search has
+been still for 600 ms, the card posts a question about it to the Twake
+Harness (`POST /v1/chat`, read only), with the bearer token of the user, and
+shows the answer. Up to three quick actions that fit the search, a reply
+field, and Allow and Refuse for an action the user must allow
+(`/v1/pending-calls/:id/approve` or `refuse`) continue the same conversation.
+The conversation of a search stays in memory until the tab has left that
+search for 30 minutes or the session ends; the card can be folded, a choice
+kept in the browser, and a folded card sends nothing. There is no card in a
+delegated or a team mailbox, nor when the Harness answers 403 (no assistant
+for the account). Basic authentication has no bearer token, so it never shows
+the card.
+
+- The Harness must accept the token Mail gets from the SSO (its audience) and
+  answer CORS for the origin of the app, `Authorization` and `Content-Type`
+  headers included.
+- The origin of `ASSISTANT_API_URL` is added to `connect-src` by the image
+  (the Helm chart does the same with `csp.autoConnectSrc`); nothing to put in
+  `CSP_CONNECT_SRC`. With the `linagora/tmail-frontend` chart, set the key in
+  the environment of the container (`extraEnv`), as for the keys above.
 
 ## Intents served by Twake Mail
 

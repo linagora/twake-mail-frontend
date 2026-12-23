@@ -77,6 +77,8 @@ declare global {
     BASIC_SESSION_SHARING_TIMEOUT_MS?: number | string
     /** The privacy notice of the deployment, linked next to the AI features */
     PRIVACY_NOTICE_URL?: string
+    /** The Twake Harness (https) of the assistant card above the results of a search */
+    ASSISTANT_API_URL?: string
 
     APP_VERSION?: string
 

@@ -1155,3 +1155,28 @@ Spec: `tests/email-actions.spec.ts`. The reading view is the single email one (`
   - Spec: `tests/sender-header.spec.ts`.
 - [x] `SND-05` An email whose `Sender` differs from its author shows "Sent by: Name <address>" under the sender; one whose `Sender` is its author does not. axe. — web app only (ANFSI #59), no Patrol test
   - Spec: `tests/sender-header.spec.ts`.
+
+## ASSIST — The assistant above the results of a search (9, no Patrol counterpart)
+
+`tests/assistant-search.spec.ts`, in the `oidc` suite (`E2E_SUITE=oidc`): the app in OIDC mode
+with `ASSISTANT_API_URL` (`docker/app-env-oidc.js`), the Harness answered in the browser by
+`page.route` (`pages/AssistantPage.ts`). Web app only (`docs/decisions.md`, Twake Harness).
+
+- [ ] `ASSIST-01` A search shows its results and, above them, the card "Assistant" with the answer of the Harness (one `/v1/chat` call with the bearer token and no session); the search field has no assistant button, and the card does not take the focus.
+  - Spec: `tests/assistant-search.spec.ts`.
+- [ ] `ASSIST-02` With the keyboard only, a quick action sends its question in the same session, the action that waits shows Allow and Refuse, and Allow approves it, shows the final answer and gives the focus to the reply field.
+  - Spec: `tests/assistant-search.spec.ts`.
+- [ ] `ASSIST-03` A card folded with its toggle (`aria-expanded`) stays folded after a reload (the SSO asks for a sign-in again, then the search) and sends nothing; unfolded, it shows the answer again.
+  - Spec: `tests/assistant-search.spec.ts`.
+- [ ] `ASSIST-04` axe on the results with the card, its quick actions and its request to approve.
+  - Spec: `tests/assistant-search.spec.ts`.
+- [ ] `ASSIST-05` At 390 px and at 1440 px the first result row does not move between "Working…" and an answer of 15 lines (the stub waits), and Allow and Refuse lie entirely inside the card, inside the window.
+  - Spec: `tests/assistant-search.spec.ts`.
+- [ ] `ASSIST-06` With the enhanced focus indicator, at 390 px and at 1440 px, the ring (3 px, 2 px offset) of a quick action or of Allow and Refuse is whole inside the row of buttons, the card is 230 px high while it works and once it has answered, and the first result does not move.
+  - Spec: `tests/assistant-search.spec.ts`.
+- [ ] `ASSIST-07` With the enhanced focus indicator, at 390 px and at 1440 px, the ring of the reply field is drawn by its pill (the element with the border and the rounded corners), not by the input inside it.
+  - Spec: `tests/assistant-search.spec.ts`.
+- [ ] `ASSIST-08` With the discreet focus indicator, the reply field draws no ring around its input nor its pill.
+  - Spec: `tests/assistant-search.spec.ts`.
+- [ ] `ASSIST-09` At 390 px and at 1440 px a click on the left or the right edge of the pill of the reply field focuses the input.
+  - Spec: `tests/assistant-search.spec.ts`.

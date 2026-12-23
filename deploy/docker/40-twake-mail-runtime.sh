@@ -43,8 +43,8 @@
 # SENTRY_FEEDBACK_ENABLED (true or false) in the environment is added to it
 # when the env.file has no such key, as are TWAKE_SPACE_URL,
 # TDRIVE_ENABLED, SAVE_TO_DRIVE_ENABLED, DRIVE_VIEWER_ENABLED,
-# NEW_VERSION_CHECK_ENABLED, RELEASE_NOTES_URL, PRIVACY_NOTICE_URL and
-# JMAP_UPDATED_PROPERTIES_ENABLED.
+# NEW_VERSION_CHECK_ENABLED, RELEASE_NOTES_URL, PRIVACY_NOTICE_URL,
+# JMAP_UPDATED_PROPERTIES_ENABLED and ASSISTANT_API_URL.
 set -eu
 
 ME=$(basename "$0")
@@ -154,7 +154,7 @@ if [ ! -f "$HTML_DIR/.env.js" ] && [ -f "$ENV_FILE" ]; then
   # Keys of this app that tmail-flutter's env.file, and so the chart that
   # writes it, does not know: taken from the environment (the chart's
   # extraEnv) when the env.file does not set them
-  for key in TWAKE_SPACE_URL TDRIVE_ENABLED SAVE_TO_DRIVE_ENABLED DRIVE_VIEWER_ENABLED NEW_VERSION_CHECK_ENABLED RELEASE_NOTES_URL PRIVACY_NOTICE_URL JMAP_UPDATED_PROPERTIES_ENABLED; do
+  for key in TWAKE_SPACE_URL TDRIVE_ENABLED SAVE_TO_DRIVE_ENABLED DRIVE_VIEWER_ENABLED NEW_VERSION_CHECK_ENABLED RELEASE_NOTES_URL PRIVACY_NOTICE_URL JMAP_UPDATED_PROPERTIES_ENABLED ASSISTANT_API_URL; do
     value=$(printenv "$key" || true)
     [ -n "$value" ] || continue
     grep -qE "^var $key = " "$GENERATED_ENV_JS" && continue
@@ -299,6 +299,17 @@ if [ -n "$server_origin" ] && [ -z "$sso_base_url" ] && [ "$auth_mode" != basic 
     log "SSO origin $(origin_of "$issuer") found by WebFinger, added to connect-src"
   else
     log "warning: no SSO found by WebFinger on $server_origin: if the app signs in with an SSO, add its origin to CSP_CONNECT_SRC"
+  fi
+fi
+
+# The Twake Harness of the assistant card (ASSISTANT_API_URL): the browser posts
+# the messages of the user to it
+assistant_api_url=$(env_js_value ASSISTANT_API_URL)
+if [ -n "$assistant_api_url" ]; then
+  assistant_origin=$(origin_of "$assistant_api_url")
+  if [ -n "$assistant_origin" ]; then
+    add_connect_src "$assistant_origin"
+    log "ASSISTANT_API_URL origin $assistant_origin added to connect-src"
   fi
 fi
 

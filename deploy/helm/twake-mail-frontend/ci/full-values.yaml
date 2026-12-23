@@ -46,6 +46,7 @@ config:
     enabled: true
     releaseNotesUrl: https://chat.example.com/rooms/release
   privacyNoticeUrl: https://example.com/privacy
+  assistantApiUrl: https://assistant.example.com
   extraEnvJs: |
     var SOME_FUTURE_SETTING = 'value'
 csp:

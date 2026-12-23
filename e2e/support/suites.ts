@@ -11,6 +11,7 @@
  */
 const SUITE_SPECS = {
   oidc: [
+    '**/assistant-search.spec.ts',
     '**/drive.spec.ts',
     '**/infra-oidc.spec.ts',
     '**/platform-help.spec.ts'

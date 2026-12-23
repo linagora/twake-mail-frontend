@@ -24,7 +24,7 @@ services:
       # exchange, apps, intents, downloads) and its picker in a frame, and the scribe endpoint of the AI specs (AI-*), answered by the spec itself, and the
       # Sentry ingest of SENTRY_DSN in app-env.js (SET-10 to SET-13), likewise, and Dex over
       # HTTPS (nginx/sso.conf), which the image cannot read from the /.env.js of the proxy
-      CSP_CONNECT_SRC: 'http://localhost:* https://scribe.example.test https://sentry-stub.example.test https://127.0.0.1:${E2E_SSO_PORT:-18303}'
+      CSP_CONNECT_SRC: 'http://localhost:* https://scribe.example.test https://sentry-stub.example.test https://harness.assistant.test https://127.0.0.1:${E2E_SSO_PORT:-18303}'
       CSP_FRAME_SRC: 'https://127.0.0.1:${E2E_SSO_PORT:-18303}'
 
   proxy:

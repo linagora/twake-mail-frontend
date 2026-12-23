@@ -243,6 +243,11 @@ export interface EmailListSearch {
    * leave the cache soon after they are no longer shown
    */
   isTransient?: boolean
+  /**
+   * Told whether the search found an email: false while the first results
+   * load, and while the results of the previous search are still shown
+   */
+  onHasResultsChange?: (hasResults: boolean) => void
 }
 
 export type EmailListProps = { mailboxId: string } | { search: EmailListSearch }
@@ -456,6 +461,14 @@ export function EmailList(props: EmailListProps): ReactElement {
   const openEmailId = search === null ? openMailboxEmailId : search.openEmailId
   // The results of the previous search, shown while the next ones load
   const isShowingPrevious = query.isPlaceholderData
+  const onHasResultsChange = search?.onHasResultsChange
+  const hasResults = query.isSuccess && !isShowingPrevious && emails.length > 0
+  useEffect(() => {
+    onHasResultsChange?.(hasResults)
+    return () => {
+      onHasResultsChange?.(false)
+    }
+  }, [onHasResultsChange, hasResults])
   const newEmailCount = useNewEmailCount(
     emails,
     query.isSuccess && !isShowingPrevious,

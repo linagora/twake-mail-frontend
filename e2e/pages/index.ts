@@ -1,7 +1,10 @@
 export {
-  CalendarEventCard,
-  type CalendarAnswer
-} from './CalendarEventCard'
+  AssistantPage,
+  HARNESS_ORIGIN,
+  type HarnessReply,
+  type HarnessRequest
+} from './AssistantPage'
+export { CalendarEventCard, type CalendarAnswer } from './CalendarEventCard'
 export { ComposerPage, type RecipientField } from './ComposerPage'
 export { EmailPage, type EmailAction } from './EmailPage'
 export { LoadingPage, type Box } from './LoadingPage'

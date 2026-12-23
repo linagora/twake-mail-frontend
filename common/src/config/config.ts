@@ -126,6 +126,12 @@ export interface AppConfig {
    */
   privacyNoticeUrl: string | null
   /**
+   * The Twake Harness the assistant card of a search talks to (`ASSISTANT_API_URL`, an
+   * https URL because it receives the bearer token of the user); no
+   * assistant when null
+   */
+  assistantApiUrl: string | null
+  /**
    * In Basic mode, how long a new tab waits for a signed-in tab to share its
    * session before showing the login form (`BASIC_SESSION_SHARING_TIMEOUT_MS`)
    */
@@ -175,6 +181,7 @@ export type RuntimeConfigKey =
   | 'NEW_VERSION_CHECK_ENABLED'
   | 'RELEASE_NOTES_URL'
   | 'PRIVACY_NOTICE_URL'
+  | 'ASSISTANT_API_URL'
   | 'BASIC_SESSION_SHARING_TIMEOUT_MS'
   | 'APP_VERSION'
 
@@ -220,6 +227,14 @@ function isAbsoluteHttpUrl(value: string): boolean {
   }
 }
 
+function isHttpsUrl(value: string): boolean {
+  try {
+    return new URL(value).protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
 /** An http(s) URL only: it ends up in the href of a link */
 function resolveLinkUrl(
   source: RuntimeConfigSource,
@@ -229,6 +244,19 @@ function resolveLinkUrl(
   const url = normalizeString(source[key])
   if (url === null || isAbsoluteHttpUrl(url)) return url
   warn(`${key} must be an absolute http(s) URL, no link is shown`)
+  return null
+}
+
+/** An https URL only: the bearer token of the user is sent to it */
+function resolveHttpsUrl(
+  source: RuntimeConfigSource,
+  key: 'ASSISTANT_API_URL',
+  warn: DeprecationWarner
+): string | null {
+  const url = normalizeString(source[key])
+  if (url === null) return null
+  if (isHttpsUrl(url)) return url
+  warn(`${key} must be an absolute https URL, the assistant is off`)
   return null
 }
 
@@ -519,6 +547,7 @@ export function resolveConfig(
       newVersionCheckEnabled: toBoolean(source.NEW_VERSION_CHECK_ENABLED),
       releaseNotesUrl: resolveLinkUrl(source, 'RELEASE_NOTES_URL', warn),
       privacyNoticeUrl: resolveLinkUrl(source, 'PRIVACY_NOTICE_URL', warn),
+      assistantApiUrl: resolveHttpsUrl(source, 'ASSISTANT_API_URL', warn),
       basicSessionSharingTimeoutMs: resolveSessionSharingTimeout(source, warn),
       appVersion: normalizeString(source.APP_VERSION) ?? 'dev'
     }

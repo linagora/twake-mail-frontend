@@ -134,6 +134,36 @@ describe('resolveConfig', () => {
     })
   })
 
+  it('reads ASSISTANT_API_URL, none by default', () => {
+    expect(resolveConfig(OIDC_SOURCE, ORIGIN)).toMatchObject({
+      value: { assistantApiUrl: null }
+    })
+    expect(
+      resolveConfig(
+        {
+          ...OIDC_SOURCE,
+          ASSISTANT_API_URL: ' https://assistant.example.com '
+        },
+        ORIGIN
+      )
+    ).toMatchObject({
+      value: { assistantApiUrl: 'https://assistant.example.com' }
+    })
+  })
+
+  it.each(['http://assistant.example.com', 'javascript:alert(1)', 'nope'])(
+    'drops an ASSISTANT_API_URL that is not https: %s',
+    url => {
+      expect(
+        resolveConfig(
+          { ...OIDC_SOURCE, ASSISTANT_API_URL: url },
+          ORIGIN,
+          () => undefined
+        )
+      ).toMatchObject({ ok: true, value: { assistantApiUrl: null } })
+    }
+  )
+
   it('reads BASIC_SESSION_SHARING_TIMEOUT_MS, as a number or a string', () => {
     expect(
       resolveConfig(

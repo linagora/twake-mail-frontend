@@ -106,6 +106,9 @@ points to: JMAP and its WebSocket, the SSO, Sentry, a fixed Twake Drive
 {{- $sources = append $sources . -}}
 {{- end -}}
 {{- end -}}
+{{- with include "twake-mail-frontend.origin" ($config.assistantApiUrl | default "") -}}
+{{- $sources = append $sources . -}}
+{{- end -}}
 {{- end -}}
 {{- $sources = concat $sources (.Values.csp.connectSrc | default list) -}}
 {{- $sources | uniq | join " " -}}
@@ -207,6 +210,9 @@ var RELEASE_NOTES_URL = {{ include "twake-mail-frontend.jsString" . }}
 {{- end }}
 {{- with $config.privacyNoticeUrl }}
 var PRIVACY_NOTICE_URL = {{ include "twake-mail-frontend.jsString" . }}
+{{- end }}
+{{- with $config.assistantApiUrl }}
+var ASSISTANT_API_URL = {{ include "twake-mail-frontend.jsString" . }}
 {{- end }}
 {{- with $config.extraEnvJs }}
 {{ . | trim }}

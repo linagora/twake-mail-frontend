@@ -16,3 +16,6 @@ var LANG = 'en'
 // sends no workplaceFqdn claim
 var WORKPLACE_FQDN_FALLBACK = '@SSO_URL@'
 var TDRIVE_ENABLED = true
+// The Twake Harness of the assistant bar (ASSIST-*): a host no one answers, the specs
+// stub it in the browser (its origin is in CSP_CONNECT_SRC of docker-compose.image.yaml)
+var ASSISTANT_API_URL = 'https://harness.assistant.test'

@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event'
 import type { ReactElement } from 'react'
 import { Route, useLocation, useParams } from 'react-router'
 
+import { resolveConfig } from '@common/config/config'
+import { makeFakeOidcAuthService } from '@common/testing/makeFakeAuthService'
 import {
   makeEmail,
   makeFakeJmapServer,
@@ -305,5 +307,125 @@ describe('SearchResults', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Search results' })
     ).toHaveClass('u-visuallyhidden')
+  })
+})
+
+describe('SearchResults with the assistant', () => {
+  const originalFetch = globalThis.fetch
+
+  function renderWithAssistant(query: string): void {
+    const result = resolveConfig(
+      {
+        SERVER_URL: 'https://jmap.example.com',
+        AUTH_MODE: 'oidc',
+        SSO_BASE_URL: 'https://sso.example.com',
+        WEB_OIDC_CLIENT_ID: 'twake-mail',
+        ASSISTANT_API_URL: 'https://assistant.example.com'
+      },
+      'https://mail.example.com'
+    )
+    if (!result.ok) throw new Error('Invalid configuration')
+    renderWithProviders(
+      <VirtuosoMockContext.Provider
+        value={{ viewportHeight: 100_000, itemHeight: 56 }}
+      >
+        <SearchScreen />
+      </VirtuosoMockContext.Provider>,
+      {
+        route: `/search?${query}`,
+        path: '/search',
+        withJmapSession: true,
+        jmapServer: makeServer(),
+        authService: makeFakeOidcAuthService(),
+        config: result.value
+      }
+    )
+  }
+
+  function harnessAnswers(response: Response | Promise<Response>): jest.Mock {
+    const fetchMock = jest.fn(() => Promise.resolve(response))
+    globalThis.fetch = fetchMock
+    return fetchMock
+  }
+
+  function answer(text: string): Response {
+    return new Response(
+      JSON.stringify({ session_id: 's1', answer: text, model: 'm' }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } }
+    )
+  }
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch
+  })
+
+  it('puts the card of the assistant before the list of results', async () => {
+    harnessAnswers(answer('Two reports found'))
+    renderWithAssistant('q=report')
+
+    const card = await screen.findByRole('region', { name: 'Assistant' })
+    const table = await screen.findByRole('table', { name: 'Search results' })
+
+    expect(
+      card.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+  })
+
+  it('shows the results while the Harness has not answered', async () => {
+    const fetchMock = harnessAnswers(new Promise<Response>(() => undefined))
+    renderWithAssistant('q=report')
+
+    await waitFor(() => {
+      expect(rows()).toHaveLength(2)
+    })
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+    })
+
+    expect(screen.getByRole('region', { name: 'Assistant' })).toBeVisible()
+    expect(rows()).toHaveLength(2)
+  })
+
+  it('still shows the results when the Harness fails, with the error in the card', async () => {
+    harnessAnswers(new Response('{}', { status: 500 }))
+    renderWithAssistant('q=report')
+
+    const card = await screen.findByRole('region', { name: 'Assistant' })
+    expect(await within(card).findByRole('alert')).toHaveTextContent(
+      'The assistant did not answer. Try again.'
+    )
+    await waitFor(() => {
+      expect(rows()).toHaveLength(2)
+    })
+  })
+
+  it('offers quick actions once the search found emails', async () => {
+    harnessAnswers(answer('Two reports found'))
+    renderWithAssistant('q=report')
+    await waitFor(() => {
+      expect(rows()).toHaveLength(2)
+    })
+
+    expect(
+      await screen.findByRole('button', { name: 'What do I need to do?' })
+    ).toBeVisible()
+  })
+
+  it('offers no quick action when the search found nothing', async () => {
+    harnessAnswers(answer('Nothing found'))
+    renderWithAssistant('q=nothing')
+    await screen.findByTestId('empty-search-view')
+
+    const card = await screen.findByRole('region', { name: 'Assistant' })
+    await within(card).findAllByText('Nothing found')
+    expect(
+      within(card).queryByRole('button', { name: 'What do I need to do?' })
+    ).toBe(null)
+    expect(within(card).queryByRole('button', { name: 'Add a label' })).toBe(
+      null
+    )
+    expect(
+      within(card).queryByRole('button', { name: 'Move to a folder' })
+    ).toBe(null)
   })
 })

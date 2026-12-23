@@ -87,6 +87,13 @@ const DS_IMPORT_RESTRICTIONS = {
   ]
 }
 
+const ASSISTANT_ICON_RESTRICTION = {
+  name: '@linagora/twake-icons',
+  importNames: ['Assistant', 'AssistantColor'],
+  message:
+    'The star of the assistant is AssistantIcon (@/ds/AssistantIcon/AssistantIcon), the one of Twake Chat and the Workplace.'
+}
+
 const SX_SYNTAX = {
   selector: 'JSXAttribute[name.name="sx"]',
   message:
@@ -226,6 +233,34 @@ const config = lint => [
     rules: {
       'no-restricted-imports': ['error', DS_IMPORT_RESTRICTIONS],
       'no-restricted-syntax': ['error', ...FORBIDDEN_SYNTAX]
+    }
+  },
+
+  {
+    // Flat config replaces rule options, it does not merge them: the rule is
+    // restated whole, with the star of the assistant added
+    files: ['common/src/features/assistant/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          ...UI_IMPORT_RESTRICTIONS,
+          paths: [...UI_IMPORT_RESTRICTIONS.paths, ASSISTANT_ICON_RESTRICTION]
+        }
+      ]
+    }
+  },
+
+  {
+    files: ['common/src/ds/AssistantPanel/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          ...DS_IMPORT_RESTRICTIONS,
+          paths: [...DS_IMPORT_RESTRICTIONS.paths, ASSISTANT_ICON_RESTRICTION]
+        }
+      ]
     }
   },
 
