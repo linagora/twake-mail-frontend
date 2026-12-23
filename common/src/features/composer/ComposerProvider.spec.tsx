@@ -1,3 +1,4 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useEffect, type ReactElement } from 'react'
@@ -378,7 +379,7 @@ describe('ComposerProvider', () => {
           snapshot: null
         })
       }
-      const request = jest.fn(
+      const request = vi.fn(
         (
           name: string,
           _options: unknown,
@@ -594,7 +595,9 @@ describe('ComposerProvider', () => {
         expect(within(listbox).getAllByRole('option')).toHaveLength(8)
       })
 
-      fireEvent.scroll(listbox.parentElement ?? listbox)
+      const scroller = listbox.parentElement ?? listbox
+      scroller.scrollTop = scroller.scrollHeight
+      fireEvent.scroll(scroller)
 
       await waitFor(() => {
         expect(within(listbox).getAllByRole('option')).toHaveLength(12)

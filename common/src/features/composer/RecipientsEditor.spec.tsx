@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { useState, type ReactElement } from 'react'
 
@@ -32,7 +33,7 @@ function makeDataTransfer(files: File[] = []): DataTransfer {
       data.set(type, value)
     },
     getData: (type: string) => data.get(type) ?? '',
-    setDragImage: jest.fn()
+    setDragImage: vi.fn()
   }
   // Only what the fields read of it
   return transfer as Partial<DataTransfer> as DataTransfer
@@ -60,12 +61,12 @@ function Harness(): ReactElement {
         setInputs(current => ({ ...current, [kind]: value }))
       }}
       shown={new Set<RecipientKind>(['cc'])}
-      onShow={jest.fn()}
-      onHide={jest.fn()}
+      onShow={vi.fn()}
+      onHide={vi.fn()}
       fromLine={null}
       onShowFrom={null}
       isCollapsed={false}
-      onExpand={jest.fn()}
+      onExpand={vi.fn()}
     />
   )
 }

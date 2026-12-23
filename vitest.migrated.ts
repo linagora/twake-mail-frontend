@@ -3,6 +3,7 @@
 export const VITEST_DIRS: readonly string[] = [
   'common/src/ds',
   'common/src/features/auth',
+  'common/src/features/composer',
   'common/src/features/email',
   'common/src/features/loading',
   'common/src/features/thread'

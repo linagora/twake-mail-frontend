@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import { mailtoBodyHtml, mailtoFromSearch, parseMailto } from './mailto'
 
 describe('parseMailto', () => {

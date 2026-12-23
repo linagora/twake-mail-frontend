@@ -35,9 +35,13 @@ const JSDOM_SPECS: string[] = [
   'common/src/ds/RecipientField/RecipientFieldDnd.spec.tsx',
   'common/src/features/email/AttachmentList.spec.tsx',
   'common/src/features/email/EmailAddressCard.spec.tsx',
+  'common/src/features/composer/ComposerForm.attachments.spec.tsx',
+  'common/src/features/composer/RecipientsEditor.spec.tsx',
   // They reach into the window of a cross-origin frame, which a browser
   // forbids once the frame has loaded
   'common/src/features/email/AttachmentList.drive.spec.tsx',
+  'common/src/features/composer/ComposerForm.drive.spec.tsx',
+  'common/src/features/composer/DriveAttachButton.spec.tsx',
   // They count on a layout jsdom does not have: the row actions, which a
   // screen with hover mounts only under a real pointer, scroll positions kept
   // as set, the rows of the viewport the test gives. Under fake timers the
@@ -46,7 +50,12 @@ const JSDOM_SPECS: string[] = [
   // builds drag events with a plain object as `dataTransfer`
   'common/src/features/thread/EmailList.spec.tsx',
   'common/src/features/thread/EmailSelectionMemoryProvider.spec.tsx',
-  'common/src/features/thread/emailListActions.spec.tsx'
+  'common/src/features/thread/emailListActions.spec.tsx',
+  // Its tests, under fake timers that follow the clock, failed in 1 run of 15
+  // in Chromium (cause not found), in none of 15 in jsdom
+  'common/src/features/composer/draftPolicy.spec.tsx',
+  // It reads its fixtures from the disk
+  'common/src/features/composer/inlineHtmlBlocks.spec.tsx'
 ]
 
 const outsideVitest = JSDOM_SPECS.filter(

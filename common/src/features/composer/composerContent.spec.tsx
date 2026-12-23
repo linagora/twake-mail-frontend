@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import { makeIdentity } from '@common/testing/fakeJmapServer'
 
 import { fingerprint, newMessageContent } from './composerContent'

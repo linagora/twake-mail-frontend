@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import { sanitizeEmailHtml } from '@common/features/email/sanitizeEmailHtml'
 
 import { fromEmailHtml, toEmailHtml } from './emailHtml'

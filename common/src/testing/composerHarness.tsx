@@ -8,6 +8,9 @@ import {
   ComposerProvider,
   useComposer
 } from '@common/features/composer/ComposerProvider'
+// Loaded up front: the provider loads it lazily, which takes longer than the
+// wait for the composer on a loaded CI runner under Vitest
+import '@common/features/composer/ComposerForm'
 import { PlatformProvider } from '@common/features/platform/PlatformProvider'
 
 import { makeFakeJmapServer, type FakeJmapServer } from './fakeJmapServer'

@@ -1,5 +1,6 @@
 // A .tsx spec, run in jsdom: `draftHtml` loads the sanitizer, which needs a
 // window
+import { describe, expect, it } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
 

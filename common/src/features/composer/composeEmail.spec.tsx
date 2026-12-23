@@ -1,4 +1,13 @@
 import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type MockInstance,
+  vi
+} from 'vitest'
+import {
   createClient,
   JmapRequestError,
   JmapSetError,
@@ -98,10 +107,10 @@ function losingDestroys(
 }
 
 describe('saveDraft', () => {
-  let warn: jest.SpyInstance
+  let warn: MockInstance
 
   beforeEach(() => {
-    warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
   })
 
   afterEach(() => {

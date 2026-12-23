@@ -1,3 +1,4 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -43,14 +44,6 @@ import {
   resumeComposerStorage
 } from './composerStorage'
 
-// The real delay, unless a test shortens it
-let mockSendSlowMs = 20_000
-jest.mock('./sendPolicy', () => ({
-  get SEND_SLOW_MS(): number {
-    return mockSendSlowMs
-  }
-}))
-
 /** Opens the identity selector, which a new message shows on request */
 async function showFrom(composer: HTMLElement): Promise<void> {
   if (within(composer).queryByTestId('composer-identity-select') !== null) {
@@ -77,32 +70,28 @@ function itemsWithoutLeadingIcon(menu: HTMLElement): (string | null)[] {
     .map(item => item.textContent)
 }
 
-jest.mock('@common/features/email/printDocument', () => ({
-  ...jest.requireActual<object>('@common/features/email/printDocument'),
-  printHtmlDocument: jest.fn().mockResolvedValue(undefined)
+vi.mock('@common/features/email/printDocument', async () => ({
+  ...(await vi.importActual<object>('@common/features/email/printDocument')),
+  printHtmlDocument: vi.fn().mockResolvedValue(undefined)
 }))
 
-// The saves are tested with the real delay in draftPolicy.spec.tsx. Short
-// here, unless a test types, or must act before the automatic save, for
-// longer than the idle delay
-let mockDraftIdleMs = 150
-jest.mock('./draftPolicy', () => ({
+// The saves are tested with the real delay in draftPolicy.spec.tsx, and the
+// tests that need longer delays are in ComposerForm.delays.spec.tsx: the
+// browser mode of Vitest reads the values of a module mock once
+vi.mock('./draftPolicy', () => ({
   LOCAL_SAVE_DELAY_MS: 80,
-  get DRAFT_IDLE_MS(): number {
-    return mockDraftIdleMs
-  }
+  DRAFT_IDLE_MS: 150
 }))
 
 // The composer renders the whole editor and talks to the fake JMAP server
 // through the real client: on a loaded CI runner many of its tests come
 // near the default 5 s, and some went over it
-jest.setTimeout(15_000)
+vi.setConfig({ testTimeout: 15_000 })
 
 describe('ComposerForm', () => {
   afterEach(() => {
     void clearComposerStorage()
     window.sessionStorage.clear()
-    mockDraftIdleMs = 150
   })
 
   /** A composer the browser kept, as a reload leaves it */
@@ -273,54 +262,6 @@ describe('ComposerForm', () => {
       })
     })
 
-    it('lets the user close the dialog of a sending that does not answer, never sending it again', async () => {
-      mockSendSlowMs = 0
-      const { jmapServer } = renderComposer()
-      const composer = await openComposer()
-      await fill(composer, { to: 'bob@example.com', subject: 'Slow' })
-      const release = jmapServer.holdRequests('EmailSubmission/set')
-
-      try {
-        await userEvent.click(
-          within(composer).getByRole('button', { name: 'Send' })
-        )
-        const dialog = await screen.findByRole('dialog', {
-          name: 'Sending message'
-        })
-        expect(
-          await within(dialog).findByText(
-            /The server is taking longer than usual to answer\./
-          )
-        ).toHaveAttribute('role', 'alert')
-        await userEvent.click(
-          within(dialog).getByTestId('composer-sending-dialog-close-button')
-        )
-        await waitFor(() => {
-          expect(
-            screen.queryByRole('dialog', { name: 'Sending message' })
-          ).toBe(null)
-        })
-
-        // Sent once: a second Send says it is still sending
-        await userEvent.click(
-          within(composer).getByRole('button', { name: 'Send' })
-        )
-        expect(await screen.findByTestId('toast')).toHaveTextContent(
-          'The message is still being sent.'
-        )
-        expect(jmapServer.callsOf('EmailSubmission/set')).toHaveLength(1)
-      } finally {
-        mockSendSlowMs = 20_000
-        release()
-      }
-      await waitFor(() => {
-        expect(screen.getByTestId('toast')).toHaveTextContent(
-          'Message has been sent successfully'
-        )
-      })
-      expect(jmapServer.submitted).toHaveLength(1)
-    })
-
     it('sends once when Send is clicked twice and Ctrl+Enter pressed in a row', async () => {
       const { jmapServer } = renderComposer()
       const composer = await openComposer()
@@ -347,10 +288,10 @@ describe('ComposerForm', () => {
       const { jmapServer } = renderComposer()
       const composer = await openComposer()
       await fill(composer, { to: 'bob@example.com', subject: 'Offline' })
-      const error = jest
+      const error = vi
         .spyOn(console, 'error')
         .mockImplementation(() => undefined)
-      const onLine = jest
+      const onLine = vi
         .spyOn(window.navigator, 'onLine', 'get')
         .mockReturnValue(false)
       jmapServer.loseNextResponse('EmailSubmission/set')
@@ -682,26 +623,6 @@ describe('ComposerForm', () => {
         await userEvent.keyboard('{Escape}')
         const sent = await sendAndGet(composer, jmapServer)
         expect(sent?.sender ?? null).toBe(null)
-      })
-
-      it('saves the draft in the Drafts of the team mailbox', async () => {
-        mockDraftIdleMs = 1500
-        const { jmapServer } = renderComposer(makeTeamServer())
-        const composer = await openComposer()
-        await chooseTeam(composer)
-        await fill(composer, { to: 'bob@example.com', subject: 'Team draft' })
-
-        await waitFor(
-          () => {
-            expect(
-              within(composer).getByTestId('composer-save-status')
-            ).toHaveTextContent('Draft saved')
-          },
-          { timeout: 4000 }
-        )
-        expect(
-          jmapServer.emails.map(email => [email.subject, email.mailboxIds])
-        ).toEqual([['Team draft', { 'team-drafts': true }]])
       })
 
       it('moves the draft to the Drafts of the user when the identity goes back', async () => {
@@ -1282,6 +1203,12 @@ describe('ComposerForm', () => {
         ['alice@example.com', null],
         ['bob@example.com, invalid address', 'true']
       ])
+      // The sending dialog hides the rest of the page until it is gone
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog', { name: 'Sending message' })).toBe(
+          null
+        )
+      })
       expect(
         screen.getByRole('dialog', { name: 'Refused recipient' })
       ).toBeVisible()
@@ -1410,34 +1337,6 @@ describe('ComposerForm', () => {
       expect(within(composer).queryByTestId('remote-content-banner')).toBe(null)
     })
 
-    it('says "Draft saved" once when the user saves, in the toast and not in the window', async () => {
-      mockDraftIdleMs = 1500
-      const { jmapServer } = renderComposer()
-      const composer = await openComposer()
-      await fill(composer, { to: 'bob@example.com', subject: 'By hand' })
-
-      // As tmail-flutter: a button beside "Delete", not in "More"
-      await userEvent.click(
-        within(composer).getByRole('button', { name: 'Save as draft' })
-      )
-
-      await waitFor(() => {
-        expect(draftsOf(jmapServer)).toHaveLength(1)
-      })
-      expect(await screen.findByTestId('toast')).toHaveTextContent(
-        'Draft saved'
-      )
-      expect(
-        within(composer).getByTestId('composer-save-status')
-      ).toHaveTextContent('Draft saved')
-      // Of the live regions, only the toast says it
-      expect(
-        screen
-          .getAllByRole('status')
-          .filter(region => region.textContent.includes('Draft saved'))
-      ).toHaveLength(1)
-    })
-
     it('keeps the previous version of a draft when the server refuses the new one', async () => {
       const jmapServer = makeFakeJmapServer({
         emails: [
@@ -1454,7 +1353,7 @@ describe('ComposerForm', () => {
         ]
       })
       jmapServer.setErrors.set('draft', 'overQuota')
-      const error = jest
+      const error = vi
         .spyOn(console, 'error')
         .mockImplementation(() => undefined)
       renderComposer(jmapServer)
@@ -1499,9 +1398,7 @@ describe('ComposerForm', () => {
       )
       const [first] = draftsOf(jmapServer)
       jmapServer.setErrors.set(first?.id ?? '', 'forbidden')
-      const warn = jest
-        .spyOn(console, 'warn')
-        .mockImplementation(() => undefined)
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
 
       await fill(composer, { subject: ' two' })
       await waitFor(
@@ -1528,7 +1425,7 @@ describe('ComposerForm', () => {
       const { jmapServer } = renderComposer()
       const composer = await openComposer()
       const status = within(composer).getByTestId('composer-save-status')
-      const error = jest
+      const error = vi
         .spyOn(console, 'error')
         .mockImplementation(() => undefined)
       jmapServer.loseNextResponse('Email/set')
@@ -1556,52 +1453,6 @@ describe('ComposerForm', () => {
         draftsOf(jmapServer)[0]?.headers?.['X-Twake-Draft-Session']
       ).toMatch(/^[0-9a-f-]{36}$/)
       error.mockRestore()
-    })
-
-    it('comes back after a reload, until closed', async () => {
-      mockDraftIdleMs = 1500
-      const snapshot: ComposerSnapshot = {
-        identityId: 'identity-alice',
-        recipients: {
-          to: [{ name: null, email: 'bob@example.com' }],
-          cc: [],
-          bcc: [],
-          replyTo: []
-        },
-        shown: [],
-        subject: 'Before the reload',
-        html: '<p>Kept text</p>',
-        images: [],
-        attachments: [],
-        draftId: null,
-        savedFingerprint: null,
-        opensOn: 'recipients'
-      }
-      await keepComposer('Before the reload', snapshot)
-      renderComposer()
-
-      const composer = await screen.findByRole('dialog', {
-        name: 'Before the reload'
-      })
-      expect(
-        await within(composer).findByRole('textbox', { name: 'Message body' })
-      ).toHaveTextContent('Kept text')
-      expect(
-        within(composer)
-          .getAllByTestId('recipient-chip')
-          .map(chip => chip.textContent)
-      ).toEqual(['bob@example.com'])
-
-      // Never saved on the server: closing asks, what was typed is not lost
-      await userEvent.click(
-        within(composer).getByRole('button', { name: 'Close' })
-      )
-      await userEvent.click(
-        await screen.findByRole('button', { name: 'Discard changes' })
-      )
-      await waitFor(async () => {
-        expect(await kept()).toEqual([])
-      })
     })
 
     it('saves a composer back from the browser when its message was never saved, once the user stays idle', async () => {
@@ -1649,7 +1500,7 @@ describe('ComposerForm', () => {
 
   describe('print', () => {
     beforeEach(() => {
-      jest.mocked(printHtmlDocument).mockClear()
+      vi.mocked(printHtmlDocument).mockClear()
     })
 
     it('prints the message as written: sender, recipients, subject and body', async () => {
@@ -1669,7 +1520,7 @@ describe('ComposerForm', () => {
       await waitFor(() => {
         expect(printHtmlDocument).toHaveBeenCalledTimes(1)
       })
-      const document = jest.mocked(printHtmlDocument).mock.calls[0]?.[0] ?? ''
+      const document = vi.mocked(printHtmlDocument).mock.calls[0]?.[0] ?? ''
       expect(document).toContain('<title>Twake Mail - Printed draft</title>')
       expect(document).toContain('<b>Alice Martin</b> &lt;')
       expect(document).toContain('To: bob@example.com')
@@ -1678,10 +1529,8 @@ describe('ComposerForm', () => {
     })
 
     it('says so when printing failed', async () => {
-      jest
-        .mocked(printHtmlDocument)
-        .mockRejectedValueOnce(new Error('No frame'))
-      jest.spyOn(console, 'error').mockImplementation(() => undefined)
+      vi.mocked(printHtmlDocument).mockRejectedValueOnce(new Error('No frame'))
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
       renderComposer()
       const composer = await openComposer()
 
@@ -1693,7 +1542,7 @@ describe('ComposerForm', () => {
       await waitFor(() => {
         expect(screen.getByTestId('toast')).toHaveTextContent('Printing failed')
       })
-      jest.mocked(console.error).mockRestore()
+      vi.mocked(console.error).mockRestore()
     })
   })
 
@@ -1707,6 +1556,15 @@ describe('ComposerForm', () => {
       )
     }
 
+    /** The saving dialog hides the rest of the page until it is gone */
+    async function savingDialogGone(): Promise<void> {
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog', { name: 'Saving template' })).toBe(
+          null
+        )
+      })
+    }
+
     async function saveAsTemplate(composer: HTMLElement): Promise<void> {
       await userEvent.click(
         within(composer).getByRole('button', { name: 'More' })
@@ -1714,6 +1572,10 @@ describe('ComposerForm', () => {
       await userEvent.click(
         screen.getByRole('menuitem', { name: 'Save as template' })
       )
+      // The menu hides the rest of the page until it is gone
+      await waitFor(() => {
+        expect(screen.queryByRole('menu')).toBe(null)
+      })
     }
 
     it('saves a message as a template, in a Templates folder made for it, then updates it', async () => {
@@ -1734,6 +1596,7 @@ describe('ComposerForm', () => {
         })
       ])
       const [first] = templatesOf(jmapServer)
+      await savingDialogGone()
 
       await userEvent.click(
         within(composer).getByRole('textbox', { name: 'Subject' })
@@ -1758,6 +1621,7 @@ describe('ComposerForm', () => {
       ).toHaveLength(1)
       // Kept as a template: no draft left, closing asks nothing
       expect(draftsOf(jmapServer)).toEqual([])
+      await savingDialogGone()
       await userEvent.click(
         within(composer).getByRole('button', { name: 'Close' })
       )
@@ -2573,14 +2437,14 @@ describe('ComposerForm', () => {
         })
         // The editor focuses its body a frame later (TipTap); a busy machine
         // gets there before React renders the recipients of the template
-        jest
-          .spyOn(window, 'requestAnimationFrame')
-          .mockImplementation(callback => {
+        vi.spyOn(window, 'requestAnimationFrame').mockImplementation(
+          callback => {
             queueMicrotask(() => {
               callback(performance.now())
             })
             return 0
-          })
+          }
+        )
         await userEvent.click(replace)
 
         await waitFor(() => {
@@ -2601,14 +2465,14 @@ describe('ComposerForm', () => {
         const option = await within(picker).findByRole('option', {
           name: /Weekly report/
         })
-        jest
-          .spyOn(window, 'requestAnimationFrame')
-          .mockImplementation(callback => {
+        vi.spyOn(window, 'requestAnimationFrame').mockImplementation(
+          callback => {
             queueMicrotask(() => {
               callback(performance.now())
             })
             return 0
-          })
+          }
+        )
         await userEvent.click(option)
 
         await waitFor(() => {
@@ -3209,9 +3073,14 @@ describe('ComposerForm', () => {
       )
       const to = within(composer).getByRole('combobox', { name: 'To' })
       expect(to).toHaveFocus()
-      const chips = within(composer).getAllByTestId('recipient-chip')
-      expect(chips).toHaveLength(MAILTO_RECIPIENTS.length)
-      expect(chips[0]).toHaveTextContent('guest1@example.com')
+      // At most three rows, from the first, then "+N" for the others
+      const shown = within(composer).getAllByTestId('recipient-chip')
+      expect(shown.length).toBeLessThan(MAILTO_RECIPIENTS.length)
+      expect(shown[0]).toHaveTextContent('guest1@example.com')
+      await userEvent.click(within(composer).getByTestId('composer-to-more'))
+      expect(within(composer).getAllByTestId('recipient-chip')).toHaveLength(
+        MAILTO_RECIPIENTS.length
+      )
     })
 
     it('replies to all but the user, Cc kept', async () => {

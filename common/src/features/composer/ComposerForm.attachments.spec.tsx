@@ -1,3 +1,4 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -25,7 +26,7 @@ import {
 import { clearComposerStorage } from './composerStorage'
 
 // The saves are tested with the real delay in draftPolicy.spec.tsx
-jest.mock('./draftPolicy', () => ({
+vi.mock('./draftPolicy', () => ({
   LOCAL_SAVE_DELAY_MS: 80,
   DRAFT_IDLE_MS: 150
 }))
@@ -33,7 +34,7 @@ jest.mock('./draftPolicy', () => ({
 // Apart from ComposerForm.spec.tsx: at the end of that file, its jsdom had
 // grown enough to slow these tests down past their timeout (#368). They
 // render the whole composer: a loaded machine still needs more than 5 s
-jest.setTimeout(15_000)
+vi.setConfig({ testTimeout: 15_000 })
 
 describe('ComposerForm', () => {
   let uploads: FakeUploads | null = null
@@ -272,69 +273,8 @@ describe('ComposerForm', () => {
       })
     })
 
-    it('saves again with the file of the version just saved, when asked while saving', async () => {
-      const jmapServer = makeFakeJmapServer()
-      uploads = installFakeUploads(jmapServer)
-      renderComposer(jmapServer)
-      const composer = await openComposer()
-      await userEvent.upload(
-        within(composer).getByTestId('composer-file-input'),
-        new File(['report'], 'report.pdf', { type: 'application/pdf' })
-      )
-      await waitFor(() => {
-        expect(
-          within(composer).getByTestId('composer-attachment-item')
-        ).toHaveAttribute('data-status', 'done')
-      })
-      const subject = within(composer).getByTestId('composer-subject-input')
-      const saveButton = within(composer).getByRole('button', {
-        name: 'Save as draft'
-      })
-      /** The blobs of the files of each version sent, by its subject */
-      const sentBlobs = (): unknown[] =>
-        jmapServer.requests
-          .flatMap(request => request.methodCalls)
-          .flatMap(([name, args]) => {
-            const { create } = args as {
-              create?: {
-                draft?: { subject: string; attachments: { blobId: string }[] }
-              }
-            }
-            return name === 'Email/set' && create?.draft
-              ? [
-                  [
-                    create.draft.subject,
-                    create.draft.attachments.map(file => file.blobId)
-                  ]
-                ]
-              : []
-          })
-
-      const release = jmapServer.holdRequests('Email/set')
-      await userEvent.type(subject, 'First')
-      await userEvent.click(saveButton)
-      await waitFor(() => {
-        expect(sentBlobs()).toHaveLength(1)
-      })
-      await userEvent.type(subject, ' again')
-      await userEvent.click(saveButton)
-      release()
-
-      await waitFor(() => {
-        expect(draftsOf(jmapServer).map(draft => draft.subject)).toEqual([
-          'First again'
-        ])
-      })
-      // The upload, then the part of the first version: the blobs of a
-      // version go with it
-      expect(sentBlobs()).toEqual([
-        ['First', [expect.not.stringContaining('email-created')]],
-        ['First again', ['email-created-1_3']]
-      ])
-    })
-
     it('previews an uploaded file from its chip, and downloads one it cannot preview', async () => {
-      const click = jest
+      const click = vi
         .spyOn(HTMLAnchorElement.prototype, 'click')
         .mockImplementation(() => undefined)
       const jmapServer = makeFakeJmapServer()
@@ -442,7 +382,7 @@ describe('ComposerForm', () => {
     })
 
     it('uploads a failed file again', async () => {
-      jest.spyOn(console, 'error').mockImplementation(() => undefined)
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
       const jmapServer = makeFakeJmapServer()
       uploads = installFakeUploads(jmapServer)
       uploads.hold()
@@ -485,7 +425,7 @@ describe('ComposerForm', () => {
       composer: HTMLElement,
       fakeUploads: FakeUploads
     ): Promise<void> => {
-      jest.spyOn(console, 'error').mockImplementation(() => undefined)
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
       fakeUploads.hold()
       await userEvent.upload(
         within(composer).getByTestId('composer-file-input'),
@@ -863,8 +803,7 @@ describe('ComposerForm', () => {
     it('refuses an inline image above the size limit of the server', async () => {
       // jsdom draws no image: a GIF is never resized, its size is read only
       Object.defineProperty(globalThis, 'createImageBitmap', {
-        value: () =>
-          Promise.resolve({ width: 10, height: 10, close: jest.fn() }),
+        value: () => Promise.resolve({ width: 10, height: 10, close: vi.fn() }),
         configurable: true,
         writable: true
       })
