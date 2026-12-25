@@ -206,6 +206,9 @@ function createKeyboardExtension(actionsRef: ActionsRef): AnyExtension {
         },
         // Escape is left to what holds the editor (a dialog closes)
         Enter: () => actionsRef.current.focusImageToolbar(),
+        // Ctrl+Enter is left to what holds the editor (the composer sends):
+        // HardBreak would replace the selection by a line break first
+        'Mod-Enter': () => true,
         'Alt-F10': () => {
           actionsRef.current.focusToolbar()
           return true
@@ -290,7 +293,8 @@ function createImageFileHandler(
  * Ctrl/Cmd+K opens the link dialog, Ctrl+Shift+V pastes as plain text.
  * Arrows select an image in the text and Enter opens its toolbar (sizes,
  * removal: the keyboard alternative to the resize handles). Escape in the
- * text is not handled: it reaches what holds the editor. The editing area
+ * text is not handled and Ctrl/Cmd+Enter changes nothing in it: both reach
+ * what holds the editor (the composer sends). The editing area
  * is a `textbox` (`aria-multiline`) named by `labels.editor`, the help is
  * read through `aria-describedby`.
  */
