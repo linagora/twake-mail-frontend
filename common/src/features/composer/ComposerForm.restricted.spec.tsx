@@ -2,8 +2,10 @@ import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import {
+  makeDefaultMailboxes,
   makeEmailWithBody,
   makeFakeJmapServer,
+  makeMailbox,
   type FakeJmapServer
 } from '@common/testing/fakeJmapServer'
 import { installFakeLabels } from '@common/testing/fakeLinagora'
@@ -90,7 +92,9 @@ describe('ComposerForm, restricted distribution', () => {
     await openMore(composer)
 
     expect(
-      await screen.findByRole('menuitemcheckbox', { name: 'Mark as important' })
+      await screen.findByRole('menuitemcheckbox', {
+        name: 'Mark as important'
+      })
     ).toBeInTheDocument()
     expect(screen.queryByTestId('composer-restricted-distribution-item')).toBe(
       null
@@ -260,6 +264,95 @@ describe('ComposerForm, restricted distribution', () => {
       // A draft opens on its recipients
       await within(reopened).findByTestId('composer-to-field')
       expect(within(reopened).queryByRole('combobox')).toBe(null)
+    })
+    describe('a draft of another client, answering with In-Reply-To only', () => {
+      /** The draft, a template with recipients, an identity with a Bcc */
+      function makeDraftServer(): FakeJmapServer {
+        const server = makeFakeJmapServer({
+          capabilities: LABELS_CAPABILITY,
+          mailboxes: [
+            ...makeDefaultMailboxes(),
+            makeMailbox({ id: 'mailbox-templates', name: 'Templates' })
+          ],
+          emails: [
+            makeEmailWithBody(
+              {
+                id: 'draft-1',
+                mailboxIds: { 'mailbox-drafts': true },
+                keywords: { $seen: true, $draft: true, dr: true },
+                subject: 'Re: Plans',
+                to: [{ name: null, email: 'alice@example.com' }],
+                cc: [{ name: null, email: 'carol@example.com' }],
+                bcc: [{ name: null, email: 'dave@example.com' }],
+                replyTo: [{ name: null, email: 'team@example.com' }],
+                inReplyTo: ['plans@example.com']
+              },
+              { html: '<p>The quoted plans</p>' }
+            ),
+            makeEmailWithBody(
+              {
+                id: 'template-1',
+                mailboxIds: { 'mailbox-templates': true },
+                keywords: { $seen: true },
+                subject: 'Weekly report',
+                preview: 'Done this week',
+                to: [{ name: null, email: 'boss@example.com' }],
+                bcc: [{ name: null, email: 'spy@example.com' }],
+                replyTo: [{ name: null, email: 'elsewhere@example.com' }]
+              },
+              { html: '<div>Done this week:</div>' }
+            )
+          ]
+        })
+        const [identity] = server.identities
+        if (identity) {
+          identity.bcc = [{ name: null, email: 'archive@example.com' }]
+        }
+        installFakeLabels(server, [DR_LABEL])
+        return server
+      }
+
+      it('only gets the text of an inserted template, its recipients unchanged', async () => {
+        const server = makeDraftServer()
+        renderComposer(server)
+        const composer = await openComposer('Open draft')
+        await within(composer).findByTestId('composer-to-field')
+        const body = within(composer).getByRole('textbox', {
+          name: 'Message body'
+        })
+        await waitFor(() => {
+          expect(body).toHaveTextContent('The quoted plans')
+        })
+
+        await openMore(composer)
+        await userEvent.click(
+          screen.getByRole('menuitem', { name: 'Insert template' })
+        )
+        const picker = await screen.findByRole('dialog', {
+          name: 'Insert a template'
+        })
+        await userEvent.click(
+          await within(picker).findByRole('option', { name: /Weekly report/ })
+        )
+
+        await waitFor(() => {
+          expect(body).toHaveTextContent('Done this week:')
+        })
+        expect(
+          screen.queryByRole('button', { name: 'Replace the message' })
+        ).toBe(null)
+        expect(
+          within(composer).getByRole('textbox', { name: 'Subject' })
+        ).toHaveValue('Re: Plans')
+        const sent = await send(server, composer)
+        expect(sent?.to).toEqual([{ name: null, email: 'alice@example.com' }])
+        expect(sent?.cc).toEqual([{ name: null, email: 'carol@example.com' }])
+        expect(sent?.bcc).toEqual([{ name: null, email: 'dave@example.com' }])
+        expect(sent?.replyTo).toEqual([
+          { name: null, email: 'team@example.com' }
+        ])
+        expect(sent?.keywords).toMatchObject({ dr: true })
+      })
     })
   })
 
