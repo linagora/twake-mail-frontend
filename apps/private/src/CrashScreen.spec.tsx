@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { useState, type ReactElement } from 'react'
 import { ErrorBoundary } from 'react-error-boundary'
 
+import { isSplashShown, paintSplash } from '@common/testing/paintSplash'
 import { renderWithProviders } from '@common/testing/renderWithProviders'
 
 import { CrashScreen } from './CrashScreen'
@@ -46,6 +47,14 @@ describe('CrashScreen', () => {
         name: 'Error! An error occurred. Please try again later.'
       })
     )
+  })
+
+  it('ends the splash of the page', () => {
+    paintSplash()
+
+    renderWithProviders(<App />)
+
+    expect(isSplashShown()).toBe(false)
   })
 
   it('renders the app again on Retry', async () => {

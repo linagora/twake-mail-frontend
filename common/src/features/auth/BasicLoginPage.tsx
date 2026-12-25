@@ -16,6 +16,7 @@ import { LoginFormFrame } from '@/ds/LoginFormFrame/LoginFormFrame'
 import { LoginLayout } from '@/ds/LoginLayout/LoginLayout'
 import { LoginTextField } from '@/ds/LoginTextField/LoginTextField'
 import { useDocumentTitle } from '@common/app/DocumentTitleProvider'
+import { useDismissSplash } from '@common/app/splash'
 import { FullPageLoader } from '@common/components/FullPageLoader'
 import { useAppConfig } from '@common/config/AppConfigProvider'
 import { useI18n, type TranslationKey } from '@common/i18n/useI18n'
@@ -81,6 +82,7 @@ function BasicLoginForm({
 }): ReactElement {
   const { t } = useI18n()
   useDocumentTitle(t('login.title'))
+  useDismissSplash()
   const titleId = useId()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
