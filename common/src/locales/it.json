@@ -497,10 +497,6 @@
       "uploadingTitle": "Caricamento di %{smart_count} file |||| Caricamento di %{smart_count} file",
       "hideUploads": "Nascondi l'elenco dei caricamenti"
     },
-    "prefix": {
-      "reply": "Re:",
-      "forward": "Fwd:"
-    },
     "options": {
       "markAsImportant": "Segna come importante",
       "importantEnabled": "Segna come importante è attivato",

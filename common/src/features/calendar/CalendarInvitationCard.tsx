@@ -8,7 +8,6 @@ import { useComposer } from '@common/features/composer/ComposerProvider'
 import { prefixSubject } from '@common/features/composer/quote'
 import { makeIsSelf } from '@common/features/composer/replyRecipients'
 import { useIdentities } from '@common/features/identities/useIdentities'
-import { useI18n } from '@common/i18n/useI18n'
 import { useJmapClient } from '@common/jmap/JmapClientProvider'
 import { useJmapSession } from '@common/jmap/JmapSessionProvider'
 
@@ -66,7 +65,6 @@ export function CalendarInvitationCard({
   from,
   replyTo
 }: CalendarInvitationCardProps): ReactElement {
-  const { t } = useI18n()
   const config = useAppConfig()
   const { session } = useJmapSession()
   const { data: identities = [] } = useIdentities()
@@ -100,11 +98,7 @@ export function CalendarInvitationCard({
         to: attendeeAddresses(invitation.event, isSelf),
         cc: [],
         bcc: [],
-        subject: prefixSubject(
-          invitation.event.title ?? '',
-          'Re:',
-          t('composer.prefix.reply')
-        ),
+        subject: prefixSubject(invitation.event.title ?? '', 'Re:'),
         body: null
       }
     })

@@ -497,10 +497,6 @@
       "uploadingTitle": "Envoi de %{smart_count} fichier |||| Envoi de %{smart_count} fichiers",
       "hideUploads": "Masquer la liste d'envoi"
     },
-    "prefix": {
-      "reply": "Re:",
-      "forward": "Tr:"
-    },
     "options": {
       "markAsImportant": "Marquer comme important",
       "importantEnabled": "Marquer comme important est activé",

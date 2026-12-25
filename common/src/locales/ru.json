@@ -497,10 +497,6 @@
       "uploadingTitle": "Загрузка %{smart_count} файла |||| Загрузка %{smart_count} файлов |||| Загрузка %{smart_count} файлов",
       "hideUploads": "Скрыть список загрузки"
     },
-    "prefix": {
-      "reply": "Re:",
-      "forward": "Fwd:"
-    },
     "options": {
       "markAsImportant": "Пометить как важное",
       "importantEnabled": "Помечено как важное",

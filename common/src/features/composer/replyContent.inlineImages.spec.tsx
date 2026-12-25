@@ -29,9 +29,7 @@ const QUOTE_LABELS: QuoteLabels = {
 }
 
 const LABELS: ReplyLabels = {
-  quote: QUOTE_LABELS,
-  replyPrefix: 'Re:',
-  forwardPrefix: 'Fwd:'
+  quote: QUOTE_LABELS
 }
 
 function makeClient(server: FakeJmapServer): JmapClient {

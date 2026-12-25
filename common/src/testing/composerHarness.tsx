@@ -4,6 +4,7 @@ import type { ReactElement } from 'react'
 
 import type { AppConfig } from '@common/config/config'
 import type { AuthService } from '@common/features/auth/types'
+import type { SupportedLanguage } from '@common/i18n/languages'
 import {
   ComposerProvider,
   useComposer
@@ -101,7 +102,8 @@ function Opener(): ReactElement {
 export function renderComposer(
   jmapServer: FakeJmapServer = makeFakeJmapServer(),
   /** A configuration and a signed-in user: the client of their Workplace */
-  workplace: { config: AppConfig; authService: AuthService } | null = null
+  workplace: { config: AppConfig; authService: AuthService } | null = null,
+  lang: SupportedLanguage = 'en'
 ): ReturnType<typeof renderWithProviders> {
   const composer = (
     <ComposerProvider>
@@ -114,7 +116,7 @@ export function renderComposer(
     ) : (
       <PlatformProvider>{composer}</PlatformProvider>
     ),
-    { jmapServer, withJmapSession: true, ...workplace }
+    { jmapServer, withJmapSession: true, lang, ...workplace }
   )
 }
 

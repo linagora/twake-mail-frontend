@@ -497,10 +497,6 @@
       "uploadingTitle": "%{smart_count} Datei wird hochgeladen |||| %{smart_count} Dateien werden hochgeladen",
       "hideUploads": "Upload-Liste ausblenden"
     },
-    "prefix": {
-      "reply": "Ant:",
-      "forward": "Wtr:"
-    },
     "options": {
       "markAsImportant": "Als wichtig markieren",
       "importantEnabled": "Als wichtig markieren ist aktiviert",

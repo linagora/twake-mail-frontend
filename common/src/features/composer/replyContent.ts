@@ -95,8 +95,6 @@ export interface Answering {
 /** The strings of an answer, in the UI language */
 export interface ReplyLabels {
   quote: QuoteLabels
-  replyPrefix: string
-  forwardPrefix: string
 }
 
 function bodyHtml(email: SourceEmail): string {
@@ -131,7 +129,7 @@ export function threadHeaders(
 /**
  * A composer answering an email (reply, reply all, reply to list,
  * forward), as tmail-flutter opens it: the recipients of its rules, the
- * subject with the prefix of the UI language, two empty lines, the
+ * subject with `Re:` or `Fwd:` (`prefixSubject`), two empty lines, the
  * signature of the identity that received the email (its team mailbox or
  * alias, `identityForEmail`; tmail-flutter takes the default one), then the
  * quote. The quote keeps the
@@ -256,8 +254,8 @@ export async function loadReplyContent(
       kind === 'bcc' ? bcc.length > 0 : recipients[kind].length > 0
     ),
     subject: isForward
-      ? prefixSubject(source.subject, 'Fwd:', labels.forwardPrefix)
-      : prefixSubject(source.subject, 'Re:', labels.replyPrefix),
+      ? prefixSubject(source.subject, 'Fwd:')
+      : prefixSubject(source.subject, 'Re:'),
     html: editorHtml,
     attachments,
     draftId: null,

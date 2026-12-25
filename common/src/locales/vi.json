@@ -497,10 +497,6 @@
       "uploadingTitle": "Đang tải lên %{smart_count} tệp",
       "hideUploads": "Ẩn danh sách tải lên"
     },
-    "prefix": {
-      "reply": "Re:",
-      "forward": "Chuyển tiếp:"
-    },
     "options": {
       "markAsImportant": "Quan trọng",
       "importantEnabled": "Đã kích hoạt đánh dấu ưu tiên",

@@ -497,10 +497,6 @@
       "uploadingTitle": "Subiendo %{smart_count} archivo |||| Subiendo %{smart_count} archivos",
       "hideUploads": "Ocultar la lista de subidas"
     },
-    "prefix": {
-      "reply": "Re:",
-      "forward": "Rv:"
-    },
     "options": {
       "markAsImportant": "Marcar como importante",
       "importantEnabled": "Marcar como importante está activado",

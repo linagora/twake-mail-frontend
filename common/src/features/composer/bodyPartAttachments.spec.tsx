@@ -27,9 +27,7 @@ const LABELS: ReplyLabels = {
     cc: 'Cc',
     bcc: 'Bcc',
     replyTo: 'Reply to'
-  },
-  replyPrefix: 'Re:',
-  forwardPrefix: 'Fwd:'
+  }
 }
 
 /** An email whose HTML body the server also lists, nameless, among its attachments (#1394) */

@@ -497,10 +497,6 @@
       "uploadingTitle": "%{smart_count} файл байршуулж байна |||| %{smart_count} файл байршуулж байна",
       "hideUploads": "Байршуулалтын жагсаалтыг нуух"
     },
-    "prefix": {
-      "reply": "Re:",
-      "forward": "Fwd:"
-    },
     "options": {
       "markAsImportant": "Чухал гэж тэмдэглэх",
       "importantEnabled": "Чухал гэж тэмдэглэх идэвхжсэн",

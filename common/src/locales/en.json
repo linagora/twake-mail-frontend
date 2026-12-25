@@ -497,10 +497,6 @@
       "uploadingTitle": "Uploading %{smart_count} file |||| Uploading %{smart_count} files",
       "hideUploads": "Hide the upload list"
     },
-    "prefix": {
-      "reply": "Re:",
-      "forward": "Fwd:"
-    },
     "options": {
       "markAsImportant": "Mark as important",
       "importantEnabled": "Mark as important is enabled",
