@@ -492,8 +492,6 @@
       "removed": "%{name} retiré",
       "retry": "Réessayer %{name}",
       "done": "Envoyé",
-      "showLess": "Afficher moins",
-      "showMore": "Afficher plus (+%{count})",
       "uploadingTitle": "Envoi de %{smart_count} fichier |||| Envoi de %{smart_count} fichiers",
       "hideUploads": "Masquer la liste d'envoi"
     },

@@ -268,14 +268,6 @@ function downloadUrl(blobId: string): string {
   return `https://jmap.example.com/unauthenticatedDownload/${FAKE_ACCOUNT_ID}/${blobId}?token=tok-${blobId}`
 }
 
-// At rest a chip shows its save action only to the pointer or the focus.
-// jsdom cannot hover, and does not focus an element that only :focus-within
-// shows: the chips show it at all times, as on a screen without hover
-const saveAlwaysShown = document.createElement('style')
-saveAlwaysShown.textContent =
-  '.AttachmentCard-saveIdle { display: inline-flex !important; }'
-document.head.append(saveAlwaysShown)
-
 async function findSaveButton(file: string): Promise<HTMLElement> {
   return screen.findByRole('button', { name: `Save to my Drive ${file}` })
 }

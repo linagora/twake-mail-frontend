@@ -1,10 +1,12 @@
-// Upstream to twake-ui: no, tmail-flutter's attachment chips
-// (`AttachmentItemWidget`, `EmailAttachmentsWidget`): 260 x 36 px chips with a
-// light border, the file icon, the name cut in the middle (its extension
-// stays), the size and a blue download button; on a desktop the chips that
-// fit on one row, then "Show +N more"; on a phone three of them, one under
-// the other. Meanwhile local, on twake-mui `ButtonBase`, `IconButton` and
-// `Tooltip`.
+// Upstream to twake-ui: no, the attachment chips of the Figma "Teammail 1.1"
+// (`Attachment List`, frame "COMPOSE / SHOWING CC"): 32 px high filled chips
+// (`background/default`, 8 px corners), 200 px wide instead of 159 to show
+// the size of the file in light grey, a 16 px file icon, the name in caption,
+// the size against the actions, then two 16 px actions, the "Save to my
+// Drive" cloud and the download arrow, always shown; a saved file turns the
+// chip green with a check. "+N more" keeps the paperclip and grey text. On a desktop the chips that fit
+// on one row, then "+N more"; on a phone three of them, one under the other.
+// Meanwhile local, on twake-mui `ButtonBase`, `IconButton` and `Tooltip`.
 import {
   Icon,
   AddToCloud,
@@ -29,15 +31,30 @@ import {
   type ReactNode
 } from 'react'
 
-/** `EmailUtils.desktopItemMaxWidth`, `attachmentItemHeight`, `…Spacing` */
-export const ATTACHMENT_CARD_WIDTH = 260
-const CHIP_HEIGHT = 36
-const SPACING = 8
-/** Room kept for "Show +N more" and its icon on the row (`EmailUtils`) */
+/** A little wider than the 159 px of the Figma, for the size of the file */
+export const ATTACHMENT_CARD_WIDTH = 200
+const CHIP_HEIGHT = 32
+const SPACING = 12
+/** Room kept for "Show +N more" on the row */
 const MORE_BUTTON_MAX_WIDTH = 150
-const ICON_SIZE = 20
+const ICON_SIZE = 16
+/**
+ * The glyphs of the Figma in their 16 px boxes: the cloud 14 px wide, the
+ * download tray 10.7 px, the check 13.3 px
+ */
+const CLOUD_SIZE = 14
+const DOWNLOAD_SIZE = 11
+const CHECK_SIZE = 13
+/** Padding around an action icon: 20 px buttons in a 32 px chip */
+const ACTION_PADDING = 2
 /** Shown before "+N more" on a phone, or before the row is measured */
 export const COLLAPSED_ATTACHMENT_COUNT = 3
+
+/** `action.hover` laid over the fill, whatever its colour */
+const HOVER_SX = {
+  backgroundImage:
+    'linear-gradient(var(--twake-palette-action-hover), var(--twake-palette-action-hover))'
+} as const
 
 const CHIP_SX = {
   display: 'flex',
@@ -46,21 +63,11 @@ const CHIP_SX = {
   width: ATTACHMENT_CARD_WIDTH,
   maxWidth: '100%',
   height: CHIP_HEIGHT,
-  pl: 1,
-  pr: 1,
-  border: 1,
-  borderColor: 'divider',
+  pl: '12px',
+  pr: `${8 - ACTION_PADDING}px`,
+  bgcolor: 'background.default',
   borderRadius: radius.md,
-  '&:hover': { bgcolor: 'action.hover' },
-  // The idle save action shows on hover or focus only, so that the name
-  // keeps its width at rest; always on screens without hover
-  '& .AttachmentCard-saveIdle': { display: 'none' },
-  '&:hover .AttachmentCard-saveIdle, &:focus-within .AttachmentCard-saveIdle': {
-    display: 'inline-flex'
-  },
-  '@media (hover: none)': {
-    '& .AttachmentCard-saveIdle': { display: 'inline-flex' }
-  }
+  '&:hover': HOVER_SX
 } as const
 
 const MAIN_SX = {
@@ -69,65 +76,86 @@ const MAIN_SX = {
   flex: '1 1 auto',
   minWidth: 0,
   height: '100%',
-  gap: 1,
+  gap: '4px',
+  mr: '2px',
   justifyContent: 'flex-start',
   textAlign: 'start',
   borderRadius: radius.sm,
   '& .AttachmentCard-icon svg': { width: ICON_SIZE, height: ICON_SIZE }
 } as const
 
+/** The `caption` of the Figma: 12 px, medium, 0.5 px apart */
 const NAME_SX = {
   display: 'flex',
   flex: '1 1 auto',
   minWidth: 0,
-  typography: 'subtitle1',
+  typography: 'caption',
+  fontWeight: 500,
+  letterSpacing: '0.5px',
+  lineHeight: '15.8px',
   color: 'text.primary',
   whiteSpace: 'nowrap'
 } as const
 
+/** The size of the file, light grey, against the actions */
 const SIZE_SX = {
   flexShrink: 0,
-  ml: 1,
-  mr: '3px',
-  typography: 'overline',
-  // The line height overline had before twake-mui 18.5, the Figma gives none
-  lineHeight: '16px',
-  color: 'text.secondary',
+  ml: '4px',
+  typography: 'caption',
+  fontWeight: 400,
+  letterSpacing: 0,
+  lineHeight: '15.8px',
+  color: 'grey.600',
   whiteSpace: 'nowrap'
 } as const
 
-const DOWNLOAD_SX = {
+const ACTION_SX = {
   flexShrink: 0,
-  p: '7px',
-  color: 'primary.main',
-  '& svg': { width: 16, height: 16 }
+  width: ICON_SIZE + 2 * ACTION_PADDING,
+  height: ICON_SIZE + 2 * ACTION_PADDING,
+  p: `${ACTION_PADDING}px`,
+  color: 'text.primary'
 } as const
 
-/** A saved file: the chip turns green, as in Twake Calendar */
+/** A saved file: the chip turns green (`success/main` at the ghost opacity) */
 const SAVED_CHIP_SX = {
   ...CHIP_SX,
-  bgcolor: 'rgb(var(--twake-palette-success-mainChannel) / 0.08)',
-  '&:hover': {
-    bgcolor: 'rgb(var(--twake-palette-success-mainChannel) / 0.12)'
-  }
+  bgcolor: 'rgb(var(--twake-palette-success-mainChannel) / 0.08)'
 } as const
 
-/** As Twake Calendar: a grey cloud, a green check of 18 px */
 const SAVE_SX = {
-  ...DOWNLOAD_SX,
-  color: 'text.secondary',
-  '&.AttachmentCard-saved': { color: 'success.main' },
-  '&.AttachmentCard-saved svg': { width: 18, height: 18 }
+  ...ACTION_SX,
+  '&.AttachmentCard-saved': { color: 'success.main' }
 } as const
 
 const SAVED_STATUS_SX = {
   display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
   flexShrink: 0,
-  p: '6px',
+  width: ICON_SIZE + 2 * ACTION_PADDING,
+  height: ICON_SIZE + 2 * ACTION_PADDING,
   color: 'success.main'
 } as const
 
+/** "+N more" and "Hide N", unchanged: the paperclip, then grey text */
 const TEXT_BUTTON_SX = {
+  flexShrink: 0,
+  // In the column of a phone, as wide as its text
+  alignSelf: 'flex-start',
+  height: CHIP_HEIGHT,
+  px: '10px',
+  gap: 1,
+  borderRadius: radius.sm,
+  typography: 'button',
+  color: 'text.secondary',
+  whiteSpace: 'nowrap',
+  '&:hover': { bgcolor: 'action.hover' },
+  '& .AttachmentCard-icon': { color: 'text.icon', display: 'flex' }
+} as const
+
+/** The header actions, unchanged: grey text, the icon after it */
+const HEADER_ACTION_SX = {
   height: CHIP_HEIGHT,
   px: '10px',
   gap: 1,
@@ -213,7 +241,7 @@ export function AttachmentCard({
       <ButtonBase
         sx={MAIN_SX}
         onClick={onOpen}
-        title={name}
+        title={`${name} (${size})`}
         aria-label={`${openLabel} ${name} (${size})`}
         data-testid={testId ? `${testId}-open` : undefined}
       >
@@ -247,10 +275,10 @@ export function AttachmentCard({
         <IconButton
           aria-label={`${downloadLabel} ${name}`}
           onClick={onDownload}
-          sx={DOWNLOAD_SX}
+          sx={ACTION_SX}
           data-testid={testId ? `${testId}-download` : undefined}
         >
-          <Icon icon={Download} aria-hidden="true" />
+          <Icon icon={Download} size={DOWNLOAD_SIZE} aria-hidden="true" />
         </IconButton>
       </Tooltip>
     </Box>
@@ -282,7 +310,7 @@ function AttachmentSaveButton({
           data-status={status}
           data-testid={testId}
         >
-          <Icon icon={CheckCircle} size={18} aria-hidden="true" />
+          <Icon icon={CheckCircle} size={CHECK_SIZE} aria-hidden="true" />
         </Box>
       </Tooltip>
     )
@@ -299,21 +327,16 @@ function AttachmentSaveButton({
         aria-disabled={status === 'saving' ? true : undefined}
         onClick={handleClick}
         sx={SAVE_SX}
-        className={
-          status === 'saved'
-            ? 'AttachmentCard-saved'
-            : status === 'idle'
-              ? 'AttachmentCard-saveIdle'
-              : undefined
-        }
+        className={status === 'saved' ? 'AttachmentCard-saved' : undefined}
         data-status={status}
         data-testid={testId}
       >
         {status === 'saving' ? (
-          <CircularProgress size={18} aria-hidden="true" />
+          <CircularProgress size={CHECK_SIZE} aria-hidden="true" />
         ) : (
           <Icon
             icon={status === 'saved' ? CheckCircle : AddToCloud}
+            size={status === 'saved' ? CHECK_SIZE : CLOUD_SIZE}
             aria-hidden="true"
           />
         )}
@@ -326,6 +349,8 @@ export interface AttachmentTextButtonProps {
   /** E.g. "Show +5 more", "Hide 5" */
   label: string
   onClick: () => void
+  /** When it folds a list it is part of: its `aria-expanded` */
+  isExpanded?: boolean
   'data-testid'?: string
 }
 
@@ -333,10 +358,16 @@ export interface AttachmentTextButtonProps {
 export function AttachmentTextButton({
   label,
   onClick,
+  isExpanded,
   'data-testid': testId
 }: AttachmentTextButtonProps): ReactElement {
   return (
-    <ButtonBase sx={TEXT_BUTTON_SX} onClick={onClick} data-testid={testId}>
+    <ButtonBase
+      sx={TEXT_BUTTON_SX}
+      onClick={onClick}
+      aria-expanded={isExpanded}
+      data-testid={testId}
+    >
       <span className="AttachmentCard-icon" aria-hidden="true">
         <Icon icon={Attachment} size={16} />
       </span>
@@ -346,7 +377,7 @@ export function AttachmentTextButton({
 }
 
 /**
- * How many chips tmail-flutter shows collapsed in a row `width` px wide
+ * How many chips show collapsed in a row `width` px wide, as tmail-flutter
  * (`EmailUtils.getAttachmentDisplayed`): all when they fit, else those that
  * fit beside the "+N more" button, at least one. Three on a phone, or while
  * the width is unknown.
@@ -361,7 +392,7 @@ export function visibleAttachmentCount(
   }
   const needed = count * ATTACHMENT_CARD_WIDTH + (count - 1) * SPACING
   if (needed <= width) return count
-  const available = width - MORE_BUTTON_MAX_WIDTH - ICON_SIZE - SPACING * 4
+  const available = width - MORE_BUTTON_MAX_WIDTH - SPACING
   let used = 0
   let visible = 0
   for (let index = 0; index < count; index += 1) {
@@ -396,19 +427,17 @@ export function useElementWidth(): {
 }
 
 /**
- * The chips of an email: a wrapping row on a desktop and a tablet (its runs
- * spaced only once expanded), a column on a phone
+ * The chips of an email: a wrapping row on a desktop and a tablet, its runs
+ * 12 px apart, a column on a phone
  */
 export function AttachmentCardRow({
   children,
   isColumn = false,
-  isExpanded = false,
   rowRef,
   'data-testid': testId
 }: {
   children: ReactNode
   isColumn?: boolean
-  isExpanded?: boolean
   /** Measures the room of the row */
   rowRef?: (element: HTMLElement | null) => void
   'data-testid'?: string
@@ -421,15 +450,18 @@ export function AttachmentCardRow({
           ? {
               display: 'flex',
               flexDirection: 'column',
-              alignItems: 'flex-start',
-              gap: `${SPACING}px`
+              alignItems: 'stretch',
+              gap: `${SPACING}px`,
+              // A phone gives the names its whole width (`div` outweighs
+              // the class of a chip)
+              '& > div': { width: '100%' }
             }
           : {
               display: 'flex',
               flexWrap: 'wrap',
               alignItems: 'center',
               columnGap: `${SPACING}px`,
-              rowGap: isExpanded ? `${SPACING}px` : 0
+              rowGap: `${SPACING}px`
             }
       }
       data-testid={testId}
@@ -442,7 +474,7 @@ export function AttachmentCardRow({
 export interface AttachmentHeaderProps {
   /** E.g. "2 Attachments (37 kB)" */
   title: string
-  /** "Download all", when the server offers it */
+  /** "Download all" and "Save all to Drive", when they are offered */
   action?: ReactNode
 }
 
@@ -524,7 +556,7 @@ export function AttachmentDownloadAll({
   return (
     <ButtonBase
       sx={{
-        ...TEXT_BUTTON_SX,
+        ...HEADER_ACTION_SX,
         height: 'auto',
         py: '3px',
         px: '5px',

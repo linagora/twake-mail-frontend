@@ -492,8 +492,6 @@
       "removed": "%{name} entfernt",
       "retry": "%{name} erneut versuchen",
       "done": "Hochgeladen",
-      "showLess": "Weniger anzeigen",
-      "showMore": "Mehr anzeigen (+%{count})",
       "uploadingTitle": "%{smart_count} Datei wird hochgeladen |||| %{smart_count} Dateien werden hochgeladen",
       "hideUploads": "Upload-Liste ausblenden"
     },

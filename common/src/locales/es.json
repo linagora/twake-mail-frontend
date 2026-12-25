@@ -492,8 +492,6 @@
       "removed": "%{name} quitado",
       "retry": "Reintentar %{name}",
       "done": "Subido",
-      "showLess": "Mostrar menos",
-      "showMore": "Mostrar más (+%{count})",
       "uploadingTitle": "Subiendo %{smart_count} archivo |||| Subiendo %{smart_count} archivos",
       "hideUploads": "Ocultar la lista de subidas"
     },
