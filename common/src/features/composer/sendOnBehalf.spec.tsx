@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 
 import {
+  clearSendOnBehalf,
   ownIdentityName,
   readSendOnBehalf,
   rememberSendOnBehalf,
@@ -51,6 +52,26 @@ describe('useSendOnBehalfChoice', () => {
 
     expect(result.current[0]).toBe(true)
     expect(readSendOnBehalf('alice@example.com', 'boss@example.com')).toBe(true)
+  })
+})
+
+describe('clearSendOnBehalf', () => {
+  afterEach(() => {
+    window.localStorage.clear()
+  })
+
+  it('forgets the choices of every user and owner, and nothing else', () => {
+    rememberSendOnBehalf('alice@example.com', 'boss@example.com', true)
+    rememberSendOnBehalf('bob@example.com', 'other@example.com', true)
+    window.localStorage.setItem('twake-mail.theme', 'dark')
+
+    clearSendOnBehalf()
+
+    expect(readSendOnBehalf('alice@example.com', 'boss@example.com')).toBe(
+      false
+    )
+    expect(readSendOnBehalf('bob@example.com', 'other@example.com')).toBe(false)
+    expect(window.localStorage.getItem('twake-mail.theme')).toBe('dark')
   })
 })
 

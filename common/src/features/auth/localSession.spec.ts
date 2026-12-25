@@ -4,6 +4,10 @@ import {
   resumeComposerStorage
 } from '@common/features/composer/composerStorage'
 import {
+  readSendOnBehalf,
+  rememberSendOnBehalf
+} from '@common/features/composer/sendOnBehalf'
+import {
   readTrustedSenders,
   trustSender
 } from '@common/features/email/trustedSenders'
@@ -111,6 +115,16 @@ describe('endLocalSession', () => {
 
     expect(readRecentSearches('a')).toEqual([])
     expect(readSortOrder()).toBe('oldest')
+  })
+
+  it('forgets the "Send on behalf" choices', () => {
+    rememberSendOnBehalf('alice@example.com', 'boss@example.com', true)
+
+    endLocalSession(makeSession(ANONYMOUS))
+
+    expect(readSendOnBehalf('alice@example.com', 'boss@example.com')).toBe(
+      false
+    )
   })
 
   it('forgets the senders whose remote content always shows', () => {
