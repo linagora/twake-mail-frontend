@@ -161,7 +161,7 @@ looked for and the credentials form shows when there is none, as in
 tmail-flutter), `SSO_BASE_URL` (the issuer; overrides the WebFinger lookup), `SSO_REDIRECT_URI`,
 `SSO_POST_LOGOUT_REDIRECT`, `DEBUG`, `LANG`, `CALENDAR_SPA_URL`,
 `CHAT_SPA_URL`, `WORKPLACE_FQDN_FALLBACK`, `WORKPLACE_EMBEDDING`,
-`TDRIVE_ENABLED`, `SAVE_TO_DRIVE_ENABLED`, `DRIVE_VIEWER_ENABLED`, `NEW_VERSION_CHECK_ENABLED`, `RELEASE_NOTES_URL`, `BASIC_SESSION_SHARING_TIMEOUT_MS` (Basic mode: how long
+`TDRIVE_ENABLED`, `SAVE_TO_DRIVE_ENABLED`, `DRIVE_VIEWER_ENABLED`, `TWAKE_PROJECT_ENABLED`, `NEW_VERSION_CHECK_ENABLED`, `RELEASE_NOTES_URL`, `BASIC_SESSION_SHARING_TIMEOUT_MS` (Basic mode: how long
 a new tab waits for a signed-in tab to share its session before the login
 form, 400 ms by default; the e2e suite lowers it), `PRIVACY_NOTICE_URL` (the
 privacy notice of the deployment, linked next to the AI options of Settings >
@@ -246,7 +246,8 @@ environment of the container (`extraEnv` of the chart). It is added to the
 generated `/.env.js` when the `env.file` has no such key, as are
 `TWAKE_SPACE_URL`, `TDRIVE_ENABLED` (the
 [Twake Drive picker](#twake-drive-picker)), `SAVE_TO_DRIVE_ENABLED` and
-`DRIVE_VIEWER_ENABLED` ([Save to my Drive](#save-to-my-drive)), `NEW_VERSION_CHECK_ENABLED` and
+`DRIVE_VIEWER_ENABLED` ([Save to my Drive](#save-to-my-drive)), `TWAKE_PROJECT_ENABLED`
+([Create a task in Twake Project](#create-a-task-in-twake-project)), `NEW_VERSION_CHECK_ENABLED` and
 `RELEASE_NOTES_URL` ([New version available](#new-version-available)),
 `PRIVACY_NOTICE_URL` and `JMAP_UPDATED_PROPERTIES_ENABLED`.
 
@@ -773,6 +774,30 @@ where the release is announced. Unset, or not an http(s) URL, no link shows.
 
 With the `linagora/tmail-frontend` chart, set both in the environment of the
 container (`extraEnv`, see [Mounting an `env.file`](#mounting-an-envfile)).
+
+## Create a task in Twake Project
+
+With `TWAKE_PROJECT_ENABLED = true` (Helm chart: `config.twakeProject.enabled`),
+off by default, the ··· menu of an open email offers "Create a task" once
+the app is signed in to the Twake Workplace of the user, as the
+[Twake Drive picker](#twake-drive-picker) (OIDC, the `workplaceFqdn` claim
+or `WORKPLACE_FQDN_FALLBACK`, the token exchange), and Twake Project is
+installed there (slug `project`). It
+creates the `CREATE com.twake.tasks` intent of Twake Project with the token
+of the Workplace and frames its `/intents` page, which shows the new task
+form filled with the email; a toast says when the task is created.
+
+- Let Twake Mail frame Twake Project: its origin (the `project.embedded-app-url`
+  flag of the Workplace, e.g. `https://tasks.example.com`) in
+  `CSP_FRAME_SRC`, next to the Workplace one.
+- Let Twake Project be framed by Twake Mail: the origin of Twake Mail in its
+  `CSP_INTENT_FRAME_ANCESTORS` when that list is narrowed, and Twake Project
+  set up for intents as its `docs/modes.md` says (manifest published, token
+  exchange, `/intents/callback` redirect URI, cozy-stack that gives the
+  `frameAncestors` of an intent).
+
+The task links back to the email with `https://<app>/email/<emailId>`, which
+opens it in the folder that holds it, wherever it was moved.
 
 ## Intents served by Twake Mail
 

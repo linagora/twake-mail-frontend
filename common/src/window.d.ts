@@ -69,6 +69,8 @@ declare global {
     SAVE_TO_DRIVE_ENABLED?: boolean | string
     /** "See in Drive" opens the Drive viewer in Mail, with SAVE_TO_DRIVE_ENABLED */
     DRIVE_VIEWER_ENABLED?: boolean | string
+    /** "Create a task" on an email, in Twake Project */
+    TWAKE_PROJECT_ENABLED?: boolean | string
     /** Offers a reload when the server serves a newer build than the tab's */
     NEW_VERSION_CHECK_ENABLED?: boolean | string
     /** Where users read every change, linked under the release notes */

@@ -1,4 +1,12 @@
+import { act, fireEvent, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+
+import { selectInDocument } from '@/ds/testing/selectInDocument'
+import { renderWithProviders } from '@common/testing/renderWithProviders'
+
+import { EMAIL_CONTENT_ID } from './emailBody'
 import {
+  EmailBodyFrame,
   forwardEscapeKey,
   interceptAnchorLinks,
   interceptMailtoLinks
@@ -128,5 +136,65 @@ describe('forwardEscapeKey', () => {
     const heard = pressIn(frameDocument('<p>Hello</p>'), 'j')
 
     expect(heard).not.toHaveBeenCalled()
+  })
+})
+
+describe('EmailBodyFrame selection action', () => {
+  /** Loads `html` in the body frame, as the blob document would be */
+  function loadBody(html: string): Document {
+    const frame = screen.getByTestId<HTMLIFrameElement>('email-view-body')
+    const loaded = frame.contentDocument
+    if (loaded === null) throw new Error('No document in the frame')
+    // jsdom loads nothing from the blob: URL, not even a body
+    const root = loaded.createElement('html')
+    root.append(loaded.createElement('body'))
+    loaded.replaceChildren(root)
+    root.lastElementChild?.insertAdjacentHTML(
+      'beforeend',
+      `<div id="${EMAIL_CONTENT_ID}">${html}</div>`
+    )
+    fireEvent.load(frame)
+    return loaded
+  }
+
+  it('shows the action under the text selected in the email, and hands it the text', async () => {
+    const onSelect = jest.fn()
+    renderWithProviders(
+      <EmailBodyFrame
+        document="<p>Hello</p>"
+        selectionAction={{
+          label: 'Create a task',
+          icon: null,
+          onSelect,
+          testId: 'email-create-task-selection-button'
+        }}
+      />
+    )
+    const bodyDocument = loadBody('<p>Hi,</p><p id="ask">Send the slides.</p>')
+    expect(screen.queryByRole('button', { name: 'Create a task' })).toBe(null)
+
+    const ask = bodyDocument.getElementById('ask')
+    if (ask === null) throw new Error('No passage')
+    act(() => {
+      selectInDocument(bodyDocument, ask)
+    })
+    await userEvent.click(
+      screen.getByTestId('email-create-task-selection-button')
+    )
+
+    expect(onSelect).toHaveBeenCalledWith('Send the slides.')
+  })
+
+  it('offers nothing on a selection without an action', () => {
+    renderWithProviders(<EmailBodyFrame document="<p>Hello</p>" />)
+    const bodyDocument = loadBody('<p id="ask">Send the slides.</p>')
+    const ask = bodyDocument.getElementById('ask')
+    if (ask === null) throw new Error('No passage')
+
+    act(() => {
+      selectInDocument(bodyDocument, ask)
+    })
+
+    expect(screen.queryByRole('button')).toBe(null)
   })
 })

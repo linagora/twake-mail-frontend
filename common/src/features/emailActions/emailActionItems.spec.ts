@@ -81,6 +81,37 @@ describe('availableEmailActions, actions of one open email', () => {
       ).map(item => item.id)
     ).not.toContain('edit-as-new')
   })
+
+  it('offers "Create a task" right after "Create a rule", when asked', () => {
+    const items = availableEmailActions(
+      [unread],
+      { role: 'inbox', name: 'Inbox', namespace: 'Personal', parentId: null },
+      MAILBOXES,
+      { extras: ['create-task', 'create-rule', 'print'] }
+    )
+
+    expect(items.slice(-3).map(item => [item.id, item.group])).toEqual([
+      ['create-rule', 3],
+      ['create-task', 3],
+      ['print', 3]
+    ])
+  })
+
+  it('turns no restricted email into a task', () => {
+    const restricted = availableEmailActions(
+      [unread],
+      { role: 'inbox', name: 'Inbox', namespace: 'Personal', parentId: null },
+      MAILBOXES,
+      {
+        extras: ['create-rule', 'create-task', 'print'],
+        isRestricted: () => true
+      }
+    ).map(item => item.id)
+
+    expect(restricted).toContain('create-rule')
+    expect(restricted).not.toContain('create-task')
+    expect(restricted).not.toContain('print')
+  })
 })
 
 describe('availableEmailActions', () => {
