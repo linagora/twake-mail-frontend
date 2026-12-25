@@ -227,6 +227,23 @@ describe('ConversationView', () => {
       expect(screen.queryByTestId('twp-warning-1')).toBeNull()
       expect(screen.getByTestId('twp-warning-0')).toBeInTheDocument()
     })
+
+    it('moves the focus to the header of the message after its last banner', async () => {
+      await renderConversation(makeWarnedServer())
+
+      await userEvent.click(await screen.findByTestId('twp-warning-dismiss-1'))
+      await waitFor(() => {
+        expect(screen.queryByTestId('twp-warning-1')).toBeNull()
+      })
+      expect(screen.getByTestId('twp-warning-dismiss-0')).toHaveFocus()
+
+      await userEvent.keyboard('{Enter}')
+
+      await waitFor(() => {
+        expect(screen.queryByTestId('twp-warnings')).toBeNull()
+      })
+      expect(toggle(/Dan/)).toHaveFocus()
+    })
   })
 
   describe('the message it opens on', () => {
