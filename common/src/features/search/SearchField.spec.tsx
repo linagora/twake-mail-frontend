@@ -12,6 +12,7 @@ import {
   makeFakeJmapServer,
   type FakeJmapServer
 } from '@common/testing/fakeJmapServer'
+import { installFakeLabels } from '@common/testing/fakeLinagora'
 import { renderWithProviders } from '@common/testing/renderWithProviders'
 
 import { EMPTY_SEARCH_FILTER, type SearchFilter } from './searchFilter'
@@ -335,6 +336,55 @@ describe('SearchField', () => {
       within(dialog).getByRole('button', { name: 'Search' })
     )
     expect(screen.getByTestId('location')).toHaveTextContent('in=mailbox-inbox')
+  })
+
+  it('marks the current choice of the label, date and sort lists with a check', async () => {
+    const server = makeFakeJmapServer({
+      capabilities: { [LINAGORA_CAPABILITIES.labels]: { version: 2 } }
+    })
+    installFakeLabels(server, [
+      { id: 'label-work', displayName: 'Work', keyword: 'work', color: null }
+    ])
+    await renderField(server)
+    await userEvent.click(combobox())
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Advanced search' })
+    )
+    const dialog = screen.getByRole('dialog', { name: 'Advanced search' })
+
+    await within(dialog).findByRole('combobox', { name: 'Label' })
+    for (const [name, current] of [
+      ['Label', 'All labels'],
+      ['Date', 'All time'],
+      ['Sort by', 'Relevance']
+    ] as const) {
+      const field = within(dialog).getByRole('combobox', { name })
+      expect(field).toHaveTextContent(current)
+      await userEvent.click(field)
+      const options = within(
+        await screen.findByRole('listbox', { name })
+      ).getAllByRole('option')
+      expect(
+        options
+          .filter(option => option.querySelector('svg') !== null)
+          .map(option => option.textContent)
+      ).toEqual([current])
+      await userEvent.keyboard('{Escape}')
+      await waitFor(() => {
+        expect(screen.queryByRole('listbox', { name })).toBe(null)
+      })
+    }
+
+    const label = within(dialog).getByRole('combobox', { name: 'Label' })
+    await userEvent.click(label)
+    await userEvent.click(screen.getByRole('option', { name: 'Work' }))
+    expect(label).toHaveTextContent('Work')
+    await userEvent.click(label)
+    const work = screen.getByRole('option', { name: 'Work' })
+    expect(work.querySelector('svg')).not.toBe(null)
+    expect(
+      screen.getByRole('option', { name: 'All labels' }).querySelector('svg')
+    ).toBe(null)
   })
 
   it('picks a custom range on the date range picker, and shows it in the date', async () => {
