@@ -1155,3 +1155,5 @@ Spec: `tests/email-actions.spec.ts`. The reading view is the single email one (`
   - Spec: `tests/sender-header.spec.ts`.
 - [x] `SND-05` An email whose `Sender` differs from its author shows "Sent by: Name <address>" under the sender; one whose `Sender` is its author does not. axe. — web app only (ANFSI #59), no Patrol test
   - Spec: `tests/sender-header.spec.ts`.
+- [x] `THR-24` The single-key shortcuts of an open conversation act on all of it, as the actions of its "More" menu: `s` stars every message, `e` archives its messages of the folder (the copy in Sent stays there) and goes back to the list. — web app only, no Patrol test
+  - Spec: `tests/thread.spec.ts`.

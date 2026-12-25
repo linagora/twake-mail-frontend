@@ -240,6 +240,7 @@
     "markAsSpam": "Пометить как спам",
     "deletePermanently": "Удалить беседу навсегда",
     "notSpam": "Убрать беседу из спама",
+    "moveTo": "Переместить беседу",
     "selection": {
       "count": "Выбран %{smart_count} элемент |||| Выбрано %{smart_count} элемента |||| Выбрано %{smart_count} элементов",
       "selectAll": "Выбрать все",

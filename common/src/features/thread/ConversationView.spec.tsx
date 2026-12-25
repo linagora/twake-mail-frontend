@@ -1,5 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useState, type ReactElement } from 'react'
 
 import { mockViewport, resetViewport } from '@/ds/testing/mockViewport'
 import {
@@ -22,6 +23,7 @@ import { AI_LABEL_CATEGORIZATION_KEY } from '@common/features/settings/serverSet
 import { NEEDS_ACTION } from '@common/features/email/keywords'
 import { ComposerProvider } from '@common/features/composer/ComposerProvider'
 import { LabelActionsProvider } from '@common/features/labels/LabelActionsProvider'
+import { MailboxPickerProvider } from '@common/features/mailbox/MailboxPickerProvider'
 import { TeamMailboxEmbedProvider } from '@common/features/teamMailboxEmbed/TeamMailboxEmbedContext'
 import { TeamMailboxPane } from '@common/layout/TeamMailboxPane'
 
@@ -467,6 +469,168 @@ describe('ConversationView', () => {
     })
   })
 
+  it('moves its messages of the folder to the folder picked, and goes back', async () => {
+    const server = makeServer()
+    server.mailboxes.push(
+      makeMailbox({ id: 'work', name: 'Work' }),
+      makeMailbox({ id: 'projects', name: 'Projects' })
+    )
+    // A message of the conversation filed in another folder, on its side
+    server.updateEmail('b', { mailboxIds: { projects: true } })
+    const onBack = jest.fn()
+    renderWithProviders(
+      <MailboxPickerProvider>
+        <ConversationView
+          threadId={THREAD}
+          emailId="c"
+          mailboxId="mailbox-inbox"
+          onBack={onBack}
+        />
+      </MailboxPickerProvider>,
+      { withJmapSession: true, jmapServer: server }
+    )
+    await screen.findByRole('list', { name: 'Messages of the conversation' })
+
+    await userEvent.click(
+      within(await openConversationMenu()).getByRole('menuitem', {
+        name: 'Move the conversation'
+      })
+    )
+    const picker = await screen.findByRole('dialog', { name: 'Move To' })
+    await userEvent.click(
+      await within(picker).findByRole('option', { name: 'Work' })
+    )
+
+    await waitFor(() => {
+      for (const id of ['a', 'c']) {
+        expect(
+          server.emails.find(email => email.id === id)?.mailboxIds
+        ).toEqual({ work: true })
+      }
+    })
+    // Its message out of the folder stays where it is
+    expect(server.emails.find(email => email.id === 'b')?.mailboxIds).toEqual({
+      projects: true
+    })
+    expect(onBack).toHaveBeenCalledTimes(1)
+  })
+
+  it('stays on the email opened once a move of its conversation ends', async () => {
+    const server = makeServer()
+    server.mailboxes.push(makeMailbox({ id: 'work', name: 'Work' }))
+    const onBack = jest.fn()
+    /** "Open another email": the conversation goes, as the next one opens */
+    function Screen(): ReactElement {
+      const [isOpen, setIsOpen] = useState(true)
+      return (
+        <MailboxPickerProvider>
+          <button
+            type="button"
+            onClick={() => {
+              setIsOpen(false)
+            }}
+          >
+            Open another email
+          </button>
+          {isOpen ? (
+            <ConversationView threadId={THREAD} emailId="c" onBack={onBack} />
+          ) : null}
+        </MailboxPickerProvider>
+      )
+    }
+    renderWithProviders(<Screen />, {
+      withJmapSession: true,
+      jmapServer: server
+    })
+    await screen.findByRole('list', { name: 'Messages of the conversation' })
+    const release = server.holdRequests('Email/set')
+
+    await userEvent.click(
+      within(await openConversationMenu()).getByRole('menuitem', {
+        name: 'Move the conversation'
+      })
+    )
+    const picker = await screen.findByRole('dialog', { name: 'Move To' })
+    await userEvent.click(
+      await within(picker).findByRole('option', { name: 'Work' })
+    )
+    // The picker leaves after its closing transition
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBe(null)
+    })
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Open another email' })
+    )
+    release()
+
+    await waitFor(() => {
+      expect(server.emails.find(email => email.id === 'c')?.mailboxIds).toEqual(
+        { work: true }
+      )
+    })
+    // The answer of the move does not take the user back to the list
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(onBack).not.toHaveBeenCalled()
+  })
+
+  it('offers to unstar a conversation one of whose messages is starred, as its row', async () => {
+    const server = makeServer()
+    server.updateEmail('a', { keywords: { $seen: true, $flagged: true } })
+    await renderConversation(server)
+
+    await userEvent.click(
+      within(await openConversationMenu()).getByRole('menuitem', {
+        name: 'Unstar'
+      })
+    )
+
+    await waitFor(() => {
+      expect(
+        server.emails.find(email => email.id === 'a')?.keywords.$flagged
+      ).toBe(undefined)
+    })
+    expect(
+      server.emails.find(email => email.id === 'b')?.keywords.$flagged
+    ).toBe(undefined)
+  })
+
+  it('labels every message of the conversation in one choice', async () => {
+    const server = makeServer(FAKE_LINAGORA_CAPABILITIES)
+    installFakeLabels(server, [
+      { id: 'l1', displayName: 'Work', keyword: 'work', color: null }
+    ])
+    renderWithProviders(
+      <LabelActionsProvider>
+        <ConversationView threadId={THREAD} emailId="c" onBack={jest.fn()} />
+      </LabelActionsProvider>,
+      { withJmapSession: true, jmapServer: server }
+    )
+    await screen.findByRole('list', { name: 'Messages of the conversation' })
+
+    await userEvent.click(
+      within(await openConversationMenu()).getByRole('menuitem', {
+        name: 'Label as'
+      })
+    )
+    const dialog = await screen.findByTestId('choose-label-modal')
+    await userEvent.click(
+      within(dialog).getByRole('checkbox', { name: 'Work' })
+    )
+    await userEvent.click(
+      within(dialog).getByTestId('choose-label-apply-button')
+    )
+
+    await waitFor(() => {
+      for (const id of ['a', 'b', 'c']) {
+        expect(
+          server.emails.find(email => email.id === id)?.keywords.work
+        ).toBe(true)
+      }
+    })
+  })
+
   it('leaves out its messages in Trash, and moves the others only', async () => {
     const server = makeServer()
     server.updateEmail('a', { mailboxIds: { 'mailbox-trash': true } })
@@ -900,10 +1064,11 @@ describe('ConversationView, an expanded message', () => {
     expect(
       within(messageActions(/Dan/)).getByRole('button', { name: 'Starred' })
     ).toHaveAttribute('aria-pressed', 'true')
-    // The conversation is not starred: one message only is
+    // One message starred, the conversation is, as its row: its menu
+    // offers to take the star off all of them
     expect(
       within(await openConversationMenu()).getByRole('menuitem', {
-        name: 'Mark as starred'
+        name: 'Unstar'
       })
     ).toBeVisible()
   })
