@@ -6,7 +6,8 @@ import type { IdentitySummary } from '@common/features/identities/queries'
 /**
  * Whether the user, delegate of a mailbox whose owner lets them send as
  * them, chose to send on their behalf instead (`Sender`): kept in the
- * browser, per user and owner, for the next messages
+ * browser, per user and owner, for the next messages, until the session
+ * ends: the key names the user and the owner
  */
 const STORAGE_PREFIX = 'twake-mail:send-on-behalf'
 
@@ -35,6 +36,37 @@ export function rememberSendOnBehalf(
     }
   } catch {
     // Storage full or refused: the choice lives for this composer only
+  }
+}
+
+type ClearableStorage = Pick<Storage, 'key' | 'length' | 'removeItem'>
+
+function getClearableStorage(): ClearableStorage | null {
+  try {
+    return window.localStorage
+  } catch {
+    // Storage disabled by the browser settings
+    return null
+  }
+}
+
+/**
+ * Forgets the "Send on behalf" choices of every user, when the session
+ * ends: their keys tell who used this browser and who delegated to them
+ */
+export function clearSendOnBehalf(
+  storage: ClearableStorage | null = getClearableStorage()
+): void {
+  if (!storage) return
+  try {
+    const keys: string[] = []
+    for (let index = 0; index < storage.length; index += 1) {
+      const key = storage.key(index)
+      if (key?.startsWith(`${STORAGE_PREFIX}:`)) keys.push(key)
+    }
+    keys.forEach(key => storage.removeItem(key))
+  } catch (error: unknown) {
+    console.warn('[composer] Cannot forget the "Send on behalf" choices', error)
   }
 }
 
