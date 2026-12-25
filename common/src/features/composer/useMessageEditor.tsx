@@ -18,6 +18,8 @@ export interface MessageEditorOptions {
   testIds: RichTextEditorTestIds & { formattingButton: string }
   /** On the image and link buttons (their gap in a bar) */
   buttonClassName?: string
+  /** The buttons are disabled (the message is shown as HTML) */
+  isDisabled?: boolean
 }
 
 export interface MessageEditor {
@@ -49,7 +51,8 @@ export interface MessageEditor {
  */
 export function useMessageEditor({
   testIds,
-  buttonClassName
+  buttonClassName,
+  isDisabled = false
 }: MessageEditorOptions): MessageEditor {
   const { labels, colors, fontSizes, fontFamilies } = useEditorLabels()
   const isPhone = useScreenSize() === 'mobile'
@@ -74,6 +77,7 @@ export function useMessageEditor({
       <ActionIconButton
         label={labels.toolbar}
         aria-pressed={isToolbarShown}
+        disabled={isDisabled}
         onClick={() => {
           setIsToolbarShown(shown => !shown)
         }}
@@ -86,6 +90,7 @@ export function useMessageEditor({
     imageButton: (
       <ActionIconButton
         label={labels.insertImage}
+        disabled={isDisabled}
         onClick={() => actions.current?.pickImages()}
         className={buttonClassName}
         data-testid={testIds.toolbarButton?.('image')}
@@ -96,6 +101,7 @@ export function useMessageEditor({
     linkButton: (
       <ActionIconButton
         label={labels.link}
+        disabled={isDisabled}
         onClick={() => actions.current?.openLinkDialog()}
         className={buttonClassName}
         data-testid={testIds.toolbarButton?.('link')}

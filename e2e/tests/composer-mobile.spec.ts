@@ -153,6 +153,7 @@ test.describe('CMP: the composer on a phone and a tablet (Figma "Composer", mobi
               'Save as template',
               'Print',
               'Request read receipt',
+              'Edit as HTML',
               'Mark as important',
               'Delete draft'
             ]
@@ -164,6 +165,7 @@ test.describe('CMP: the composer on a phone and a tablet (Figma "Composer", mobi
               'Save as template',
               'Print',
               'Request read receipt',
+              'Edit as HTML',
               'Mark as important'
             ]
       )

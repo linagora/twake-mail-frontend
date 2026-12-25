@@ -55,6 +55,8 @@ import {
   ActionIconButton
 } from '@/ds/ActionIconButton/ActionIconButton'
 import { FieldLine } from '@/ds/FieldLine/FieldLine'
+import { StyleCodeView } from '@/ds/FlutterIcons/FlutterIcons'
+import { HtmlSourceField } from '@/ds/HtmlSourceField/HtmlSourceField'
 import { MenuItemLabel } from '@/ds/MenuItemLabel/MenuItemLabel'
 import {
   FileDropZone,
@@ -205,6 +207,7 @@ import {
   useUploadLimits
 } from './useComposerAttachments'
 import { useEditorLabels } from './useEditorLabels'
+import { useHtmlSource } from './useHtmlSource'
 import { useMessageEditor } from './useMessageEditor'
 import { usePrintDraft } from './usePrintDraft'
 
@@ -500,14 +503,6 @@ function LoadedComposerForm({
   const confirm = useConfirm()
   const alert = useAlert()
   const isPhone = useScreenSize() === 'mobile'
-  const messageEditor = useMessageEditor({
-    testIds: {
-      ...EDITOR_TEST_IDS,
-      formattingButton: 'composer-formatting-button'
-    },
-    buttonClassName: isPhone ? undefined : 'u-ml-half'
-  })
-  const { labels, actions: editorActions } = messageEditor
   const subjectId = useId()
   const sendErrorId = useId()
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -634,9 +629,23 @@ function LoadedComposerForm({
   const [hasBlockedImages, setHasBlockedImages] = useState(
     content.hasBlockedImages
   )
+  const editorRef = useRef<Editor | null>(null)
+  const htmlSource = useHtmlSource(editorRef, () => ({
+    urlFor: cid => images.urlFor(cid),
+    isBlockingImages: hasBlockedImages
+  }))
+  const isHtmlSourceShown = htmlSource.value !== null
+  const messageEditor = useMessageEditor({
+    testIds: {
+      ...EDITOR_TEST_IDS,
+      formattingButton: 'composer-formatting-button'
+    },
+    buttonClassName: isPhone ? undefined : 'u-ml-half',
+    isDisabled: isHtmlSourceShown
+  })
+  const { labels, actions: editorActions } = messageEditor
   /** Counts the changes: each one (re)schedules an autosave */
   const [changes, setChanges] = useState(0)
-  const editorRef = useRef<Editor | null>(null)
   const draftIdRef = useRef<string | null>(content.draftId)
   /** Previous versions a save failed to destroy: the next one tries again */
   const leftoversRef = useRef<string[]>(content.leftovers)
@@ -668,8 +677,9 @@ function LoadedComposerForm({
   const allRecipients = (): RecipientLists =>
     withTypedRecipients(recipients, inputs)
 
-  const fingerprintOf = (editor: Editor): string =>
-    fingerprint(
+  const fingerprintOf = (editor: Editor): string => {
+    htmlSource.flush()
+    return fingerprint(
       identityId,
       allRecipients(),
       subject,
@@ -678,6 +688,7 @@ function LoadedComposerForm({
       // What is saved: the option only counts once the account is known
       { ...options, isRestricted: isRestrictedSent }
     )
+  }
 
   const currentFingerprint = (): string | null => {
     const editor = editorRef.current
@@ -703,6 +714,7 @@ function LoadedComposerForm({
     isTeamSenderShown || isOnBehalf ? userAddress() : null
 
   const composed = (editor: Editor): ComposedMessage => {
+    htmlSource.flush()
     const identity = identities.find(item => item.id === identityId)
     const lists = allRecipients()
     return {
@@ -920,7 +932,8 @@ function LoadedComposerForm({
    * file at each key (60 ms at 4 times slower CPU); the text lives in the editor, which the
    * saves read themselves, so nothing on the screen depends on it
    */
-  const handleEditorUpdate = (): void => {
+  const handleEditorUpdate = (editor: Editor): void => {
+    htmlSource.handleEditorUpdate(editor)
     latestRef.current.onChange?.()
     if (isTemplateEditor) return
     cancelAutosave()
@@ -1068,6 +1081,7 @@ function LoadedComposerForm({
   }
 
   const snapshot = (): ComposerSnapshot | null => {
+    htmlSource.flush()
     const editor = editorRef.current
     if (!editor) return null
     return {
@@ -1111,12 +1125,8 @@ function LoadedComposerForm({
     )
   }
 
-  const focus = (): void => {
-    // Asked a frame after showing the composer again: it may be unmounted by then
-    const editor = editorRef.current
-    if (editor === null || editor.isDestroyed) return
-    editor.commands.focus()
-  }
+  // Asked a frame after showing the composer again: it may be unmounted by then
+  const focus = htmlSource.focus
 
   // The window reads the latest closures: they change with every field
   useEffect(() => {
@@ -1157,7 +1167,7 @@ function LoadedComposerForm({
     setHasBlockedImages(false)
     const editor = editorRef.current
     if (editor) showBlockedImages(editor)
-    editor?.commands.focus()
+    htmlSource.focus()
   }
 
   const handleIdentityChange = (id: string): void => {
@@ -1848,6 +1858,7 @@ function LoadedComposerForm({
   )
 
   const handleSend = async (): Promise<void> => {
+    htmlSource.flush()
     if (sendingRef.current) {
       // Never sent again blindly: the first sending may reach the server
       if (isSendingDialogClosed) notifyStillSending()
@@ -1988,6 +1999,7 @@ function LoadedComposerForm({
       label={t('composer.emoji.open')}
       aria-haspopup="dialog"
       aria-expanded={emojiAnchor !== null}
+      disabled={isHtmlSourceShown}
       onClick={event => {
         setEmojiAnchor(event.currentTarget)
       }}
@@ -2004,7 +2016,7 @@ function LoadedComposerForm({
       onAttach={files.addFiles}
     />
   )
-  const scribeMenu = (
+  const scribeMenu = isHtmlSourceShown ? null : (
     <ScribeMenu
       externalAnchor={scribeAnchor}
       onExternalClose={() => {
@@ -2171,6 +2183,33 @@ function LoadedComposerForm({
       data-testid="composer-saving-template-dialog"
     />
   )
+  // Between read receipt and important, as tmail-flutter's More menu
+  const htmlSourceItem = (
+    <MenuItem
+      key="htmlSource"
+      role="menuitemcheckbox"
+      aria-checked={isHtmlSourceShown}
+      onClick={() => {
+        setMoreAnchor(null)
+        collapseRecipients()
+        htmlSource.toggle()
+      }}
+      data-testid="composer-html-source-item"
+    >
+      <ListItemIcon>
+        <Icon icon={StyleCodeView} aria-hidden="true" />
+      </ListItemIcon>
+      <MenuItemLabel label={t('composer.htmlSource.toggle')} />
+      {isHtmlSourceShown ? (
+        <Icon
+          icon={Check}
+          aria-hidden="true"
+          className="u-ml-1 u-flex-shrink-0"
+          data-testid="composer-html-source-item-check"
+        />
+      ) : null}
+    </MenuItem>
+  )
   const moreMenu = (
     <Menu
       anchorEl={moreAnchor}
@@ -2186,6 +2225,7 @@ function LoadedComposerForm({
             setMoreAnchor(null)
             editorActions.current?.openLinkDialog()
           }}
+          disabled={isHtmlSourceShown}
           data-testid="composer-link-item"
         >
           <ListItemIcon>
@@ -2211,6 +2251,7 @@ function LoadedComposerForm({
             setMoreAnchor(null)
             setEmojiAnchor(moreButtonRef.current)
           }}
+          disabled={isHtmlSourceShown}
           data-testid="composer-emoji-item"
         >
           <ListItemIcon>
@@ -2290,7 +2331,8 @@ function LoadedComposerForm({
               ] as const)
             : [])
         ] as const
-      ).map(([option, icon, label, testId]) => (
+      ).flatMap(([option, icon, label, testId]) => [
+        option === 'isImportant' ? htmlSourceItem : null,
         <MenuItem
           key={option}
           role="menuitemcheckbox"
@@ -2313,7 +2355,7 @@ function LoadedComposerForm({
             />
           ) : null}
         </MenuItem>
-      ))}
+      ])}
       {offersRestricted ? (
         <MenuItem
           role="menuitemcheckbox"
@@ -2609,8 +2651,24 @@ function LoadedComposerForm({
               />
             </Box>
           ) : null}
+          {htmlSource.value === null ? null : (
+            <HtmlSourceField
+              label={t('composer.htmlSource.field')}
+              value={htmlSource.value}
+              onChange={htmlSource.change}
+              onBlur={htmlSource.flush}
+              inputRef={htmlSource.fieldRef}
+              data-testid="composer-html-source-field"
+            />
+          )}
+          {/* Kept while the HTML shows: it holds the message that is sent */}
           <Box
-            className="u-flex u-flex-column u-flex-auto u-ov-hidden"
+            hidden={isHtmlSourceShown}
+            className={
+              isHtmlSourceShown
+                ? undefined
+                : 'u-flex u-flex-column u-flex-auto u-ov-hidden'
+            }
             onFocus={event => {
               if (event.target.getAttribute('role') === 'textbox') {
                 collapseRecipients()

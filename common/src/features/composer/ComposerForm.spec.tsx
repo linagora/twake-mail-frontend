@@ -191,6 +191,7 @@ describe('ComposerForm', () => {
           'Save as draft',
           'Save as template',
           'Print',
+          'Edit as HTML',
           'Request read receipt',
           'Mark as important',
           'Delete draft'
