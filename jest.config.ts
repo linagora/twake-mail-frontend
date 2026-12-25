@@ -1,5 +1,7 @@
 import type { Config } from 'jest'
 
+import { VITEST_DIRS } from './vitest.migrated.ts'
+
 // Dates are rendered and compared in UTC whatever the machine timezone
 process.env.TZ = 'UTC'
 
@@ -96,7 +98,11 @@ const shared = {
   clearMocks: true,
   restoreMocks: true,
   roots: ['<rootDir>/apps', '<rootDir>/common'],
-  testPathIgnorePatterns: ['/node_modules/', '/dist/'],
+  testPathIgnorePatterns: [
+    '/node_modules/',
+    '/dist/',
+    ...VITEST_DIRS.map(dir => `<rootDir>/${dir}/`)
+  ],
   transform,
   transformIgnorePatterns,
   moduleNameMapper

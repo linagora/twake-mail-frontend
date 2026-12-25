@@ -1,4 +1,13 @@
 import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type Mock,
+  vi
+} from 'vitest'
+import {
   listComposers,
   putComposer,
   resumeComposerStorage
@@ -27,8 +36,8 @@ import {
 import { ANONYMOUS, type AuthState } from './types'
 
 // Kept in the session storage of the tab, which this environment lacks
-jest.mock('@common/jmap/mailboxView', () => ({
-  clearMailboxViews: jest.fn()
+vi.mock('@common/jmap/mailboxView', () => ({
+  clearMailboxViews: vi.fn()
 }))
 
 function signedInAs(email: string | null): AuthState {
@@ -40,9 +49,9 @@ function signedInAs(email: string | null): AuthState {
 
 function makeSession(state: AuthState): {
   getState: () => AuthState
-  clearLocalSession: jest.Mock
+  clearLocalSession: Mock
 } {
-  return { getState: () => state, clearLocalSession: jest.fn() }
+  return { getState: () => state, clearLocalSession: vi.fn() }
 }
 
 /**

@@ -2,6 +2,8 @@ import tanstackQuery from '@tanstack/eslint-plugin-query'
 import reactHooks from 'eslint-plugin-react-hooks'
 import { define } from 'rstack'
 
+import { VITEST_DIRS } from './vitest.migrated.ts'
+
 /** The local design system (`@/ds/*`), the only place allowed raw MUI */
 const DS_FILES = ['common/src/ds/**/*.{ts,tsx}']
 
@@ -267,6 +269,17 @@ const config = lint => [
       // Asymmetric matchers (expect.objectContaining…) are typed `any`
       '@typescript-eslint/no-unsafe-assignment': 'off',
       '@typescript-eslint/no-unsafe-argument': 'off'
+    }
+  },
+
+  {
+    // Vitest runs these: a `jest` left behind would only work by chance
+    files: VITEST_DIRS.map(dir => `${dir}/**/*.spec.{ts,tsx}`),
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        { name: 'jest', message: 'Vitest runs this spec: use `vi`.' }
+      ]
     }
   },
 

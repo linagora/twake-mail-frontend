@@ -18,9 +18,11 @@ a standalone webmail (not a Cozy app) talking JMAP to tmail-backend / James.
   of linagora/jmap-client-ts).
 - Auth: OIDC (`@linagora/twake-oidc`, `openid-client` v6) by default, HTTP
   Basic as an option.
-- Tests: Jest 30 + @swc/jest + Testing Library. End-to-end tests (Playwright)
+- Tests: Vitest + Testing Library, `.spec.tsx` in a headless Chromium (browser
+  mode). The tests move over from Jest 30 one folder at a time: Jest runs the
+  folders not listed in `vitest.migrated.ts`. End-to-end tests (Playwright)
   live in `e2e/`, a separate npm package outside the workspaces: never add
-  anything there from this package, and keep it out of lint and Jest.
+  anything there from this package, and keep it out of lint and unit tests.
 
 ## UI rules
 
@@ -176,8 +178,11 @@ Never store tokens or passwords in web storage, never log them.
 
 ## Tests
 
-- Colocated `*.spec.ts` (Node environment) and `*.spec.tsx` (jsdom), never a
-  `__tests__` folder, never snapshots.
+- Colocated `*.spec.ts` (Node environment) and `*.spec.tsx` (Chromium under
+  Vitest, jsdom under Jest), never a `__tests__` folder, never snapshots.
+- A folder moved to Vitest imports `describe`, `it`, `expect` and `vi` from
+  `vitest`. A `.spec.tsx` that cannot run in Chromium goes in `JSDOM_SPECS`
+  of `vitest.config.ts`, with its reason.
 - Render with `renderWithProviders` (`common/src/testing/`); query by role or
   label first, `data-testid` otherwise; `queryBy…` + `toBe(null)` for
   absence.

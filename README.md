@@ -15,7 +15,7 @@ search, actions on emails and settings come next.
 Rsbuild, React 19, TypeScript 7 (strict), react-router 7,
 [`@linagora/twake-mui`](https://github.com/linagora/twake-ui) and
 `@linagora/twake-icons`, TanStack Query 5, `twake-i18n`, `@linagora/twake-oidc`,
-jmap-client-ts 2, DOMPurify, Sentry, Jest 30 + Testing
+jmap-client-ts 2, DOMPurify, Sentry, Vitest (browser mode) + Testing
 Library, Playwright. Contributors and AI agents: read
 [AGENTS.md](AGENTS.md) first.
 
@@ -108,7 +108,9 @@ None of them is cached by nginx.
 | `npm start` | Development server |
 | `npm run build` | Production build in `apps/private/dist` |
 | `npm run serve` | Serve the production build on port 5000 |
-| `npm test` | Unit tests (Jest, `dom` and `node` projects) |
+| `npm test` | Unit tests: Jest, then Vitest |
+| `npm run test:vitest` | Vitest: `.spec.tsx` in Chromium (`browser` project, `jsdom` for the few listed in `vitest.config.ts`), `.spec.ts` in Node. A first run needs `npx playwright install --only-shell chromium` |
+| `npm run test:jest` | Jest, for the folders not yet listed in `vitest.migrated.ts` |
 | `npm run test:scripts` | Tests of the Node scripts (`node --test`) |
 | `npm run lint` / `lint:fix` | Rslint; `lint` also checks the types |
 | `npm run format` / `format:check` | rs fmt |

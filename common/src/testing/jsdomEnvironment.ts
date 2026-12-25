@@ -3,29 +3,9 @@ import type {
   EnvironmentContext,
   JestEnvironmentConfig
 } from '@jest/environment'
-import { createRequire } from 'node:module'
-
 import * as jsdom from 'jsdom'
 
-interface ScreenEnvironment {
-  emptySize: { width: number; height: number }
-  getScreenSize: (window?: { _document: { _isDestroyed: boolean } }) => {
-    width: number
-    height: number
-  }
-}
-
-// jsdom applies the CSS media queries for a fixed 1024 x 768 screen, a tablet
-// to the app, and gives no way to change it: the specs describe a desktop
-// (useScreenSize without matchMedia). The same size gives window.innerWidth
-// and window.screen. shortcut: an internal module of jsdom; setupDomTests
-// fails if an upgrade of jsdom stops reading it
-const screen = createRequire(__filename)(
-  'jsdom/lib/jsdom/living/window/environment.js'
-) as ScreenEnvironment
-const DESKTOP = { width: 1280, height: 800 }
-screen.getScreenSize = window =>
-  window?._document._isDestroyed === true ? screen.emptySize : DESKTOP
+import './jsdomScreen'
 
 /**
  * jsdom without the Fetch API classes (`Response`, `Headers`, `Request`) the

@@ -1,3 +1,4 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as twakeOidc from '@linagora/twake-oidc'
 import * as client from 'openid-client'
 
@@ -10,25 +11,25 @@ import {
   type OidcOptions
 } from './oidcAuth'
 
-jest.mock('@linagora/twake-oidc', () => ({
-  ...jest.requireActual<typeof twakeOidc>('@linagora/twake-oidc'),
-  configureAuth: jest.fn(),
-  startLogin: jest.fn(),
-  completeLogin: jest.fn(),
-  getPendingReturnTo: jest.fn(),
-  logOut: jest.fn()
+vi.mock('@linagora/twake-oidc', async () => ({
+  ...(await vi.importActual<typeof twakeOidc>('@linagora/twake-oidc')),
+  configureAuth: vi.fn(),
+  startLogin: vi.fn(),
+  completeLogin: vi.fn(),
+  getPendingReturnTo: vi.fn(),
+  logOut: vi.fn()
 }))
 
-jest.mock('openid-client', () => ({
+vi.mock('openid-client', () => ({
   clockTolerance: Symbol('clockTolerance'),
-  discovery: jest.fn(),
-  None: jest.fn(),
-  allowInsecureRequests: jest.fn(),
-  refreshTokenGrant: jest.fn()
+  discovery: vi.fn(),
+  None: vi.fn(),
+  allowInsecureRequests: vi.fn(),
+  refreshTokenGrant: vi.fn()
 }))
 
-const mockedOidc = jest.mocked(twakeOidc)
-const mockedClient = jest.mocked(client)
+const mockedOidc = vi.mocked(twakeOidc)
+const mockedClient = vi.mocked(client)
 
 const CONFIG: OidcConfig = {
   issuerUrl: 'https://sso.example.com',
@@ -110,7 +111,7 @@ async function signIn(
   return service
 }
 
-const { Configuration } = jest.requireActual<typeof client>('openid-client')
+const { Configuration } = await vi.importActual<typeof client>('openid-client')
 
 describe('createOidcAuthService', () => {
   const configuration = new Configuration(
@@ -119,8 +120,8 @@ describe('createOidcAuthService', () => {
   )
 
   beforeEach(() => {
-    jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask'] })
-    jest.setSystemTime(new Date('2026-01-01T00:00:00Z'))
+    vi.useFakeTimers({ toNotFake: ['nextTick', 'queueMicrotask'] })
+    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
     mockedClient.discovery.mockResolvedValue(configuration)
     mockedOidc.logOut.mockResolvedValue(undefined)
     mockedOidc.startLogin.mockResolvedValue(undefined)
@@ -128,8 +129,8 @@ describe('createOidcAuthService', () => {
 
   afterEach(() => {
     twakeOidc.clearTokenSet()
-    jest.clearAllTimers()
-    jest.useRealTimers()
+    vi.clearAllTimers()
+    vi.useRealTimers()
   })
 
   describe('configuration', () => {
@@ -353,10 +354,10 @@ describe('createOidcAuthService', () => {
         asRefreshResponse(makeTokenSet('access-2'))
       )
 
-      await jest.advanceTimersByTimeAsync(239_000)
+      await vi.advanceTimersByTimeAsync(239_000)
       expect(mockedClient.refreshTokenGrant).not.toHaveBeenCalled()
 
-      await jest.advanceTimersByTimeAsync(1_000)
+      await vi.advanceTimersByTimeAsync(1_000)
       expect(mockedClient.refreshTokenGrant).toHaveBeenCalledTimes(1)
       await expect(service.getAuthorizationHeader()).resolves.toBe(
         'Bearer access-2'
@@ -366,8 +367,8 @@ describe('createOidcAuthService', () => {
     it('renews an expired token before sending it', async () => {
       const service = await signIn()
       // The scheduled refresh did not run, e.g. the computer was asleep
-      jest.clearAllTimers()
-      jest.setSystemTime(Date.now() + 300_000)
+      vi.clearAllTimers()
+      vi.setSystemTime(Date.now() + 300_000)
       mockedClient.refreshTokenGrant.mockResolvedValueOnce(
         asRefreshResponse(makeTokenSet('access-2'))
       )
@@ -394,7 +395,7 @@ describe('createOidcAuthService', () => {
       mockedClient.refreshTokenGrant.mockRejectedValueOnce(
         new Error('invalid_grant')
       )
-      jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined)
 
       await expect(service.onUnauthorized()).resolves.toBe(false)
 
@@ -502,7 +503,7 @@ describe('createOidcAuthService', () => {
   describe('logout', () => {
     it('signs the other tabs out, then leaves through twake-oidc with the ID token', async () => {
       const service = await signIn()
-      const postMessage = jest.spyOn(BroadcastChannel.prototype, 'postMessage')
+      const postMessage = vi.spyOn(BroadcastChannel.prototype, 'postMessage')
       const idTokensAtLogOut: (string | undefined)[] = []
       mockedOidc.logOut.mockImplementationOnce(() => {
         idTokensAtLogOut.push(twakeOidc.getIdToken())
@@ -533,7 +534,7 @@ describe('createOidcAuthService', () => {
       })
 
       await service.logout()
-      await jest.runAllTimersAsync()
+      await vi.runAllTimersAsync()
       unsubscribe()
 
       expect(mockedOidc.startLogin).not.toHaveBeenCalled()
