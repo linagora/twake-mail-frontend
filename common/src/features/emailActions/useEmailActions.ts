@@ -6,6 +6,7 @@ import { emailKeys } from '@common/features/email/queries'
 import { FLAGGED, SEEN, UNSUBSCRIBED } from '@common/features/email/keywords'
 import {
   findMailboxIdByRole,
+  findSentAndDraftsIds,
   findTeamFolderId,
   findTeamHomeId,
   isPersonalMailbox,
@@ -200,6 +201,25 @@ export function inStartFolder(
   if (mailboxId === null) return emails
   const inFolder = emails.filter(email => mailboxId in email.mailboxIds)
   return inFolder.length === 0 ? emails : inFolder
+}
+
+/**
+ * Out of a folder (search results, Starred, a label), the emails a move of
+ * conversations takes: the emails of the rows, whatever folder they are
+ * in, and the other emails of their conversations but those the user sent,
+ * in Sent, and the drafts, which stay where users look for them, as the
+ * conversation view does (`withoutSentAndDrafts`)
+ */
+export function withoutConversationSentAndDrafts(
+  emails: readonly TargetEmail[],
+  mailboxes: readonly MailboxSummary[]
+): readonly TargetEmail[] {
+  const staying = findSentAndDraftsIds(mailboxes)
+  return emails.filter(
+    email =>
+      email.isConversationMember !== true ||
+      !Object.keys(email.mailboxIds).some(id => staying.has(id))
+  )
 }
 
 function toOperation(
@@ -554,6 +574,12 @@ export function useEmailActions(): EmailActions {
             })
             .catch(() => null)
         )?.list ?? []
+      if (MOVE_ACTIONS.includes(request.action) && request.mailboxId === null) {
+        request = {
+          ...request,
+          emails: withoutConversationSentAndDrafts(request.emails, list)
+        }
+      }
       // What team mailboxes do not have would move them to personal folders
       if (PERSONAL_ONLY_ACTIONS.includes(request.action)) {
         const personal = request.emails.filter(

@@ -6,6 +6,7 @@ import { useParams } from 'react-router'
 
 import { MailboxPickerProvider } from '@common/features/mailbox/MailboxPickerProvider'
 import { MailboxTree } from '@common/features/mailbox/MailboxTree'
+import { StarredList } from '@common/features/mailbox/StarredList'
 import { ShortcutsProvider } from '@common/features/shortcuts/ShortcutsProvider'
 import {
   FAKE_ACCOUNT_ID,
@@ -43,6 +44,22 @@ function ListPage({
         >
           <MailboxTree />
           <EmailList mailboxId={mailboxId} />
+        </VirtuosoMockContext.Provider>
+      </MailboxPickerProvider>
+    </ShortcutsProvider>
+  )
+}
+
+/** The Starred view, out of any folder, beside the tree to drop on */
+function StarredPage(): ReactElement {
+  return (
+    <ShortcutsProvider>
+      <MailboxPickerProvider>
+        <VirtuosoMockContext.Provider
+          value={{ viewportHeight: 100_000, itemHeight: 56 }}
+        >
+          <MailboxTree />
+          <StarredList />
         </VirtuosoMockContext.Provider>
       </MailboxPickerProvider>
     </ShortcutsProvider>
@@ -659,6 +676,102 @@ describe('Acting on emails of the list', () => {
       }
     }
   )
+
+  describe('out of a folder', () => {
+    // Conversations on, over the `listEmailsOneByOne` of the file
+    beforeEach(() => {
+      window.localStorage.setItem('twake-mail.preferences.thread', 'true')
+    })
+
+    // A starred conversation: received emails, the user's reply in Sent, a
+    // draft, the starred one standing for it
+    function starredConversation(): FakeJmapServer {
+      return makeServer([
+        makeEmail({
+          id: 'first',
+          threadId: 'plan',
+          subject: 'Plan',
+          receivedAt: '2026-01-01T08:00:00Z'
+        }),
+        makeEmail({
+          id: 'mine',
+          threadId: 'plan',
+          subject: 'Re: Plan',
+          mailboxIds: { 'mailbox-sent': true },
+          receivedAt: '2026-01-02T08:00:00Z'
+        }),
+        makeEmail({
+          id: 'draft',
+          threadId: 'plan',
+          subject: 'Re: Plan',
+          mailboxIds: { 'mailbox-drafts': true },
+          keywords: { $draft: true },
+          receivedAt: '2026-01-03T08:00:00Z'
+        }),
+        makeEmail({
+          id: 'last',
+          threadId: 'plan',
+          subject: 'Re: Plan',
+          keywords: { $flagged: true },
+          receivedAt: '2026-01-04T08:00:00Z'
+        })
+      ])
+    }
+
+    async function renderStarred(server: FakeJmapServer): Promise<void> {
+      renderWithProviders(<StarredPage />, {
+        route: '/starred',
+        path: '/starred/*',
+        withJmapSession: true,
+        jmapServer: server
+      })
+      await screen.findAllByTestId('email-list-item')
+      await screen.findAllByTestId('mailbox-item')
+    }
+
+    it('moves a conversation without the emails the user sent nor the drafts', async () => {
+      const server = starredConversation()
+      await renderStarred(server)
+
+      fireEvent.contextMenu(row('Re: Plan'), { clientX: 120, clientY: 80 })
+      await userEvent.click(
+        await screen.findByRole('menuitem', { name: 'Archive message' })
+      )
+
+      await waitFor(() => {
+        expect(
+          Object.fromEntries(
+            server.emails.map(email => [email.id, email.mailboxIds])
+          )
+        ).toEqual({
+          first: { 'mailbox-archive': true },
+          mine: { 'mailbox-sent': true },
+          draft: { 'mailbox-drafts': true },
+          last: { 'mailbox-archive': true }
+        })
+      })
+    })
+
+    it('drags a conversation without the emails the user sent nor the drafts', async () => {
+      await renderStarred(starredConversation())
+      const data = new Map<string, string>()
+      const dataTransfer = {
+        setData: (type: string, value: string): void => {
+          data.set(type, value)
+        },
+        getData: (type: string): string => data.get(type) ?? '',
+        setDragImage: jest.fn(),
+        effectAllowed: 'none'
+      }
+
+      fireEvent.dragStart(row('Re: Plan'), { dataTransfer })
+
+      expect(JSON.parse(data.get(DRAGGED_EMAILS_TYPE) ?? '{}')).toEqual({
+        mailboxId: null,
+        emailIds: ['first', 'last']
+      })
+    })
+  })
 })
 
 describe('Quick actions of a row in a selection', () => {

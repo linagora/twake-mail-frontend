@@ -4,10 +4,8 @@ import { useMatch } from 'react-router'
 
 import { EmptyListView } from '@/ds/EmptyListView/EmptyListView'
 
-import {
-  EmailList,
-  type EmailListSearch
-} from '@common/features/thread/EmailList'
+import type { EmailListSearch } from '@common/features/thread/EmailList'
+import { VirtualViewList } from '@common/features/thread/VirtualViewList'
 import { useI18n } from '@common/i18n/useI18n'
 
 import { labelDisplayName } from './labelDisplayName'
@@ -18,8 +16,9 @@ export interface LabelListProps {
 }
 
 /**
- * The emails of a label, from every folder (their folder named in the
- * rows), most recent first: tmail-flutter's label view (`hasKeyword`)
+ * The emails of a label, from every folder, the Trash and the Spam
+ * included (their folder named in the rows), most recent first:
+ * tmail-flutter's label view (`hasKeyword`)
  */
 export function LabelList({ label }: LabelListProps): ReactElement {
   const { t } = useI18n()
@@ -47,5 +46,5 @@ export function LabelList({ label }: LabelListProps): ReactElement {
     }),
     [label, openEmailId, t]
   )
-  return <EmailList search={search} />
+  return <VirtualViewList search={search} keepsTrashAndSpam />
 }

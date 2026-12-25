@@ -19,6 +19,7 @@ import {
 } from '@common/features/emailActions/emailActionItems'
 import { fetchMailboxEmails } from '@common/features/emailActions/mailboxEmails'
 import type { TargetEmail } from '@common/features/emailActions/planEmailChanges'
+import { withoutConversationSentAndDrafts } from '@common/features/emailActions/useEmailActions'
 import { useRunEmailAction } from '@common/features/emailActions/useRunEmailAction'
 import {
   deletesForever,
@@ -301,7 +302,14 @@ export function useEmailListActions({
   const onRowDragStart = useCallback(
     (row: VirtualizedTableRow, event: DragEvent<HTMLElement>): void => {
       if (!isEmailRow(row)) return
-      const emailIds = targetsOf(row).map(email => email.id)
+      // A drop moves them: out of a folder, the other emails of the
+      // conversations stay in Sent and Drafts, as for the other moves
+      const targets = targetsOf(row)
+      const emailIds = (
+        mailboxId === null
+          ? withoutConversationSentAndDrafts(targets, mailboxes ?? [])
+          : targets
+      ).map(email => email.id)
       const dragged: DraggedEmails = { mailboxId, emailIds }
       event.dataTransfer.setData(DRAGGED_EMAILS_TYPE, JSON.stringify(dragged))
       event.dataTransfer.effectAllowed = 'move'
@@ -310,7 +318,7 @@ export function useEmailListActions({
         t('emailActions.drag', { smart_count: emailIds.length })
       )
     },
-    [targetsOf, mailboxId, t]
+    [targetsOf, mailboxId, mailboxes, t]
   )
 
   const handleCloseMenu = useCallback((): void => {

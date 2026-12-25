@@ -738,4 +738,54 @@ test.describe('THR thread detail', () => {
     }
     expect(await sizeOf(collapsed)).toEqual(await sizeOf(expanded))
   })
+
+  test(
+    'THR-25 Starred lists a conversation once, out of the Trash, and its star takes off every star',
+    { tag: '@desktop-only' },
+    async ({ page, user, jmap }) => {
+      const original = await importOriginal(jmap)
+      await jmap.setKeywords(original.id, { $flagged: true })
+      await addReply(jmap, original, {
+        from: 'emma@example.com',
+        to: user.email,
+        text: 'second message, not starred',
+        mailbox: 'inbox',
+        seen: true,
+        receivedAt: '2024-12-18T10:00:00Z'
+      })
+      const trashed = await jmap.importEml(
+        'reply_email/reply-thread.eml',
+        'trash',
+        { keywords: { $seen: true, $flagged: true } }
+      )
+      // Conversations are on by default
+      const mailbox = await new LoginPage(page).loginAs(user)
+
+      await page
+        .locator('[data-mailbox-role="favorite"]')
+        .getByRole('link')
+        .click()
+      // The starred email stands for its conversation, the reply counted
+      const row = mailbox.emailRow(SUBJECT)
+      await expect(row).toHaveCount(1)
+      await expect(row).toHaveAttribute('data-email-id', original.id)
+      await expect(mailbox.emailRow(`Re: ${SUBJECT}`)).toHaveCount(0)
+      await expect(mailbox.emailRowThreadCount(SUBJECT)).toHaveText(/^\(2\)/)
+      await expect(
+        mailbox.emailList.locator(`[data-email-id="${trashed.id}"]`)
+      ).toHaveCount(0)
+      await expectNoA11yViolations(page)
+
+      await mailbox.emailRowStar(SUBJECT).click()
+      await expect(row).toHaveCount(0)
+      await expect
+        .poll(
+          async () =>
+            (await jmap.queryEmails({ hasKeyword: '$flagged' })).map(
+              ({ id }) => id
+            )
+        )
+        .toEqual([trashed.id])
+    }
+  )
 })

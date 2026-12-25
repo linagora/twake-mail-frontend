@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { useState, type ReactElement } from 'react'
 
 import { MailboxTree } from '@common/features/mailbox/MailboxTree'
+import { normalizeMailbox } from '@common/features/mailbox/queries'
 import { ownStatesOf } from '@common/features/push/ownStates'
 import { EmailList } from '@common/features/thread/EmailList'
 import { useJmapClient } from '@common/jmap/JmapClientProvider'
@@ -26,6 +27,7 @@ import type { TargetEmail } from './planEmailChanges'
 import {
   inStartFolder,
   useEmailActions,
+  withoutConversationSentAndDrafts,
   type EmailActionName,
   type EmailActionRequest
 } from './useEmailActions'
@@ -734,5 +736,44 @@ describe('inStartFolder', () => {
 
     expect(inStartFolder(emails, null)).toEqual(emails)
     expect(inStartFolder(emails, 'mailbox-inbox')).toEqual(emails)
+  })
+})
+
+describe('withoutConversationSentAndDrafts', () => {
+  const mailboxes = makeDefaultMailboxes().map(normalizeMailbox)
+  const email = (
+    id: string,
+    mailboxId: string,
+    isConversationMember = true
+  ): TargetEmail => ({
+    id,
+    mailboxIds: { [mailboxId]: true },
+    keywords: {},
+    isConversationMember
+  })
+
+  it('leaves the other emails of a conversation in Sent and Drafts', () => {
+    const emails = [
+      email('received', 'mailbox-inbox'),
+      email('sent', 'mailbox-sent'),
+      email('draft', 'mailbox-drafts'),
+      email('row', 'mailbox-inbox', false)
+    ]
+
+    expect(
+      withoutConversationSentAndDrafts(emails, mailboxes).map(({ id }) => id)
+    ).toEqual(['received', 'row'])
+  })
+
+  it('moves the email of a row wherever it is', () => {
+    const emails = [
+      {
+        id: 'sent',
+        mailboxIds: { 'mailbox-sent': true as const },
+        keywords: {}
+      }
+    ]
+
+    expect(withoutConversationSentAndDrafts(emails, mailboxes)).toEqual(emails)
   })
 })

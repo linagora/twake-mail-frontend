@@ -4,10 +4,8 @@ import { useMatch } from 'react-router'
 import { EmptyListView } from '@/ds/EmptyListView/EmptyListView'
 
 import { FLAGGED } from '@common/features/email/keywords'
-import {
-  EmailList,
-  type EmailListSearch
-} from '@common/features/thread/EmailList'
+import type { EmailListSearch } from '@common/features/thread/EmailList'
+import { VirtualViewList } from '@common/features/thread/VirtualViewList'
 import { useI18n } from '@common/i18n/useI18n'
 
 import { STARRED_PATH } from './StarredTreeItem'
@@ -50,5 +48,5 @@ export function StarredList(): ReactElement {
     }),
     [openEmailId, title, t]
   )
-  return <EmailList search={search} />
+  return <VirtualViewList search={search} />
 }

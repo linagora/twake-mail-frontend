@@ -9,7 +9,7 @@ import {
 } from '@common/features/email/keywords'
 import { deletesForever } from '@common/features/emailActions/useRemoveEmails'
 import {
-  hasMailboxRole,
+  findSentAndDraftsIds,
   isDraftsMailbox,
   isPersonalMailbox
 } from '@common/features/mailbox/mailboxTree'
@@ -203,13 +203,7 @@ export function withoutSentAndDrafts<
   keptEmailId: string,
   mailboxes: readonly MailboxSummary[]
 ): T[] {
-  const staying = new Set(
-    mailboxes
-      .filter(
-        mailbox => hasMailboxRole(mailbox, 'sent') || isDraftsMailbox(mailbox)
-      )
-      .map(({ id }) => id)
-  )
+  const staying = findSentAndDraftsIds(mailboxes)
   return emails.filter(
     email =>
       email.id === keptEmailId ||
