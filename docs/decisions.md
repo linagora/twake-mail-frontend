@@ -660,3 +660,10 @@ Decisions taken on Mail, oldest first. The log starts on 2026-11-20 with the rec
 - Decided by: Crash-- (CTO), 2026-12-20.
 - Why: jsdom 31 has its own CSS engine; the audit of 2026-12-11 measured 19 % less CPU on ComposerForm and `getByRole` ten times faster than jsdom 30.
 - Scope: the unit tests.
+
+## 2026-12-21, [UI] Unread emails highlighted by a background, behind a preference
+
+- Decision: "Highlight unread emails", in a "Message list" section of Settings > Preferences, off by default and kept in this browser, puts the read rows of the desktop email list (wide rows and the rows beside an open email) on `background.mail.read`, a token of Mail's theme, not of twake-ui, that names a colour of the palette of each scheme: `background.default` in light (Grey 100, `#F3F6F9`), Grey A900 in dark (`#1C1B1F`), Grey 300 in contrast (`#E1E3E6`), the nearest to the `#F5F7F9`, `#20242A` and `#D9DDE2` of the design, none of which the palette has; the unread rows stay on `background.paper`. The hover paints over the read background, a selected row keeps the selected colour. The type of the rows does not change. Off, the list is the same as before. Phones and tablets do not change.
+- Decided by: Swann Maillard (design), [#1292](https://github.com/linagora/twake-mail-frontend/issues/1292), for the colours; Crash-- (CTO), 2026-12-21, behind a preference: « On peut mettre ça derrière un réglage. Comme ça on peut faire de l'AB testing. », with the background alone (the type of the rows stays as decided before) and the wording of the setting.
+- Why: the two lists can be compared with real users before one replaces the other.
+- Scope: desktop, the rows of the email lists.

@@ -33,6 +33,7 @@ import {
 import { EmptyListView } from '@/ds/EmptyListView/EmptyListView'
 import { ErrorScreen } from '@/ds/ErrorScreen/ErrorScreen'
 import { ListPane } from '@/ds/ListPane/ListPane'
+import { MAIL_READ_BACKGROUND } from '@/ds/MailBackground/mailBackground'
 import { SENDER_WIDTH } from '@/ds/RowSender/RowSender'
 import { ThinProgressBar } from '@/ds/ThinProgressBar/ThinProgressBar'
 import { useFloatingActionInset } from '@/ds/FloatingActionButton/FloatingActionButton'
@@ -64,6 +65,7 @@ import { useLabels, useLabelsAvailable } from '@common/features/labels/queries'
 import { mailboxKeys } from '@common/features/mailbox/queries'
 import { PAST_SEARCH_GC_TIME } from '@common/features/search/queries'
 import { useListQuickActions } from '@common/features/settings/listQuickActions'
+import { useReadBackgroundPreference } from '@common/features/settings/readBackgroundPreference'
 import { useShowsSenderPriority } from '@common/features/settings/serverSettings'
 import { useSpaceScrollRef } from '@common/features/teamMailboxEmbed/SpaceScrollContext'
 import { useTeamMailboxEmbed } from '@common/features/teamMailboxEmbed/TeamMailboxEmbedContext'
@@ -771,6 +773,10 @@ export function EmailList(props: EmailListProps): ReactElement {
         : null,
     [isTemplatesFolder, handleOpenTemplate, openComposer]
   )
+  const readBackground = useReadBackgroundPreference()
+  // Desktop only: phones and tablets keep their rows as they are
+  const hasReadBackground =
+    listScreenSize === 'desktop' && readBackground.isEnabled
 
   const componentsProps = useMemo(
     () => ({
@@ -938,6 +944,7 @@ export function EmailList(props: EmailListProps): ReactElement {
           compactColumns={compactColumns}
           rowLayout={ROW_LAYOUT}
           compactRowLayout={compactRowLayout}
+          readRowBackground={hasReadBackground ? MAIL_READ_BACKGROUND : null}
           compact={isCompact}
           bottomInset={bottomInset}
           computeItemKey={computeRowKey}

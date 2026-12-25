@@ -18,6 +18,7 @@ import { ACCESSIBILITY_PREFERENCE_STORAGE_KEY } from './accessibilityPreference'
 import { SPAM_REPORT_PREFERENCE_STORAGE_KEY } from './spamReportPreference'
 import { PreferencesSettings } from './PreferencesSettings'
 import { SETTINGS_SECTIONS, type SettingsSection } from './sections'
+import { READ_BACKGROUND_PREFERENCE_STORAGE_KEY } from './readBackgroundPreference'
 import { SPLIT_VIEW_PREFERENCE_STORAGE_KEY } from './splitViewPreference'
 import { THEME_PREFERENCE_STORAGE_KEY } from './themePreference'
 
@@ -375,9 +376,9 @@ describe('PreferencesSettings', () => {
     expect(
       await screen.findByRole('switch', { name: 'Enable thread' })
     ).toBeInTheDocument()
-    // Thread, split view, spam report and accessibility: no labels, no
-    // Drive, no server settings
-    expect(screen.getAllByRole('switch')).toHaveLength(4)
+    // Thread, split view, spam report, unread highlight and accessibility: no
+    // labels, no Drive, no server settings
+    expect(screen.getAllByRole('switch')).toHaveLength(5)
     expect(screen.queryByRole('radiogroup', { name: 'Theme' })).toBe(null)
   })
 
@@ -438,6 +439,25 @@ describe('PreferencesSettings', () => {
       'true'
     )
     window.localStorage.removeItem(SPLIT_VIEW_PREFERENCE_STORAGE_KEY)
+  })
+
+  it('highlights the unread emails on desktops when asked, off by default, kept in this browser', async () => {
+    window.localStorage.removeItem(READ_BACKGROUND_PREFERENCE_STORAGE_KEY)
+    renderWithProviders(
+      <PreferencesSettings section={preferencesSection()} />,
+      { withJmapSession: true }
+    )
+
+    const toggle = await screen.findByRole('switch', {
+      name: 'Highlight unread emails'
+    })
+    expect(toggle).not.toBeChecked()
+    await userEvent.click(toggle)
+    expect(toggle).toBeChecked()
+    expect(
+      window.localStorage.getItem(READ_BACKGROUND_PREFERENCE_STORAGE_KEY)
+    ).toBe('true')
+    window.localStorage.removeItem(READ_BACKGROUND_PREFERENCE_STORAGE_KEY)
   })
 
   it('offers the label categorisation with the AI capability only', async () => {
