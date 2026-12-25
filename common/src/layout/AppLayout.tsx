@@ -49,6 +49,7 @@ import { SettingsSidebar } from '@common/features/settings/SettingsSidebar'
 import { listWidthPreference } from '@common/features/settings/listWidthPreference'
 import { splitViewPreference } from '@common/features/settings/splitViewPreference'
 import { ServerShortcutsSettings } from '@common/features/shortcuts/ServerShortcutsSettings'
+import { TaskCreatorProvider } from '@common/features/tasks/TaskCreatorProvider'
 import {
   ShortcutsProvider,
   useShortcuts
@@ -124,19 +125,21 @@ export function MailProviders({
                 <FolderActionsProvider>
                   <LabelActionsProvider>
                     <ComposerProvider>
-                      <SettingsExitProvider>
-                        <ListFilterProvider>
-                          <SplitOnDesktop isEnabled={isSplitOnDesktop}>
-                            <ResizableList
-                              width={listWidth}
-                              label={t('layout.resizeList')}
-                              onResize={rememberListWidth}
-                            >
-                              <LoadingAnnouncer>{children}</LoadingAnnouncer>
-                            </ResizableList>
-                          </SplitOnDesktop>
-                        </ListFilterProvider>
-                      </SettingsExitProvider>
+                      <TaskCreatorProvider>
+                        <SettingsExitProvider>
+                          <ListFilterProvider>
+                            <SplitOnDesktop isEnabled={isSplitOnDesktop}>
+                              <ResizableList
+                                width={listWidth}
+                                label={t('layout.resizeList')}
+                                onResize={rememberListWidth}
+                              >
+                                <LoadingAnnouncer>{children}</LoadingAnnouncer>
+                              </ResizableList>
+                            </SplitOnDesktop>
+                          </ListFilterProvider>
+                        </SettingsExitProvider>
+                      </TaskCreatorProvider>
                     </ComposerProvider>
                   </LabelActionsProvider>
                 </FolderActionsProvider>
