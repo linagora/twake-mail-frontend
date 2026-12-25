@@ -1,4 +1,5 @@
 import {
+  countMails,
   planEmailChanges,
   toEmailPatch,
   undoEmailChanges,
@@ -191,5 +192,25 @@ describe('undoEmailChanges', () => {
     const [undo] = undoEmailChanges(read, () => readInArchive)
 
     expect(undo && toEmailPatch(undo)).toEqual({ 'keywords/$seen': null })
+  })
+})
+
+describe('countMails', () => {
+  it('counts once the copies of one Message-ID, and each email without one', () => {
+    const copy = (id: string, messageId: string[] | null): TargetEmail => ({
+      ...inInbox,
+      id,
+      messageId
+    })
+
+    expect(
+      countMails([
+        copy('a', ['news@example.com']),
+        copy('b', ['news@example.com']),
+        copy('c', ['other@example.com']),
+        copy('d', null),
+        copy('e', null)
+      ])
+    ).toBe(4)
   })
 })

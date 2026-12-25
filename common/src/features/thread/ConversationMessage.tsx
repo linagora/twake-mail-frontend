@@ -348,6 +348,7 @@ function MessageContent({
 
 interface MessageActionsProps {
   email: EmailListItemData
+  copies: readonly EmailListItemData[]
   isExpanded: boolean
   openedMailboxId: string | null
   onAction: (id: EmailActionId) => void
@@ -356,6 +357,7 @@ interface MessageActionsProps {
 
 function ExpandedMessageActions({
   email,
+  copies,
   openedMailboxId,
   onAction,
   label
@@ -367,6 +369,7 @@ function ExpandedMessageActions({
     return (
       <CollapsedMessageActions
         email={email}
+        copies={copies}
         openedMailboxId={openedMailboxId}
         onAction={onAction}
         label={label}
@@ -377,6 +380,7 @@ function ExpandedMessageActions({
   return (
     <EmailViewActions
       email={query.data}
+      copies={copies}
       mailboxId={messageMailboxId(query.data, openedMailboxId, mailboxes)}
       onAction={onAction}
       variant="message"
@@ -403,6 +407,8 @@ function MessageActions({
 
 export interface ConversationMessageProps {
   email: EmailListItemData
+  /** The message and its copies: what its actions take */
+  copies: readonly EmailListItemData[]
   isExpanded: boolean
   onToggle: (emailId: string) => void
   /** False: the only message of its conversation, which stays expanded */
@@ -429,6 +435,7 @@ export interface ConversationMessageProps {
  */
 export function ConversationMessage({
   email,
+  copies,
   isExpanded,
   onToggle,
   isCollapsible = true,
@@ -443,7 +450,8 @@ export function ConversationMessage({
   const toggleRef = useRef<HTMLButtonElement>(null)
   useRevealOnOpen(toggleRef, isTarget, describedById, revealedHeading)
   const sender = email.from?.[0] ?? null
-  const isUnread = !hasKeyword(email, SEEN)
+  // Unread while one of its copies is, the one shown being read or not
+  const isUnread = copies.some(copy => !hasKeyword(copy, SEEN))
   const isDraft = hasKeyword(email, DRAFT)
   const showsImportant = useShowsSenderPriority() && isMarkedImportant(email)
   const headerDate = formatHeaderDate(email.receivedAt, lang)
@@ -571,6 +579,7 @@ export function ConversationMessage({
         isDraft ? null : (
           <MessageActions
             email={email}
+            copies={copies}
             isExpanded={isExpanded}
             openedMailboxId={openedMailboxId}
             onAction={handleAction}

@@ -122,6 +122,30 @@ describe('EmailViewActions', () => {
     })
   })
 
+  it('stars the open email alone, not another copy of it (#1390)', async () => {
+    const server = makeServer()
+    const [email] = server.emails
+    if (email === undefined) throw new Error('No email')
+    email.messageId = ['news@example.com']
+    server.emails.push({
+      ...email,
+      id: 'e2',
+      mailboxIds: { ...email.mailboxIds },
+      keywords: { ...email.keywords }
+    })
+    await openEmail(server)
+
+    await userEvent.click(screen.getByTestId('email-view-star-button'))
+
+    await waitFor(() => {
+      expect(server.emails[0]?.keywords).toEqual({
+        $seen: true,
+        $flagged: true
+      })
+    })
+    expect(server.emails[1]?.keywords).toEqual({ $seen: true })
+  })
+
   it('offers every action in "More" on a phone; unread closes the email', async () => {
     mockViewport({ width: 390, touch: true })
     const server = makeServer()
