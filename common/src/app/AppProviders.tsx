@@ -17,6 +17,7 @@ import { I18nProvider } from '@common/i18n/I18nProvider'
 import { overlayThemeOptions, SpaceOverlayProvider } from '@linagora/twake-mui'
 import type { SpaceOverlay } from '@linagora/twake-mui'
 import { focusIndicatorThemeOptions } from '@/ds/FocusIndicator/focusIndicator'
+import { MAIL_COLOR_SCHEMES } from '@/ds/MailBackground/mailBackground'
 import { SCROLLBAR_CSS } from '@/ds/ScrollbarLook/scrollbarLook'
 import {
   SUPPORTED_LANGUAGES,
@@ -61,7 +62,10 @@ export function AppProviders({
   const focusIndicator = useFocusIndicator()
   const themeOptions = useMemo(() => {
     // With the scroll bars, global CSS as the focus ring
-    const ownOptions = focusIndicatorThemeOptions(focusIndicator, SCROLLBAR_CSS)
+    const ownOptions = {
+      ...focusIndicatorThemeOptions(focusIndicator, SCROLLBAR_CSS),
+      colorSchemes: MAIL_COLOR_SCHEMES
+    }
     if (overlay === null) return ownOptions
     const overlayOptions = overlayThemeOptions(overlay)
     // Neither styles the same components

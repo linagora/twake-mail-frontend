@@ -892,6 +892,8 @@
       "threadToggle": "Activer les fils de discussion",
       "splitViewDescription": "Sur ordinateur, garder la liste des e-mails visible pendant la lecture d'un message.",
       "splitViewToggle": "Volet de lecture",
+      "highlightUnreadToggle": "Mettre en évidence les mails non lus",
+      "highlightUnreadDescription": "Utiliser une couleur de fond distincte pour différencier les mails non lus des mails lus.",
       "spamReportsDescription": "Vous rappelle que vous devez modérer régulièrement vos courriers indésirables",
       "spamReportsToggle": "Activer le signalement des spams",
       "labelsDescription": "Afficher les libellés assignés aux e-mails directement dans votre liste de messages pour une catégorisation plus facile.",
@@ -919,7 +921,8 @@
         "smartFeatures": "Fonctions intelligentes",
         "writing": "Rédaction",
         "teamMailboxes": "Boîtes d'équipe",
-        "quickActions": "Actions rapides au survol"
+        "quickActions": "Actions rapides au survol",
+        "messageList": "Liste des messages"
       },
       "anonymousTeamToggle": "Toujours envoyer anonymement au nom d'une boîte d'équipe",
       "anonymousTeamDescription": "Les messages envoyés depuis une boîte d'équipe n'incluent pas l'en-tête Sender : les destinataires voient l'adresse de l'équipe, pas la vôtre. Vous pouvez toujours changer ce choix message par message dans le composer.",

@@ -152,14 +152,18 @@ export const COMPACT_BELOW = 600
 /** Marks the focusable element of a row that the arrow keys move between */
 export const ROW_FOCUS_ATTRIBUTE = 'data-row-focus'
 
-export function makeRowLayoutSx({
-  paddingX,
-  paddingTop,
-  paddingBottom,
-  gap,
-  dividerMarginX,
-  hideDivider = false
-}: RowLayout): Record<string, Record<string, string> | string> {
+export function makeRowLayoutSx(
+  {
+    paddingX,
+    paddingTop,
+    paddingBottom,
+    gap,
+    dividerMarginX,
+    hideDivider = false
+  }: RowLayout,
+  /** See `readRowBackground` of `VirtualizedListTable` */
+  readRowBackground: string | null = null
+): Record<string, Record<string, string> | string> {
   return {
     // A line drawn by the row, as wide as the row less the margins: the
     // borders of the cells always span it all
@@ -192,14 +196,24 @@ export function makeRowLayoutSx({
     '&.MuiTableRow-hover:not(.Mui-selected):hover .MuiTableCell-root': {
       backgroundColor: 'action.hover'
     },
+    // On the row, under its divider and the hover of its cells
+    ...(readRowBackground === null
+      ? {}
+      : {
+          '&:not([data-unread]):not(.Mui-selected), &.MuiTableRow-hover:not([data-unread]):not(.Mui-selected):hover':
+            { backgroundColor: readRowBackground }
+        }),
     '& .MuiTableCell-root:last-of-type': { paddingRight: `${paddingX}px` }
   }
 }
 
-function makeRowSx(layout: RowLayout | undefined): RowSx {
+function makeRowSx(
+  layout: RowLayout | undefined,
+  readRowBackground: string | null
+): RowSx {
   return layout === undefined
     ? ROW_SX
-    : { ...ROW_SX, ...makeRowLayoutSx(layout) }
+    : { ...ROW_SX, ...makeRowLayoutSx(layout, readRowBackground) }
 }
 
 /**
@@ -484,6 +498,12 @@ export interface VirtualizedListTableProps extends Omit<
   rowLayout?: RowLayout
   /** The same, with the compact columns */
   compactRowLayout?: RowLayout
+  /**
+   * With a row layout: the background of the rows `getRowProps` does not
+   * mark `data-unread`, a palette path or a colour; the hover paints over
+   * it, a selected row takes the selected colour. Null: none
+   */
+  readRowBackground?: string | null
   /** Free room after the last row, e.g. for a floating button, in pixels */
   bottomInset?: number
   /**
@@ -655,6 +675,7 @@ export function VirtualizedListTable({
   footer = null,
   rowLayout,
   compactRowLayout,
+  readRowBackground = null,
   focusedRowIndex = null,
   savedScroll = null,
   onLeave,
@@ -689,7 +710,10 @@ export function VirtualizedListTable({
       label,
       rowCount,
       isBusy,
-      rowSx: makeRowSx(isCompact ? compactRowLayout : rowLayout),
+      rowSx: makeRowSx(
+        isCompact ? compactRowLayout : rowLayout,
+        readRowBackground
+      ),
       columns,
       getRowProps: getRowProps ?? null,
       onRowMenu: onRowMenu ?? null,
@@ -703,6 +727,7 @@ export function VirtualizedListTable({
       isCompact,
       rowLayout,
       compactRowLayout,
+      readRowBackground,
       columns,
       getRowProps,
       onRowMenu,

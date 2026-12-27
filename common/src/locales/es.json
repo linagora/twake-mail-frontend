@@ -892,6 +892,8 @@
       "threadToggle": "Activar las conversaciones",
       "splitViewDescription": "En el ordenador, la lista de correos sigue visible mientras lees un mensaje.",
       "splitViewToggle": "Panel de lectura",
+      "highlightUnreadToggle": "Resaltar los correos no leídos",
+      "highlightUnreadDescription": "Usar un color de fondo distinto para diferenciar los correos no leídos de los leídos.",
       "spamReportsDescription": "Le recuerda que debe revisar periódicamente sus correos de spam",
       "spamReportsToggle": "Activar el informe de spam",
       "labelsDescription": "Mostrar las etiquetas asignadas a los correos directamente en la lista de mensajes para clasificarlos más fácilmente.",
@@ -919,7 +921,8 @@
         "smartFeatures": "Funciones inteligentes",
         "writing": "Redacción",
         "teamMailboxes": "Buzones de equipo",
-        "quickActions": "Acciones rápidas al pasar el cursor"
+        "quickActions": "Acciones rápidas al pasar el cursor",
+        "messageList": "Lista de mensajes"
       },
       "anonymousTeamToggle": "Enviar siempre de forma anónima como buzón de equipo",
       "anonymousTeamDescription": "Los mensajes enviados desde un buzón de equipo no incluyen el encabezado Sender: los destinatarios ven la dirección del equipo, no la suya. Puede cambiarlo para cada mensaje en el editor.",

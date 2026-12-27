@@ -892,6 +892,8 @@
       "threadToggle": "Attiva le conversazioni",
       "splitViewDescription": "Sul computer, l'elenco delle email resta visibile mentre leggi un messaggio.",
       "splitViewToggle": "Riquadro di lettura",
+      "highlightUnreadToggle": "Evidenzia le email non lette",
+      "highlightUnreadDescription": "Usa un colore di sfondo diverso per distinguere le email non lette da quelle lette.",
       "spamReportsDescription": "Ti ricorda di moderare regolarmente le email di spam",
       "spamReportsToggle": "Attiva il rapporto spam",
       "labelsDescription": "Mostra le etichette assegnate alle email direttamente nell'elenco dei messaggi per una categorizzazione più semplice.",
@@ -919,7 +921,8 @@
         "smartFeatures": "Funzioni intelligenti",
         "writing": "Scrittura",
         "teamMailboxes": "Caselle del team",
-        "quickActions": "Azioni rapide al passaggio del mouse"
+        "quickActions": "Azioni rapide al passaggio del mouse",
+        "messageList": "Elenco dei messaggi"
       },
       "anonymousTeamToggle": "Invia sempre in modo anonimo come casella del team",
       "anonymousTeamDescription": "I messaggi inviati da una casella del team non includono l'intestazione Sender: i destinatari vedono l'indirizzo del team, non il tuo. Puoi comunque cambiarlo per ogni messaggio nell'editor.",

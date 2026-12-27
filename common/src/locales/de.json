@@ -892,6 +892,8 @@
       "threadToggle": "Unterhaltungen aktivieren",
       "splitViewDescription": "Auf dem Computer bleibt die E-Mail-Liste beim Lesen einer Nachricht sichtbar.",
       "splitViewToggle": "Lesebereich",
+      "highlightUnreadToggle": "Ungelesene E-Mails hervorheben",
+      "highlightUnreadDescription": "Eine eigene Hintergrundfarbe verwenden, um ungelesene von gelesenen E-Mails zu unterscheiden.",
       "spamReportsDescription": "Erinnert Sie daran, Ihre Spam-E-Mails regelmäßig zu prüfen",
       "spamReportsToggle": "Spam-Bericht aktivieren",
       "labelsDescription": "E-Mails zugewiesene Labels direkt in der Nachrichtenliste anzeigen, um sie leichter einzuordnen.",
@@ -919,7 +921,8 @@
         "smartFeatures": "Intelligente Funktionen",
         "writing": "Schreiben",
         "teamMailboxes": "Team-Postfächer",
-        "quickActions": "Schnellaktionen beim Überfahren"
+        "quickActions": "Schnellaktionen beim Überfahren",
+        "messageList": "Nachrichtenliste"
       },
       "anonymousTeamToggle": "Als Team-Postfach immer anonym senden",
       "anonymousTeamDescription": "Aus einem Team-Postfach gesendete Nachrichten enthalten keinen Sender-Header: Empfänger sehen die Adresse des Teams, nicht Ihre. Sie können dies im Editor für jede Nachricht ändern.",

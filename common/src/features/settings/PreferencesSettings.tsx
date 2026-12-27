@@ -4,6 +4,7 @@ import {
   CloudPlusOutlined,
   DeviceLaptop,
   Discuss,
+  EmailNotification,
   Eye,
   FlagOutlined,
   Hand,
@@ -63,6 +64,7 @@ import {
   useServerSettings
 } from './serverSettings'
 import { useDriveAttachmentPreference } from './driveAttachmentPreference'
+import { useReadBackgroundPreference } from './readBackgroundPreference'
 import { useSpamReportPreference } from './spamReportPreference'
 import { useSplitViewPreference } from './splitViewPreference'
 import {
@@ -110,6 +112,7 @@ export function PreferencesSettings({
   const { notify } = useNotify()
   const threadPreference = useThreadPreference()
   const splitView = useSplitViewPreference()
+  const readBackground = useReadBackgroundPreference()
   const spamReport = useSpamReportPreference()
   const driveAttachment = useDriveAttachmentPreference()
   const accessibility = useAccessibilityPreference()
@@ -324,6 +327,16 @@ export function PreferencesSettings({
           onChange={spamReport.setEnabled}
           icon={WarningCircle}
           data-testid="spam-report-setting-toggle"
+        />
+      </SettingsOptionGroup>
+      <SettingsOptionGroup title={t('settings.preferences.groups.messageList')}>
+        <PreferenceOption
+          description={t('settings.preferences.highlightUnreadDescription')}
+          toggleLabel={t('settings.preferences.highlightUnreadToggle')}
+          isChecked={readBackground.isEnabled}
+          onChange={readBackground.setEnabled}
+          icon={EmailNotification}
+          data-testid="highlight-unread-setting-toggle"
         />
       </SettingsOptionGroup>
       {serverOption(LIST_QUICK_ACTIONS_SETTING_KEY) && settings !== null ? (

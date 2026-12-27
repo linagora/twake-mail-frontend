@@ -6,7 +6,9 @@ import { Link, Route, useParams } from 'react-router'
 import { useState, type ReactElement } from 'react'
 
 import { mockViewport, resetViewport } from '@/ds/testing/mockViewport'
+import { READ_BACKGROUND_PREFERENCE_STORAGE_KEY } from '@common/features/settings/readBackgroundPreference'
 import { writeMailboxView } from '@common/jmap/mailboxView'
+import { declaredStyle } from '@common/testing/declaredStyle'
 import { JMAP_REQUEST_TIMEOUT_MS } from '@common/jmap/requestDeadline'
 import {
   FAKE_ACCOUNT_ID,
@@ -172,6 +174,75 @@ describe('EmailList', () => {
         expect.any(String)
       ]
     ])
+  })
+
+  describe('with "Highlight unread emails"', () => {
+    const readAndUnread = (): FakeJmapServer =>
+      makeFakeJmapServer({
+        emails: [
+          makeEmail({
+            id: 'read',
+            subject: 'Old news',
+            receivedAt: '2025-03-01T10:00:00Z',
+            keywords: { $seen: true }
+          }),
+          makeEmail({
+            id: 'unread',
+            subject: 'Fresh news',
+            receivedAt: '2026-02-14T10:00:00Z'
+          })
+        ]
+      })
+    const rowsOf = async (): Promise<{
+      read: HTMLElement
+      unread: HTMLElement
+    }> => {
+      const [unread, read] = await screen.findAllByTestId('email-list-item')
+      if (!read || !unread) throw new Error('Two rows expected')
+      return { read, unread }
+    }
+    const senderColour = (row: HTMLElement): string =>
+      getComputedStyle(within(row).getByTestId('email-list-item-sender')).color
+
+    beforeEach(() => {
+      window.localStorage.setItem(
+        READ_BACKGROUND_PREFERENCE_STORAGE_KEY,
+        'true'
+      )
+    })
+    afterEach(() => {
+      window.localStorage.removeItem(READ_BACKGROUND_PREFERENCE_STORAGE_KEY)
+    })
+
+    it('puts the read rows of a desktop on the read background, their text as it was', async () => {
+      renderList(readAndUnread())
+
+      const { read, unread } = await rowsOf()
+      expect(declaredStyle(read, 'background-color')).toBe(
+        'var(--twake-palette-background-mail-read)'
+      )
+      expect(declaredStyle(unread, 'background-color')).toBe('')
+      expect(senderColour(read)).not.toBe(senderColour(unread))
+    })
+
+    it('paints no row when it is off', async () => {
+      window.localStorage.removeItem(READ_BACKGROUND_PREFERENCE_STORAGE_KEY)
+      renderList(readAndUnread())
+
+      const { read, unread } = await rowsOf()
+      expect(declaredStyle(read, 'background-color')).toBe('')
+      expect(senderColour(read)).not.toBe(senderColour(unread))
+    })
+
+    it('paints no row on a phone', async () => {
+      mockViewport({ width: 390, touch: true })
+      renderList(readAndUnread())
+
+      const { read, unread } = await rowsOf()
+      expect(declaredStyle(read, 'background-color')).toBe('')
+      expect(senderColour(read)).not.toBe(senderColour(unread))
+      resetViewport()
+    })
   })
 
   it('loads the next pages when the end of the list is reached', async () => {

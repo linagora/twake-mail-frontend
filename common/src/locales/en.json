@@ -892,6 +892,8 @@
       "threadToggle": "Enable thread",
       "splitViewDescription": "On desktop, keep the email list visible while you read a message.",
       "splitViewToggle": "Reading pane",
+      "highlightUnreadToggle": "Highlight unread emails",
+      "highlightUnreadDescription": "Use a distinct background color to differentiate unread emails from read emails.",
       "spamReportsDescription": "Reminds you that you need to moderate your spam emails recurringly",
       "spamReportsToggle": "Enable spam report",
       "labelsDescription": "Show labels assigned to emails directly in your message list for easier categorization.",
@@ -919,7 +921,8 @@
         "smartFeatures": "Smart features",
         "writing": "Writing",
         "teamMailboxes": "Team mailboxes",
-        "quickActions": "Quick actions on hover"
+        "quickActions": "Quick actions on hover",
+        "messageList": "Message list"
       },
       "anonymousTeamToggle": "Always send anonymously as a team mailbox",
       "anonymousTeamDescription": "Messages sent from a team mailbox do not include the Sender header: recipients see the address of the team, not yours. You can still change this for each message in the composer.",

@@ -10,6 +10,7 @@ import type { ReactElement } from 'react'
 import type { VirtualizedListTableProps } from './VirtualizedListTable'
 
 import { renderDs } from '@/ds/testing/renderDs'
+import { declaredStyle } from '@common/testing/declaredStyle'
 
 import {
   moveRowFocus,
@@ -144,6 +145,56 @@ describe('VirtualizedListTable', () => {
     const [, beta] = rows
     if (!beta) throw new Error('Three rows expected')
     expect(within(beta).getByRole('cell', { name: '2 KB' })).toBeVisible()
+  })
+
+  it('paints the read rows, not the unread nor the selected ones, with readRowBackground', () => {
+    renderTable(jest.fn(), {
+      rowLayout: { paddingX: 16, paddingTop: 8, paddingBottom: 8, gap: 8 },
+      readRowBackground: 'rgb(1, 2, 3)',
+      getRowProps: row => ({
+        'data-testid': 'file-row',
+        ...(row.id === 'b' ? { 'data-unread': 'true' } : {})
+      }),
+      isSelectedItem: row => row.id === 'c'
+    })
+
+    const [read, unread, selected] = screen.getAllByTestId('file-row')
+    if (!read || !unread || !selected) throw new Error('Three rows expected')
+    expect(declaredStyle(read, 'background-color')).toBe('rgb(1, 2, 3)')
+    expect(declaredStyle(unread, 'background-color')).not.toBe('rgb(1, 2, 3)')
+    expect(declaredStyle(selected, 'background-color')).not.toBe('rgb(1, 2, 3)')
+  })
+
+  it('keeps the read background of a row under the pointer, not of a selected one', () => {
+    renderTable(jest.fn(), {
+      rowLayout: { paddingX: 16, paddingTop: 8, paddingBottom: 8, gap: 8 },
+      readRowBackground: 'rgb(1, 2, 3)'
+    })
+
+    const hoverRules = Array.from(document.styleSheets)
+      .flatMap(sheet => Array.from(sheet.cssRules))
+      .filter(
+        (rule): rule is CSSStyleRule =>
+          rule instanceof CSSStyleRule &&
+          rule.style.getPropertyValue('background-color') === 'rgb(1, 2, 3)'
+      )
+      .flatMap(rule => rule.selectorText.split(','))
+      .filter(selector => selector.includes(':hover'))
+    expect(hoverRules).toEqual([
+      expect.stringMatching(
+        /:not\(\[data-unread\]\):not\(\.Mui-selected\):hover$/
+      )
+    ])
+  })
+
+  it('paints no row without readRowBackground', () => {
+    renderTable(jest.fn(), {
+      rowLayout: { paddingX: 16, paddingTop: 8, paddingBottom: 8, gap: 8 }
+    })
+
+    for (const row of screen.getAllByTestId('file-row')) {
+      expect(declaredStyle(row, 'background-color')).toBe('')
+    }
   })
 
   it('moves the focus between rows with the arrow keys', async () => {
