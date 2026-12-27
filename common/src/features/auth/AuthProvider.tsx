@@ -30,7 +30,13 @@ export function AuthProvider({
 }: AuthProviderProps): ReactElement {
   const queryClient = useQueryClient()
 
-  useEffect(() => onSessionEndedElsewhere(service), [service])
+  // The basic service listens from its creation, before it asks the other
+  // tabs for their session (`basicAuth.ts`)
+  useEffect(
+    () =>
+      service.mode === 'basic' ? undefined : onSessionEndedElsewhere(service),
+    [service]
+  )
 
   useEffect(
     () =>

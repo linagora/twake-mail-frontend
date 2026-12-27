@@ -8,6 +8,7 @@ import type {
   BasicSessionSharing,
   SharedBasicSession
 } from './basicSessionSharing'
+import { SIGNED_OUT } from './types'
 
 const SESSION_URL = 'https://jmap.example.com/jmap/session'
 const SESSION_BODY = '{"username":"alice@example.com"}'
@@ -265,6 +266,37 @@ describe('createBasicAuthService with another tab', () => {
     expect(service.getState()).toMatchObject({
       user: { email: 'bob@example.com' }
     })
+  })
+
+  it('stays signed out when the account signs out while this tab loads', async () => {
+    let endSessionElsewhere: () => void = () => undefined
+    const sessionSharing: BasicSessionSharing = {
+      // The other tab signs out, then its offer, sent before, arrives
+      request: () => {
+        endSessionElsewhere()
+        return Promise.resolve({
+          email: 'alice@example.com',
+          authorizationHeader: ALICE_HEADER
+        })
+      },
+      share: () => () => undefined
+    }
+
+    const service = createBasicAuthService(
+      { jmapSessionUrl: SESSION_URL },
+      {
+        fetch: makeFetch({ ok: true, status: 200 }),
+        sessionSharing,
+        listenSessionEndedElsewhere: session => {
+          endSessionElsewhere = () => session.clearLocalSession('signed-out')
+          return () => undefined
+        }
+      }
+    )
+    await flush()
+
+    expect(service.getState()).toEqual(SIGNED_OUT)
+    await expect(service.getAuthorizationHeader()).resolves.toBe(null)
   })
 
   it('shares its session once signed in, and no longer once signed out', async () => {
