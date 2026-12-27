@@ -8,6 +8,11 @@ import { hasViewTransitionApi } from '../support/viewTransitions'
 
 const SUBJECT = 'Long conversation'
 const MESSAGE_COUNT = 24
+/**
+ * Messages a long conversation shows when it opens (#1446): its first one
+ * and its last 20, the others behind "N more messages"
+ */
+const SHOWN_COUNT = 21
 const NEEDLE = 'needlexyz'
 /** Pixels the target may move while the bodies above it grow */
 const MAX_CORRECTION = 16
@@ -235,7 +240,10 @@ test.describe('THR conversation opens on the message to read', () => {
       const conversation = await new ConversationPage(page).expectLoaded(
         `Re: ${SUBJECT}`
       )
-      await expect(conversation.messages).toHaveCount(MESSAGE_COUNT)
+      await expect(conversation.messages).toHaveCount(SHOWN_COUNT)
+      await expect(
+        conversation.root.getByTestId('conversation-more-messages')
+      ).toHaveText(`${MESSAGE_COUNT - SHOWN_COUNT} more messages`)
       const target = conversation.message(/Sender 18/)
       await expect(conversation.toggle(target)).toBeFocused()
       await expect(conversation.toggle(target)).toHaveAttribute(
@@ -469,7 +477,7 @@ test.describe('THR conversation opens on the message to read', () => {
           'reply'
         ]
       ])
-      await expect(conversation.messages).toHaveCount(MESSAGE_COUNT + 1)
+      await expect(conversation.messages).toHaveCount(SHOWN_COUNT + 1)
       expect(await top()).toBe(beforeReply)
     }
   )
