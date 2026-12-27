@@ -779,7 +779,8 @@
       "label": "Azioni sul messaggio",
       "downloadAsEml": "Scarica il messaggio come EML",
       "editAsNew": "Modifica come nuova email",
-      "print": "Stampa"
+      "print": "Stampa",
+      "createTask": "Crea un’attività"
     },
     "drag": "Sposta %{smart_count} messaggio |||| Sposta %{smart_count} messaggi",
     "reply": {
@@ -1702,5 +1703,13 @@
       "edit": "Modifica modello",
       "name": "Modello"
     }
+  },
+  "tasks": {
+    "dialogTitle": "Crea un’attività in Twake Project",
+    "loading": "Apertura di Twake Project…",
+    "error": "Impossibile aprire Twake Project qui.",
+    "created": "Attività creata",
+    "open": "Apri attività",
+    "noSubject": "(Nessun oggetto)"
   }
 }

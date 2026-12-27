@@ -167,6 +167,11 @@ config:
   # serves that intent
   driveViewer:
     enabled: false
+  # -- "Create a task" in the menu of an email: the new task form of Twake
+  # Project (its CREATE com.twake.tasks intent) in a dialog; add its origin
+  # to csp.frameSrc
+  twakeProject:
+    enabled: false
   # -- "New version available": an open tab reads /version.json and offers a
   # reload once the image serves another build
   newVersionCheck:

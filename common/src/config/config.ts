@@ -99,6 +99,11 @@ export interface AppConfig {
    */
   driveViewerEnabled: boolean
   /**
+   * "Create a task" on an email (`TWAKE_PROJECT_ENABLED`): the CREATE
+   * com.twake.tasks intent of Twake Project, when the Workplace has it
+   */
+  twakeProjectEnabled: boolean
+  /**
    * Off the Workplace, the apps grid lists the apps of
    * `app_dashboard.json` (`APP_GRID_AVAILABLE=supported`, as tmail-flutter web)
    */
@@ -172,6 +177,7 @@ export type RuntimeConfigKey =
   | 'TDRIVE_ENABLED'
   | 'SAVE_TO_DRIVE_ENABLED'
   | 'DRIVE_VIEWER_ENABLED'
+  | 'TWAKE_PROJECT_ENABLED'
   | 'NEW_VERSION_CHECK_ENABLED'
   | 'RELEASE_NOTES_URL'
   | 'PRIVACY_NOTICE_URL'
@@ -512,6 +518,7 @@ export function resolveConfig(
       tdriveEnabled: toBoolean(source.TDRIVE_ENABLED),
       saveToDriveEnabled: toBoolean(source.SAVE_TO_DRIVE_ENABLED),
       driveViewerEnabled: toBoolean(source.DRIVE_VIEWER_ENABLED),
+      twakeProjectEnabled: toBoolean(source.TWAKE_PROJECT_ENABLED),
       appGridAvailable: source.APP_GRID_AVAILABLE === 'supported',
       jmapUpdatedPropertiesEnabled: isNotFalse(
         source.JMAP_UPDATED_PROPERTIES_ENABLED

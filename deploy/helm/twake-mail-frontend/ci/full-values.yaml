@@ -42,6 +42,8 @@ config:
     enabled: true
   driveViewer:
     enabled: true
+  twakeProject:
+    enabled: true
   newVersionCheck:
     enabled: true
     releaseNotesUrl: https://chat.example.com/rooms/release

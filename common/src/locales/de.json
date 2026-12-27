@@ -779,7 +779,8 @@
       "label": "Nachrichtenaktionen",
       "downloadAsEml": "Nachricht als EML herunterladen",
       "editAsNew": "Als neue E-Mail bearbeiten",
-      "print": "Drucken"
+      "print": "Drucken",
+      "createTask": "Aufgabe erstellen"
     },
     "drag": "%{smart_count} Nachricht verschieben |||| %{smart_count} Nachrichten verschieben",
     "reply": {
@@ -1702,5 +1703,13 @@
       "edit": "Vorlage bearbeiten",
       "name": "Vorlage"
     }
+  },
+  "tasks": {
+    "dialogTitle": "Aufgabe in Twake Project erstellen",
+    "loading": "Twake Project wird geöffnet…",
+    "error": "Twake Project konnte hier nicht geöffnet werden.",
+    "created": "Aufgabe erstellt",
+    "open": "Aufgabe öffnen",
+    "noSubject": "(Kein Betreff)"
   }
 }

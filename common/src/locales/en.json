@@ -779,7 +779,8 @@
       "label": "Message actions",
       "downloadAsEml": "Download message as EML",
       "editAsNew": "Edit as new email",
-      "print": "Print"
+      "print": "Print",
+      "createTask": "Create a task"
     },
     "drag": "Move %{smart_count} message |||| Move %{smart_count} messages",
     "reply": {
@@ -1702,5 +1703,13 @@
       "edit": "Edit template",
       "name": "Template"
     }
+  },
+  "tasks": {
+    "dialogTitle": "Create a task in Twake Project",
+    "loading": "Opening Twake Project…",
+    "error": "Twake Project could not open here.",
+    "created": "Task created",
+    "open": "Open task",
+    "noSubject": "(No subject)"
   }
 }
