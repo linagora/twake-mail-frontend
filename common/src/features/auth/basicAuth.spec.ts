@@ -1,3 +1,4 @@
+import { describe, expect, it, type Mock, vi } from 'vitest'
 import { JMAP_REQUEST_TIMEOUT_MS } from '@common/jmap/requestDeadline'
 
 import {
@@ -12,10 +13,8 @@ import type {
 const SESSION_URL = 'https://jmap.example.com/jmap/session'
 const SESSION_BODY = '{"username":"alice@example.com"}'
 
-function makeFetch(
-  response: { ok: boolean; status: number } | Error
-): jest.Mock {
-  return jest.fn(() =>
+function makeFetch(response: { ok: boolean; status: number } | Error): Mock {
+  return vi.fn(() =>
     response instanceof Error
       ? Promise.reject(response)
       : Promise.resolve({
@@ -80,7 +79,7 @@ describe('createBasicAuthService', () => {
   })
 
   it('signs in without a session when its body cannot be read', async () => {
-    const fetch = jest.fn(() =>
+    const fetch = vi.fn(() =>
       Promise.resolve({
         ok: true,
         status: 200,
@@ -123,12 +122,12 @@ describe('createBasicAuthService', () => {
   })
 
   it('reports a network error when the server never answers', async () => {
-    const timeout = jest
+    const timeout = vi
       .spyOn(AbortSignal, 'timeout')
       .mockReturnValue(
         AbortSignal.abort(new DOMException('Timed out', 'TimeoutError'))
       )
-    const fetch = jest.fn(
+    const fetch = vi.fn(
       (_input: string, init: RequestInit) =>
         new Promise<never>((_resolve, reject) => {
           if (init.signal?.aborted) reject(new TypeError('Aborted'))
@@ -171,7 +170,7 @@ describe('createBasicAuthService', () => {
   })
 
   it('tells the other tabs when logging out', async () => {
-    const postMessage = jest.spyOn(BroadcastChannel.prototype, 'postMessage')
+    const postMessage = vi.spyOn(BroadcastChannel.prototype, 'postMessage')
     const service = createBasicAuthService(
       { jmapSessionUrl: SESSION_URL },
       { fetch: makeFetch({ ok: true, status: 200 }) }

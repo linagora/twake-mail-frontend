@@ -1,13 +1,14 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen } from '@testing-library/react'
 
 import { AfterDelay, SKELETON_DELAY_MS } from './AfterDelay'
 
 describe('AfterDelay', () => {
   beforeEach(() => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
   })
   afterEach(() => {
-    jest.useRealTimers()
+    vi.useRealTimers()
   })
 
   it('shows its children once the delay has passed', () => {
@@ -20,7 +21,7 @@ describe('AfterDelay', () => {
     expect(screen.queryByText('Skeleton')).toBe(null)
 
     act(() => {
-      jest.advanceTimersByTime(SKELETON_DELAY_MS)
+      vi.advanceTimersByTime(SKELETON_DELAY_MS)
     })
 
     expect(screen.getByText('Skeleton')).toBeInTheDocument()
@@ -35,7 +36,7 @@ describe('AfterDelay', () => {
 
     unmount()
     act(() => {
-      jest.advanceTimersByTime(SKELETON_DELAY_MS * 2)
+      vi.advanceTimersByTime(SKELETON_DELAY_MS * 2)
     })
 
     expect(screen.queryByText('Skeleton')).toBe(null)

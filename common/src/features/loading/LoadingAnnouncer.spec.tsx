@@ -1,3 +1,4 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, screen } from '@testing-library/react'
 import { useState, type ReactElement } from 'react'
 
@@ -49,10 +50,10 @@ function Stages(): ReactElement {
 
 describe('LoadingAnnouncer', () => {
   beforeEach(() => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
   })
   afterEach(() => {
-    jest.useRealTimers()
+    vi.useRealTimers()
   })
 
   it('says "Loading" once for views loading together, then nothing', () => {
@@ -65,7 +66,7 @@ describe('LoadingAnnouncer', () => {
       screen.getByRole('button', { name: 'done' }).click()
     })
     act(() => {
-      jest.advanceTimersByTime(LOADING_GRACE_MS)
+      vi.advanceTimersByTime(LOADING_GRACE_MS)
     })
 
     expect(region).toBeEmptyDOMElement()
@@ -80,7 +81,7 @@ describe('LoadingAnnouncer', () => {
       next.click()
     })
     act(() => {
-      jest.advanceTimersByTime(LOADING_GRACE_MS - 1)
+      vi.advanceTimersByTime(LOADING_GRACE_MS - 1)
     })
     expect(region).toHaveTextContent('Loading')
 
@@ -88,7 +89,7 @@ describe('LoadingAnnouncer', () => {
       next.click()
     })
     act(() => {
-      jest.advanceTimersByTime(LOADING_GRACE_MS)
+      vi.advanceTimersByTime(LOADING_GRACE_MS)
     })
     expect(region).toHaveTextContent('Loading')
   })

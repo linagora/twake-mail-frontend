@@ -660,3 +660,10 @@ Decisions taken on Mail, oldest first. The log starts on 2026-11-20 with the rec
 - Decided by: Crash-- (CTO), 2026-12-20.
 - Why: jsdom 31 has its own CSS engine; the audit of 2026-12-11 measured 19 % less CPU on ComposerForm and `getByRole` ten times faster than jsdom 30.
 - Scope: the unit tests.
+
+## 2026-12-20, [Tech] The unit tests move from Jest to Vitest, the DOM specs to Chromium
+
+- Decision: the unit tests run on Vitest. A `.spec.tsx` runs in a headless Chromium (browser mode, Playwright provider, desktop viewport of 1280 × 800), unless `JSDOM_SPECS` in `vitest.config.ts` lists it with the reason it cannot run in a browser yet; a `.spec.ts` runs in Node, as before. The specs move one folder at a time, listed in `vitest.migrated.ts`; Jest runs the others, then leaves the project. A spec keeps what it checks: one that would need a different assertion in a browser stays in jsdom.
+- Decided by: Crash-- (CTO), 2026-12-20: "je m'en fous de la RAM si je gagne en temps total".
+- Why: jsdom rebuilds its environment and reimports the module graph for every spec file, which costs more than the tests themselves; on Twake Space ([#681](https://github.com/linagora/twake-space/pull/681)), 16 component spec files took 13 s in Chromium against 29 s in jsdom 31, at about twice the memory.
+- Scope: the unit tests and the check job of the CI.

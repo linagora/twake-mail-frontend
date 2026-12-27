@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import {
   BASIC_SESSION_CHANNEL_NAME,
   makeBasicSessionSharing,
