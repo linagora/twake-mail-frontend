@@ -12,6 +12,11 @@
  *    whose content cannot wrap) is scaled down with `zoom`, which, unlike a
  *    transform, also scales its layout box: the frame takes its height.
  *
+ * Each root costs several layouts of the whole email: past `MAX_FITS` roots
+ * or `FIT_TIME_BUDGET_MS`, the roots are only scaled, all measured in one
+ * layout, so that an email made of thousands of wide tables cannot freeze
+ * the app.
+ *
  * The frame runs no script: the app does it from outside, with the styles of
  * the elements, which `undo` puts back before the next pass. The decisions
  * read the layout through a `LayoutProbe`, which tests fake.
@@ -74,6 +79,10 @@ const SLACK = 1
 // Each pass reflows the roots the previous one left; the last scales them
 const MAX_PASSES = 3
 const MAX_ZOOM_CORRECTIONS = 3
+/** Roots and tables fitted one by one, beyond which they are only scaled */
+export const MAX_FITS = 50
+/** Time after which the roots left are only scaled */
+export const FIT_TIME_BUDGET_MS = 150
 
 const REPLACED_ELEMENTS = new Set([
   'IMG',
@@ -194,7 +203,8 @@ function measuresOf(
  */
 export function fitEmailLayout(
   content: HTMLElement,
-  probe: LayoutProbe = domLayoutProbe
+  probe: LayoutProbe = domLayoutProbe,
+  now: () => number = () => performance.now()
 ): UndoFit {
   const saved: {
     element: HTMLElement
@@ -232,6 +242,16 @@ export function fitEmailLayout(
   const measure = (): ReturnType<typeof measuresOf> =>
     measuresOf(content, probe)
 
+  const deadline = now() + FIT_TIME_BUDGET_MS
+  let fitsLeft = MAX_FITS
+  let overBudget = false
+  // False once the budget is spent: what is left is only scaled
+  const spend = (): boolean => {
+    fitsLeft -= 1
+    overBudget ||= fitsLeft < 0 || now() > deadline
+    return !overBudget
+  }
+
   const relaxText = (elements: readonly HTMLElement[]): void => {
     // Every read before the first write
     const whiteSpaces = elements.map(element =>
@@ -247,23 +267,32 @@ export function fitEmailLayout(
   // A height in pixels is the one of the content box: in the border box it
   // would squeeze the content by the padding and the borders, so each one
   // (height, min and max) grows by them
-  const setBorderBox = (element: HTMLElement): void => {
-    const heights: [string, number][] = []
-    if (probe.style(element, 'box-sizing') !== 'border-box') {
-      const edges = VERTICAL_EDGES.reduce(
-        (sum, edge) => sum + (parseFloat(probe.style(element, edge)) || 0),
-        0
-      )
-      for (const property of HEIGHT_PROPERTIES) {
-        if (!isLength(element.style.getPropertyValue(property))) continue
-        const height = parseFloat(probe.style(element, property))
-        if (Number.isFinite(height)) heights.push([property, height + edges])
-      }
-    }
+  const borderBoxHeights = (element: HTMLElement): [string, number][] => {
+    if (probe.style(element, 'box-sizing') === 'border-box') return []
+    const edges = VERTICAL_EDGES.reduce(
+      (sum, edge) => sum + (parseFloat(probe.style(element, edge)) || 0),
+      0
+    )
+    return HEIGHT_PROPERTIES.filter(property =>
+      isLength(element.style.getPropertyValue(property))
+    )
+      .map((property): [string, number] => [
+        property,
+        parseFloat(probe.style(element, property)) + edges
+      ])
+      .filter(([, height]) => Number.isFinite(height))
+  }
+  const writeBorderBox = (
+    element: HTMLElement,
+    heights: readonly [string, number][]
+  ): void => {
     set(element, 'box-sizing', 'border-box')
     for (const [property, height] of heights) {
       set(element, property, `${String(height)}px`)
     }
+  }
+  const setBorderBox = (element: HTMLElement): void => {
+    writeBorderBox(element, borderBoxHeights(element))
   }
 
   // Border box: 100 % with the padding of the sender would overflow again
@@ -274,14 +303,15 @@ export function fitEmailLayout(
     set(element, 'min-width', '0')
   }
 
-  const scale = (element: HTMLElement): void => {
-    const measures = measure()
-    const naturalWidth = measures.width(element)
-    let zoom = fitScale(naturalWidth, measures.available(element))
-    if (zoom === 1) return
-    // Its width in pixels: a percentage would be resolved again in the
-    // zoomed box, as wide as before
-    setBorderBox(element)
+  // Its width in pixels: a percentage would be resolved again in the
+  // zoomed box, as wide as before
+  const writeZoom = (
+    element: HTMLElement,
+    naturalWidth: number,
+    zoom: number,
+    heights: readonly [string, number][]
+  ): void => {
+    writeBorderBox(element, heights)
     set(element, 'width', `${String(naturalWidth)}px`)
     set(element, 'max-width', 'none')
     set(element, FIT_ZOOM_PROPERTY, String(zoom))
@@ -289,6 +319,14 @@ export function fitEmailLayout(
       element.classList.add(FIT_SCALED_CLASS)
       scaled.push(element)
     }
+  }
+
+  const scale = (element: HTMLElement): void => {
+    const measures = measure()
+    const naturalWidth = measures.width(element)
+    let zoom = fitScale(naturalWidth, measures.available(element))
+    if (zoom === 1) return
+    writeZoom(element, naturalWidth, zoom, borderBoxHeights(element))
     // The layout does not scale exactly (rounded borders and spacing, text
     // at a smaller size): measured again, the zoom corrected
     for (let attempt = 0; attempt < MAX_ZOOM_CORRECTIONS; attempt += 1) {
@@ -386,33 +424,67 @@ export function fitEmailLayout(
     ).filter(table => table.parentElement?.closest('table') === null)
     const after = measure()
     for (const table of tables) {
-      if (after.overflows(table)) fitTable(table)
+      if (!after.overflows(table)) continue
+      if (!spend()) return
+      fitTable(table)
     }
     if (tables.length === 0 && measure().overflows(root)) scale(root)
   }
 
-  const overflowRoots = (): HTMLElement[] => {
-    const measures = measure()
-    return elementsOf(content).filter(element => {
+  const overflowRoots = (
+    measures: ReturnType<typeof measuresOf> = measure()
+  ): HTMLElement[] =>
+    elementsOf(content).filter(element => {
       if (!measures.overflows(element)) return false
       const parent = element.parentElement
       return (
         parent === null || parent === content || !measures.overflows(parent)
       )
     })
+
+  // Every read before the first write, then no correction of the zoom: one
+  // layout whatever the number of roots
+  const scaleAll = (): void => {
+    const measures = measure()
+    overflowRoots(measures)
+      .map(root => {
+        const naturalWidth = measures.width(root)
+        return {
+          root,
+          naturalWidth,
+          zoom: fitScale(naturalWidth, measures.available(root)),
+          heights: borderBoxHeights(root)
+        }
+      })
+      .filter(({ zoom }) => zoom !== 1)
+      .forEach(({ root, naturalWidth, zoom, heights }) => {
+        writeZoom(root, naturalWidth, zoom, heights)
+      })
+  }
+
+  // False when the budget ran out before every root was fitted
+  const fitRoots = (): boolean => {
+    for (let pass = 1; pass <= MAX_PASSES; pass += 1) {
+      const roots = overflowRoots()
+      if (roots.length === 0) return true
+      for (const root of roots) {
+        if (!spend()) return false
+        if (pass === MAX_PASSES || isReplaced(root)) scale(root)
+        else if (root.tagName.toUpperCase() === 'TABLE') fitTable(root)
+        else fitWrapper(root)
+        if (overBudget) return false
+      }
+    }
+    return true
   }
 
   if (probe.clientWidth(content) === 0) return undo
   try {
     relaxNoWrap()
-    for (let pass = 1; pass <= MAX_PASSES; pass += 1) {
-      const roots = overflowRoots()
-      if (roots.length === 0) break
-      for (const root of roots) {
-        if (pass === MAX_PASSES || isReplaced(root)) scale(root)
-        else if (root.tagName.toUpperCase() === 'TABLE') fitTable(root)
-        else fitWrapper(root)
-      }
+    if (!fitRoots()) {
+      undo()
+      relaxNoWrap()
+      scaleAll()
     }
   } catch {
     // A layout it cannot fit stays as the sender wrote it

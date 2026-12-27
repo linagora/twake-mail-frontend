@@ -674,3 +674,10 @@ Decisions taken on Mail, oldest first. The log starts on 2026-11-20 with the rec
 - Decided by: chibenwa, issue #1447.
 - Why: an email from anyone can reference thousands of tiny parts; showing it sent one `/download` per part at once, with no click, stalling the tab and loading the server (a full parse of the message per part on James).
 - Scope: the inline images of the reader, the print and the composer.
+
+## 2026-12-27, [Tech] Fitting a wide email has a budget
+
+- Decision: `fitEmailLayout` fits at most 50 roots and tables one by one (`MAX_FITS`), within 150 ms (`FIT_TIME_BUDGET_MS`). Past either, it puts the email back as the sender wrote it and only scales its overflowing roots down with `zoom`, measured in one layout, without correcting the zoom. The frame refits 150 ms after the last image load, `toggle`, font load or change of width, instead of once per animation frame.
+- Decided by: chibenwa, [#1448](https://github.com/linagora/twake-mail-frontend/issues/1448)
+- Why: each fitted root costs several synchronous layouts of the whole email on the main thread of the app: an email of thousands of wide tables froze the tab at each display, resize and image load.
+- Scope: the reading pane, email bodies.

@@ -17,6 +17,8 @@ export const EMAIL_FRAME_SANDBOX =
   'allow-same-origin allow-popups allow-popups-to-escape-sandbox'
 
 const MIN_HEIGHT = 32
+// A burst of image loads or a resize by drag refits the email once, after it
+const REFIT_DELAY_MS = 150
 
 export interface EmailBodyFrameProps {
   /** The whole document, from `buildEmailDocument` */
@@ -225,21 +227,21 @@ export function EmailBodyFrame({
     const view = frameRef.current?.ownerDocument.defaultView ?? window
 
     // A wide email fits in the width of the frame, again when that width
-    // changes, an image loads or the quoted history opens: once per frame
+    // changes, an image loads or the quoted history opens: once these
+    // changes stop, since each fit lays the email out several times
     let undoFit: UndoFit = () => undefined
     let fittedWidth = -1
-    let fitPending = false
+    let pendingFit: number | null = null
     const fit = (): void => {
-      fitPending = false
+      pendingFit = null
       undoFit()
       undoFit = fitEmailLayout(content)
       fittedWidth = content.clientWidth
       measure()
     }
     const scheduleFit = (): void => {
-      if (fitPending) return
-      fitPending = true
-      view.requestAnimationFrame(fit)
+      if (pendingFit !== null) view.clearTimeout(pendingFit)
+      pendingFit = view.setTimeout(fit, REFIT_DELAY_MS)
     }
     // The elements of the frame are of its own window
     const FrameImage = frameDocument.defaultView?.HTMLImageElement

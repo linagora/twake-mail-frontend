@@ -3,7 +3,9 @@
  */
 import {
   FIT_SCALED_CLASS,
+  FIT_TIME_BUDGET_MS,
   FIT_ZOOM_PROPERTY,
+  MAX_FITS,
   fitEmailLayout,
   fitScale,
   hasFixedWidth,
@@ -542,5 +544,106 @@ describe('fitEmailLayout', () => {
     })
 
     expect(element('#w').style.width).toBe('1200px')
+  })
+
+  /**
+   * The layouts a browser would do: a read that follows a change of the
+   * document forces one
+   */
+  function countingLayouts(content: HTMLElement): {
+    probe: LayoutProbe
+    layouts: () => number
+  } {
+    const probe = fakeProbe(content)
+    const changes = new MutationObserver(() => undefined)
+    changes.observe(content, { attributes: true, subtree: true })
+    let layouts = 0
+    const layOut = (): void => {
+      if (changes.takeRecords().length > 0) layouts += 1
+    }
+    return {
+      probe: {
+        box: node => {
+          layOut()
+          return probe.box(node)
+        },
+        clientWidth: node => {
+          layOut()
+          return probe.clientWidth(node)
+        },
+        scrollWidth: node => {
+          layOut()
+          return probe.scrollWidth(node)
+        },
+        style: (node, property) => {
+          layOut()
+          return probe.style(node, property)
+        }
+      },
+      layouts: () => layouts
+    }
+  }
+
+  const wideTables = (count: number): string =>
+    Array.from(
+      { length: count },
+      (_, index) =>
+        `<table id="t${String(index)}" width="3000"><tr><td data-min="3000">x</td></tr></table>`
+    ).join('')
+
+  it('only scales a thousand wide tables, in a bounded number of layouts', () => {
+    const content = render(wideTables(1000))
+    const { probe, layouts } = countingLayouts(content)
+
+    // A clock that stands still: the cap alone bounds the work
+    fitEmailLayout(content, probe, () => 0)
+
+    expect(layouts()).toBeLessThanOrEqual(MAX_FITS * 10)
+    expect(
+      Array.from(content.querySelectorAll<HTMLElement>('table')).every(
+        table => zoomOf(table) === '0.2'
+      )
+    ).toBe(true)
+  })
+
+  it('only scales the tables of a wrapper past the cap', () => {
+    const content = render(
+      `<div id="w" style="width: 3000px">${wideTables(MAX_FITS + 10)}</div>`
+    )
+
+    fit(content)
+
+    expect(element('#w').style.width).toBe('3000px')
+    expect(zoomOf(element('#w'))).toBe('0.2')
+  })
+
+  it('still reflows the tables one by one under the cap', () => {
+    const content = render(
+      Array.from(
+        { length: 3 },
+        (_, index) =>
+          `<table id="t${String(index)}" width="900"><tr><td width="900">a</td></tr></table>`
+      ).join('')
+    )
+
+    fit(content)
+
+    expect(element('#t2').style.width).toBe('100%')
+    expect(zoomOf(element('#t2'))).toBe('')
+  })
+
+  it('only scales what is left once its time is spent', () => {
+    const content = render(
+      '<table id="a" width="900"><tr><td width="900">a</td></tr></table><table id="b" width="900"><tr><td width="900">b</td></tr></table>'
+    )
+    let time = 0
+
+    fitEmailLayout(content, fakeProbe(content), () => {
+      time += FIT_TIME_BUDGET_MS
+      return time
+    })
+
+    expect(zoomOf(element('#a'))).toBe(String(fitScale(900, CONTENT_WIDTH)))
+    expect(zoomOf(element('#b'))).toBe(String(fitScale(900, CONTENT_WIDTH)))
   })
 })
