@@ -86,6 +86,11 @@ export class InlineImageStore {
   readonly #client: JmapClient
   readonly #accountId: string
   readonly #images = new Map<string, StoredImage>()
+  /**
+   * The `data:` sources uploaded so far: the editor keeps them (a quoted
+   * base64 image), so every save meets them again and reuses their blob
+   */
+  readonly #dataUrls = new Map<string, Promise<StoredImage>>()
 
   constructor(client: JmapClient, accountId: string) {
     this.#client = client
@@ -116,8 +121,21 @@ export class InlineImageStore {
     return { ...image, resize }
   }
 
-  /** Uploads a `data:` image (pasted, or quoted base64) and registers it */
-  async addDataUrl(dataUrl: string): Promise<StoredImage> {
+  /**
+   * Uploads a `data:` image (pasted, or quoted base64) and registers it,
+   * once: the same source gives back the same image (cid and blob)
+   */
+  addDataUrl(dataUrl: string): Promise<StoredImage> {
+    const known = this.#dataUrls.get(dataUrl)
+    if (known) return known
+    const uploading = this.#uploadDataUrl(dataUrl)
+    this.#dataUrls.set(dataUrl, uploading)
+    // A failed upload is tried again on the next save
+    uploading.catch(() => this.#dataUrls.delete(dataUrl))
+    return uploading
+  }
+
+  async #uploadDataUrl(dataUrl: string): Promise<StoredImage> {
     const blob = await (await fetch(dataUrl)).blob()
     const extension = extensionOf(blob.type)
     const file = new File([blob], `image.${extension}`, { type: blob.type })
@@ -225,5 +243,6 @@ export class InlineImageStore {
       if (image.url) URL.revokeObjectURL(image.url)
     }
     this.#images.clear()
+    this.#dataUrls.clear()
   }
 }
