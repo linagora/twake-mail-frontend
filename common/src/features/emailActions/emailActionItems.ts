@@ -12,7 +12,8 @@ import {
   Tag,
   Trash,
   Filter,
-  Moveto
+  Moveto,
+  Task
 } from '@linagora/twake-icons'
 
 import {
@@ -50,6 +51,7 @@ export type EmailActionId =
   | 'mark-as-spam'
   | 'label-as'
   | 'create-rule'
+  | 'create-task'
   | 'unsubscribe'
   | 'print'
   | 'download-eml'
@@ -138,6 +140,12 @@ const ITEMS: Record<EmailActionId, Omit<EmailActionItem, 'id'>> = {
     isDestructive: false,
     group: 3
   },
+  'create-task': {
+    label: 'emailActions.menu.createTask',
+    icon: Task,
+    isDestructive: false,
+    group: 3
+  },
   unsubscribe: {
     label: 'unsubscribe.action',
     icon: EmailNotification,
@@ -171,16 +179,21 @@ const ITEMS: Record<EmailActionId, Omit<EmailActionItem, 'id'>> = {
  */
 export const SINGLE_EMAIL_ACTIONS: readonly EmailActionId[] = [
   'create-rule',
+  'create-task',
   'unsubscribe',
   'print',
   'download-eml',
   'edit-as-new'
 ]
 
-/** What a restricted email does not offer (`docs/restricted-distribution.md`) */
+/**
+ * What a restricted email does not offer (`docs/restricted-distribution.md`):
+ * each would take its content out of the conversation
+ */
 export const RESTRICTED_ACTIONS: readonly EmailActionId[] = [
   'print',
-  'edit-as-new'
+  'edit-as-new',
+  'create-task'
 ]
 
 export function emailActionItem(id: EmailActionId): EmailActionItem {
@@ -212,7 +225,8 @@ export function availableEmailActions(
     /**
      * Whether an email is in restricted distribution
      * (`useIsRestrictedEmail`): neither printed nor edited as new, which
-     * would send its content to new recipients
+     * would send its content to new recipients (nor turned into a task of
+     * Twake Project)
      */
     isRestricted?: (email: TargetEmail) => boolean
     /**

@@ -134,6 +134,12 @@ var SAVE_TO_DRIVE_ENABLED = false
 // Off when unset.
 var DRIVE_VIEWER_ENABLED = false
 
+// "Create a task" in the menu of an email: the new task form of Twake
+// Project (its CREATE com.twake.tasks intent) in a dialog, once signed in
+// to a Workplace that has Twake Project. Its origin goes to CSP_FRAME_SRC.
+// Off when unset.
+var TWAKE_PROJECT_ENABLED = false
+
 // "New version available": a tab reads /version.json (written by the image)
 // every 10 minutes and on focus, and offers a reload once it names another
 // build than the one running. Off when unset.

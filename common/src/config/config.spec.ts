@@ -67,6 +67,7 @@ describe('resolveConfig', () => {
         tdriveEnabled: false,
         saveToDriveEnabled: false,
         driveViewerEnabled: false,
+        twakeProjectEnabled: false,
         appGridAvailable: false,
         jmapUpdatedPropertiesEnabled: true,
         newVersionCheckEnabled: false,
@@ -248,6 +249,12 @@ describe('resolveConfig', () => {
     expect(
       resolveConfig({ ...OIDC_SOURCE, SAVE_TO_DRIVE_ENABLED: 'true' }, ORIGIN)
     ).toMatchObject({ value: { saveToDriveEnabled: true } })
+  })
+
+  it('offers to create tasks in Twake Project with TWAKE_PROJECT_ENABLED', () => {
+    expect(
+      resolveConfig({ ...OIDC_SOURCE, TWAKE_PROJECT_ENABLED: 'true' }, ORIGIN)
+    ).toMatchObject({ value: { twakeProjectEnabled: true } })
   })
 
   it('opens saved files in the Drive viewer with DRIVE_VIEWER_ENABLED', () => {

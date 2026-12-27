@@ -40,6 +40,7 @@ const ITEM_RIGHTS: Record<EmailActionId, EmailRight | null> = {
   unsubscribe: 'maySetKeywords',
   // Reading an email is all they need
   'create-rule': null,
+  'create-task': null,
   print: null,
   'download-eml': null,
   'edit-as-new': null

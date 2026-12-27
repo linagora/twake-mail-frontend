@@ -1,16 +1,15 @@
 // Upstream to twake-ui: with RichTextEditor. A button that follows the
 // selected text (the "assist" sparkle of a writing assistant); what it does
 // is the parent's.
-import { IconButton, Tooltip } from '@linagora/twake-mui'
 import { useEditorState, type Editor } from '@tiptap/react'
 import { useLayoutEffect, useState, type ReactElement } from 'react'
 
-import type { RichTextSelectionAction } from './types'
+import {
+  SelectionActionButton,
+  type SelectionActionPosition
+} from '@/ds/SelectionActionButton/SelectionActionButton'
 
-interface Position {
-  top: number
-  left: number
-}
+import type { RichTextSelectionAction } from './types'
 
 export interface SelectionActionProps {
   editor: Editor
@@ -37,7 +36,7 @@ export function SelectionAction({
       isEmpty: current.state.selection.empty
     })
   })
-  const [position, setPosition] = useState<Position | null>(null)
+  const [position, setPosition] = useState<SelectionActionPosition | null>(null)
 
   useLayoutEffect(() => {
     if (selection.isEmpty || container === null || editor.isDestroyed) {
@@ -78,34 +77,15 @@ export function SelectionAction({
   if (selection.isEmpty || position === null) return null
 
   return (
-    <Tooltip title={action.label}>
-      <IconButton
-        size="small"
-        aria-label={action.label}
-        aria-haspopup="true"
-        onClick={event => {
-          action.onSelect(event.currentTarget)
-        }}
-        // The click must not move the caret: the selection is what is used
-        onMouseDown={event => {
-          event.preventDefault()
-        }}
-        data-testid={action.testId}
-        sx={{
-          position: 'absolute',
-          top: position.top,
-          left: position.left,
-          zIndex: 2,
-          // A paper disc, 6 px around a 12 px primary icon, a soft shadow
-          p: '6px',
-          color: 'primary.main',
-          bgcolor: 'background.paper',
-          boxShadow: 2,
-          '&:hover': { bgcolor: 'background.paper' }
-        }}
-      >
-        {action.icon}
-      </IconButton>
-    </Tooltip>
+    <SelectionActionButton
+      label={action.label}
+      icon={action.icon}
+      position={position}
+      opens="menu"
+      onClick={event => {
+        action.onSelect(event.currentTarget)
+      }}
+      data-testid={action.testId}
+    />
   )
 }
