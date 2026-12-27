@@ -1,6 +1,8 @@
 import type { EmailBodyPartCreate, JmapClient } from '@linagora/jmap-client-ts'
 
 import { inlineImageBlobType } from '@common/features/email/attachmentPreview'
+import { INLINE_IMAGE_CONCURRENCY } from '@common/features/email/useInlineImageUrls'
+import { settleWithConcurrency } from '@common/utils/settleWithConcurrency'
 
 /** An image of the message, stored as a JMAP blob */
 export interface StoredImage {
@@ -142,28 +144,33 @@ export class InlineImageStore {
     }
   }
 
-  /** Downloads every registered image that has no URL yet */
+  /**
+   * Downloads every registered image that has no URL yet, at most
+   * `INLINE_IMAGE_CONCURRENCY` at once; fails with the first failure
+   */
   async downloadAll(signal?: AbortSignal): Promise<void> {
-    await Promise.all(
-      Array.from(this.#images.values())
-        .filter(image => image.url === null)
-        .map(async image => {
-          const type = inlineImageBlobType(image.type)
-          const downloaded = await this.#client.download(
-            {
-              accountId: this.#accountId,
-              blobId: image.blobId,
-              type,
-              name: image.name
-            },
-            { signal }
-          )
-          // Re-typed whatever the server answered: never a document type
-          image.url = URL.createObjectURL(
-            downloaded.slice(0, downloaded.size, type)
-          )
-        })
+    const results = await settleWithConcurrency(
+      Array.from(this.#images.values()).filter(image => image.url === null),
+      INLINE_IMAGE_CONCURRENCY,
+      async image => {
+        const type = inlineImageBlobType(image.type)
+        const downloaded = await this.#client.download(
+          {
+            accountId: this.#accountId,
+            blobId: image.blobId,
+            type,
+            name: image.name
+          },
+          { signal }
+        )
+        // Re-typed whatever the server answered: never a document type
+        image.url = URL.createObjectURL(
+          downloaded.slice(0, downloaded.size, type)
+        )
+      }
     )
+    const failure = results.find(result => result.status === 'rejected')
+    if (failure) throw failure.reason
   }
 
   /** The parts of the saved draft: its images now live in these blobs */

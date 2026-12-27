@@ -329,6 +329,57 @@ describe('EmailView', () => {
     expect(revokeObjectURL).toHaveBeenCalledWith(imageUrl())
   })
 
+  it('downloads the first 50 inline images, the others on demand', async () => {
+    const createObjectURL = jest.spyOn(URL, 'createObjectURL')
+    const imageUrlCount = (): number =>
+      createObjectURL.mock.calls.filter(
+        ([object]) => 'size' in object && object.type === 'image/png'
+      ).length
+    const cids = Array.from({ length: 60 }, (_, index) => `img${index}`)
+    const server = makeFakeJmapServer({
+      emails: [
+        makeEmailWithBody(
+          {
+            id: 'e1',
+            attachments: cids.map(cid =>
+              makeBodyPart({
+                type: 'image/png',
+                blobId: `blob-${cid}`,
+                cid: `<${cid}@example.com>`,
+                disposition: 'inline',
+                name: `${cid}.png`
+              })
+            )
+          },
+          {
+            html: cids.map(cid => `<img src="cid:${cid}@example.com">`).join('')
+          }
+        )
+      ]
+    })
+    cids.forEach(cid => server.blobs.set(`blob-${cid}`, 'PNG'))
+    const user = userEvent.setup()
+    renderView(server)
+
+    const banner = await screen.findByTestId('hidden-inline-images-banner')
+    expect(banner).toHaveTextContent('10 more images are not shown')
+    await waitFor(async () => {
+      expect((await findBodyDocument()).match(/<img src="blob:/g)?.length).toBe(
+        50
+      )
+    })
+    expect(imageUrlCount()).toBe(50)
+
+    await user.click(screen.getByRole('button', { name: 'Show all images' }))
+
+    await waitFor(async () => {
+      expect((await findBodyDocument()).match(/<img src="blob:/g)?.length).toBe(
+        60
+      )
+    })
+    expect(screen.queryByTestId('hidden-inline-images-banner')).toBe(null)
+  })
+
   it('lists the attachments and downloads them', async () => {
     const createObjectURL = jest.spyOn(URL, 'createObjectURL')
     const click = jest

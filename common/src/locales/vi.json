@@ -98,6 +98,10 @@
       "show": "Hiển thị",
       "alwaysShow": "Luôn hiển thị cho người gửi này"
     },
+    "hiddenInlineImages": {
+      "hidden": "%{smart_count} hình ảnh khác chưa được hiển thị",
+      "show": "Hiển thị tất cả hình ảnh"
+    },
     "twpWarning": {
       "levels": {
         "info": "Thông tin",

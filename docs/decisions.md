@@ -660,3 +660,10 @@ Decisions taken on Mail, oldest first. The log starts on 2026-11-20 with the rec
 - Decided by: Crash-- (CTO), 2026-12-20.
 - Why: jsdom 31 has its own CSS engine; the audit of 2026-12-11 measured 19 % less CPU on ComposerForm and `getByRole` ten times faster than jsdom 30.
 - Scope: the unit tests.
+
+## 2026-12-27, [Tech] Inline images are downloaded 4 at a time, the first 50 of an email
+
+- Decision: the reader and the print of an email download only the first 50 inline images (`cid:`) its HTML references (`MAX_INLINE_IMAGES`); a banner says how many others are not shown, and its "Show all images" button downloads them all. Every inline-image download (reader, print of an email or of a draft, the composer's `InlineImageStore.downloadAll` for an answer, a forward or a reopened draft) runs at most 4 at a time (`INLINE_IMAGE_CONCURRENCY`, `settleWithConcurrency`).
+- Decided by: chibenwa, issue #1447.
+- Why: an email from anyone can reference thousands of tiny parts; showing it sent one `/download` per part at once, with no click, stalling the tab and loading the server (a full parse of the message per part on James).
+- Scope: the inline images of the reader, the print and the composer.
