@@ -492,8 +492,6 @@
       "removed": "%{name} rimosso",
       "retry": "Riprova %{name}",
       "done": "Caricato",
-      "showLess": "Mostra meno",
-      "showMore": "Mostra altro (+%{count})",
       "uploadingTitle": "Caricamento di %{smart_count} file |||| Caricamento di %{smart_count} file",
       "hideUploads": "Nascondi l'elenco dei caricamenti"
     },

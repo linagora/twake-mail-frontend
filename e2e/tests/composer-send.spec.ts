@@ -305,7 +305,7 @@ test.describe('CMP composer: sending, drafts and attachments', () => {
     await composer.attachFile(png)
     await composer.attachFile(png)
 
-    await expect(composer.attachments).toHaveCount(3)
+    // The list may be folded to one row: its name counts them all
     await expect(
       composer.root.getByRole('list', { name: 'Attachments (3)' })
     ).toBeVisible()

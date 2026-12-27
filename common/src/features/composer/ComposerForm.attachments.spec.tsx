@@ -785,18 +785,19 @@ describe('ComposerForm', () => {
             .every(item => item.getAttribute('data-status') === 'done')
         ).toBe(true)
       })
+      // All shown once uploaded; folded, the ones that fit on one row
+      // (three, unmeasured)
       expect(
         within(composer).getAllByTestId('composer-attachment-item')
       ).toHaveLength(4)
-
       await userEvent.click(
-        within(composer).getByRole('button', { name: 'Show less' })
+        within(composer).getByRole('button', { name: 'Hide 1' })
       )
       expect(
         within(composer).getAllByTestId('composer-attachment-item')
-      ).toHaveLength(2)
+      ).toHaveLength(3)
       await userEvent.click(
-        within(composer).getByRole('button', { name: 'Show more (+2)' })
+        within(composer).getByRole('button', { name: 'Show +1 more' })
       )
       expect(
         within(composer).getAllByTestId('composer-attachment-item')
@@ -837,9 +838,13 @@ describe('ComposerForm', () => {
       await waitFor(() => {
         expect(screen.queryByRole('region', { name: /Uploading/ })).toBe(null)
       })
+      // All shown, and a chip folding them to one row (three, unmeasured)
       expect(
         within(composer).getAllByTestId('composer-attachment-item')
       ).toHaveLength(10)
+      expect(
+        within(composer).getByRole('button', { name: 'Hide 7' })
+      ).toBeTruthy()
     })
 
     it('refuses a file above the size limit of the server', async () => {

@@ -51,19 +51,22 @@ test.describe('CMP: attachments, signature and recipient chips of the composer',
     for (const name of ['a.pdf', 'b.doc', 'c.zip', 'd.txt']) {
       await composer.attachFile(textFile(name))
     }
-    await expect(composer.attachments).toHaveCount(4)
     await expect(composer.attachments.first()).toContainText('Uploaded')
     await expectNoA11yViolations(page)
 
+    // All shown, with "Hide N" folding them to the files of one row, as a
+    // received email
+    await expect(composer.attachments).toHaveCount(4)
     const toggle = composer.root.getByTestId('composer-attachments-toggle')
-    await expect(toggle).toHaveText('Show less')
+    await expect(toggle).toHaveText(/^Hide \d$/)
+    const hidden = Number((await toggle.textContent())?.slice(5))
     // The tooltip of the attach button, still under the mouse, covers the
     // toggle above it
     await page.mouse.move(0, 0)
     await expect(page.getByRole('tooltip')).toHaveCount(0)
     await toggle.click()
-    await expect(composer.attachments).toHaveCount(2)
-    await expect(toggle).toHaveText('Show more (+2)')
+    await expect(composer.attachments).toHaveCount(4 - hidden)
+    await expect(toggle).toHaveText(`Show +${String(hidden)} more`)
     await expectNoA11yViolations(page)
     await toggle.click()
     await expect(composer.attachments).toHaveCount(4)
@@ -92,7 +95,10 @@ test.describe('CMP: attachments, signature and recipient chips of the composer',
 
     release()
     await expect(popup).toBeHidden({ timeout: 20_000 })
-    await expect(composer.attachments).toHaveCount(10)
+    // Folded to one row once uploaded: the list still names them all
+    await expect(
+      composer.root.getByRole('list', { name: 'Attachments (10)' })
+    ).toBeVisible()
   })
 
   test('CMP-73 a failed upload says so and is sent again with its Retry button', async ({

@@ -492,8 +492,6 @@
       "removed": "%{name}-г хассан",
       "retry": "%{name}-г дахин оролдох",
       "done": "Байршуулсан",
-      "showLess": "Цөөн харуулах",
-      "showMore": "Илүүг харах (+%{count})",
       "uploadingTitle": "%{smart_count} файл байршуулж байна |||| %{smart_count} файл байршуулж байна",
       "hideUploads": "Байршуулалтын жагсаалтыг нуух"
     },

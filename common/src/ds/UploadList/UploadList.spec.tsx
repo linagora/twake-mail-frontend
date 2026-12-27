@@ -1,5 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useState, type ReactElement } from 'react'
 
 import { renderDs } from '@/ds/testing/renderDs'
 
@@ -12,8 +13,8 @@ const LABELS = {
   progress: (name: string) => `Uploading ${name}`,
   failed: 'Upload failed',
   done: 'Uploaded',
-  showLess: 'Show less',
-  showMore: (hidden: number) => `Show more (+${String(hidden)})`
+  showLess: (hidden: number) => `Hide ${String(hidden)}`,
+  showMore: (hidden: number) => `Show +${String(hidden)} more`
 }
 
 function item(
@@ -109,34 +110,71 @@ describe('UploadList', () => {
   })
 
   it('folds a long list once everything is uploaded, and unfolds it', async () => {
+    // Unmeasured (jsdom), a row holds three chips
     renderDs(
       <UploadList
-        items={[item('1'), item('2'), item('3'), item('4')]}
+        items={[item('1'), item('2'), item('3'), item('4'), item('5')]}
         labels={LABELS}
         onRemove={jest.fn()}
         onRetry={jest.fn()}
-        foldedCount={2}
+        isFoldable
       />
     )
-    expect(screen.getAllByRole('listitem')).toHaveLength(5)
-
-    await userEvent.click(screen.getByRole('button', { name: 'Show less' }))
-    expect(screen.getAllByRole('listitem')).toHaveLength(3)
-    const more = screen.getByRole('button', { name: 'Show more (+2)' })
+    expect(screen.getAllByRole('listitem')).toHaveLength(4)
+    const more = screen.getByRole('button', { name: 'Show +2 more' })
     expect(more).toHaveAttribute('aria-expanded', 'false')
 
     await userEvent.click(more)
-    expect(screen.getAllByRole('listitem')).toHaveLength(5)
+    expect(screen.getAllByRole('listitem')).toHaveLength(6)
+    await userEvent.click(screen.getByRole('button', { name: 'Hide 2' }))
+    expect(screen.getAllByRole('listitem')).toHaveLength(4)
+  })
+
+  it('starts folded when it opens with files, and unfolds when one is added', async () => {
+    function Harness(): ReactElement {
+      const [files, setFiles] = useState([
+        item('1'),
+        item('2'),
+        item('3'),
+        item('4')
+      ])
+      return (
+        <>
+          <button
+            type="button"
+            onClick={() => {
+              setFiles(current => [...current, item('5')])
+            }}
+          >
+            Attach
+          </button>
+          <UploadList
+            items={files}
+            labels={LABELS}
+            onRemove={jest.fn()}
+            onRetry={jest.fn()}
+            isFoldable
+          />
+        </>
+      )
+    }
+    renderDs(<Harness />)
+    expect(screen.getAllByRole('listitem')).toHaveLength(4)
+    expect(screen.getByRole('button', { name: 'Show +1 more' })).toBeTruthy()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Attach' }))
+    expect(screen.getAllByRole('listitem')).toHaveLength(6)
+    expect(screen.getByRole('button', { name: 'Hide 2' })).toBeTruthy()
   })
 
   it('does not fold while a file uploads, nor a short list', () => {
     renderDs(
       <UploadList
-        items={[item('1'), item('2'), item('3', 'uploading')]}
+        items={[item('1'), item('2'), item('3'), item('4', 'uploading')]}
         labels={LABELS}
         onRemove={jest.fn()}
         onRetry={jest.fn()}
-        foldedCount={2}
+        isFoldable
       />
     )
     expect(screen.queryByRole('button', { name: /Show/ })).toBe(null)

@@ -492,8 +492,6 @@
       "removed": "Đã gỡ %{name}",
       "retry": "Thử lại %{name}",
       "done": "Đã tải lên",
-      "showLess": "Thu gọn",
-      "showMore": "Xem thêm (+%{count})",
       "uploadingTitle": "Đang tải lên %{smart_count} tệp",
       "hideUploads": "Ẩn danh sách tải lên"
     },
