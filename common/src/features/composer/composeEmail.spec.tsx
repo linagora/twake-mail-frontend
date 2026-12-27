@@ -497,6 +497,50 @@ describe('buildEmail', () => {
     ])
   })
 
+  it('uploads each quoted data: image once, however many times the draft is saved', async () => {
+    // jsdom has no fetch: decode the data: URL as the browser would
+    const originalFetch = globalThis.fetch
+    globalThis.fetch = jest.fn(
+      (url: string | URL | Request): Promise<Response> =>
+        Promise.resolve(
+          new Response(
+            new Blob([url instanceof Request ? url.url : url.toString()], {
+              type: 'image/png'
+            })
+          )
+        )
+    )
+    const server = makeFakeJmapServer()
+    let uploads = 0
+    const counting: FetchFunction = (input, init) => {
+      if (input.includes('/upload/')) uploads += 1
+      return server.fetch(input, init)
+    }
+    const images = new InlineImageStore(
+      makeClient(server, counting),
+      FAKE_ACCOUNT_ID
+    )
+    const quoted = Array.from(
+      { length: 10 },
+      (_, index) =>
+        `<img src="data:image/png;base64,${btoa(`image-${index}`)}">`
+    ).join('')
+    const reply = { ...message, editorHtml: `<p>Hi</p>${quoted}${quoted}` }
+
+    const first = await buildEmail(reply, images, MAILBOX_IDS, 'draft')
+    const second = await buildEmail(reply, images, MAILBOX_IDS, 'draft')
+
+    expect(uploads).toBe(10)
+    expect(images.toJSON()).toHaveLength(10)
+    expect(second.attachments).toEqual(first.attachments)
+    expect(first.attachments).toHaveLength(10)
+    const html = Object.values(second.bodyValues ?? {})
+      .map(part => part.value)
+      .join('')
+    expect(html).not.toContain('data:image')
+    globalThis.fetch = originalFetch
+  })
+
   it('names the client and the language of the UI on every email created', async () => {
     const described = {
       ...message,

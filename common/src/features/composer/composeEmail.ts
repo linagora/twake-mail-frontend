@@ -228,24 +228,42 @@ export function composerMailboxIds(
   }
 }
 
+const DATA_IMAGE_SOURCE = /src="(data:image\/[^"]+)"/g
+/** Uploads of `data:` images running at once */
+const DATA_IMAGE_UPLOADS = 4
+
 /**
  * `data:` images (pasted, or base64 images of a quoted email, CMP-09)
- * become uploaded `cid:` parts, as tmail-flutter does when it sends.
+ * become uploaded `cid:` parts, as tmail-flutter does when it sends. The
+ * store uploads each source once: the next saves reuse its part.
  */
 async function uploadDataImages(
   html: string,
   images: InlineImageStore
 ): Promise<string> {
-  const sources = new Set(
-    Array.from(html.matchAll(/src="(data:image\/[^"]+)"/g), match => match[1])
-  )
-  let result = html
-  for (const source of sources) {
-    if (!source) continue
-    const image = await images.addDataUrl(source)
-    result = result.replaceAll(`src="${source}"`, `src="cid:${image.cid}"`)
+  const sources = Array.from(
+    new Set(
+      Array.from(html.matchAll(DATA_IMAGE_SOURCE), match => match[1] ?? '')
+    )
+  ).filter(source => source !== '')
+  if (sources.length === 0) return html
+  const cids = new Map<string, string>()
+  const queue = [...sources]
+  const uploadNext = async (): Promise<void> => {
+    for (let source = queue.shift(); source; source = queue.shift()) {
+      cids.set(source, (await images.addDataUrl(source)).cid)
+    }
   }
-  return result
+  await Promise.all(
+    Array.from(
+      { length: Math.min(DATA_IMAGE_UPLOADS, sources.length) },
+      uploadNext
+    )
+  )
+  return html.replace(DATA_IMAGE_SOURCE, (whole, source: string) => {
+    const cid = cids.get(source)
+    return cid === undefined ? whole : `src="cid:${cid}"`
+  })
 }
 
 /**

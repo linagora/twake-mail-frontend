@@ -139,7 +139,10 @@
         document
           .querySelector('.fallback-btn')
           .addEventListener('click', function () {
-            window.location.href = window.location.pathname
+            // Anchored to the origin: a path starting with "//" (or "/\")
+            // alone would be a scheme-relative URL, leading off the app
+            window.location.href =
+              window.location.origin + window.location.pathname
           })
       }
 

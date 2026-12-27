@@ -98,6 +98,10 @@
       "show": "Mostra",
       "alwaysShow": "Mostra sempre per questo mittente"
     },
+    "hiddenInlineImages": {
+      "hidden": "%{smart_count} altra immagine non è mostrata |||| Altre %{smart_count} immagini non sono mostrate",
+      "show": "Mostra tutte le immagini"
+    },
     "twpWarning": {
       "levels": {
         "info": "Informazione",

@@ -98,6 +98,10 @@
       "show": "Харуулах",
       "alwaysShow": "Энэ илгээгчийнхийг үргэлж харуулах"
     },
+    "hiddenInlineImages": {
+      "hidden": "Өөр %{smart_count} зураг харуулаагүй",
+      "show": "Бүх зургийг харуулах"
+    },
     "twpWarning": {
       "levels": {
         "info": "Мэдээлэл",

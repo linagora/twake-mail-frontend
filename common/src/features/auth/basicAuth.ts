@@ -6,7 +6,7 @@ import {
   type BasicSessionSharing,
   type SharedBasicSession
 } from './basicSessionSharing'
-import { endLocalSession } from './localSession'
+import { endLocalSession, onSessionEndedElsewhere } from './localSession'
 import {
   ANONYMOUS,
   SIGNED_OUT,
@@ -34,6 +34,11 @@ export interface BasicDependencies {
   fetch: FetchFunction
   /** Hands the session over between tabs; absent, every tab signs in */
   sessionSharing?: BasicSessionSharing | null
+  /**
+   * Ends the session of this tab when another tab signs out
+   * (`onSessionEndedElsewhere`); absent, this tab does not listen
+   */
+  listenSessionEndedElsewhere?: typeof onSessionEndedElsewhere | null
 }
 
 function makeDefaultDependencies(
@@ -41,7 +46,8 @@ function makeDefaultDependencies(
 ): BasicDependencies {
   return {
     fetch: (input, init) => fetch(input, init),
-    sessionSharing: makeBasicSessionSharing(sessionSharingTimeoutMs)
+    sessionSharing: makeBasicSessionSharing(sessionSharingTimeoutMs),
+    listenSessionEndedElsewhere: onSessionEndedElsewhere
   }
 }
 
@@ -160,15 +166,6 @@ export function createBasicAuthService(
     else signIn(session.email, session.authorizationHeader, null)
   }
 
-  if (sessionSharing !== null) {
-    // Lives as long as the page: the service is created once per page
-    sessionSharing.share(getSharedSession)
-    restoreFromOtherTab(sessionSharing).catch((error: unknown) => {
-      console.error('[auth] Cannot get the session of another tab', error)
-      store.setState(ANONYMOUS)
-    })
-  }
-
   async function login(
     username: string,
     password: string
@@ -188,6 +185,23 @@ export function createBasicAuthService(
     authorizationHeader = null
     validatedSession = null
     store.setState(reason === 'signed-out' ? SIGNED_OUT : ANONYMOUS)
+  }
+
+  // Lives as long as the page: the service is created once per page. It
+  // listens before asking the other tabs for their session, so that a
+  // sign-out broadcast while this tab loads moves it to `signed-out` and
+  // the session offered late is dropped (#1450)
+  dependencies.listenSessionEndedElsewhere?.({
+    getState: store.getState,
+    clearLocalSession
+  })
+
+  if (sessionSharing !== null) {
+    sessionSharing.share(getSharedSession)
+    restoreFromOtherTab(sessionSharing).catch((error: unknown) => {
+      console.error('[auth] Cannot get the session of another tab', error)
+      store.setState(ANONYMOUS)
+    })
   }
 
   const service: BasicAuthService = {

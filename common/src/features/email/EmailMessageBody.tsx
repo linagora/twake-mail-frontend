@@ -19,6 +19,7 @@ import { useJmapSession } from '@common/jmap/JmapSessionProvider'
 import { AttachmentList } from './AttachmentList'
 import { BodyLoadErrorBanner } from './BodyLoadErrorBanner'
 import { EmailBodyFrame } from './EmailBodyFrame'
+import { HiddenInlineImagesBanner } from './HiddenInlineImagesBanner'
 import {
   buildEmailDocument,
   findReferencedCids,
@@ -149,6 +150,11 @@ export function EmailMessageBody({
     trustedSender.trust()
     handleShowRemoteContent()
   }
+  const handleShowHiddenInlineImages = (): void => {
+    inlineImages.showAll()
+    // The banner goes away with its button
+    onRemoteContentShown()
+  }
   const handleRetry = (): void => {
     void refetch()
   }
@@ -201,6 +207,12 @@ export function EmailMessageBody({
           className="u-mv-1"
           onShow={handleShowRemoteContent}
           onAlwaysShow={sender ? handleAlwaysShowRemoteContent : null}
+        />
+      ) : null}
+      {inlineImages.hiddenCount > 0 ? (
+        <HiddenInlineImagesBanner
+          count={inlineImages.hiddenCount}
+          onShow={handleShowHiddenInlineImages}
         />
       ) : null}
       {issues.isTruncated ? (

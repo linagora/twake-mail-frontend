@@ -18,15 +18,17 @@ interface BootPage {
 /** Loads index.html with its inline scripts, before the bundle arrives */
 function loadIndexHtml({
   storedLanguage = null,
-  browserLanguages = ['en-US']
+  browserLanguages = ['en-US'],
+  url = 'https://mail.example.com/'
 }: {
   storedLanguage?: string | null
   browserLanguages?: string[]
+  url?: string
 } = {}): BootPage {
   const timers: (() => void)[] = []
   const { window } = new JSDOM(INDEX_HTML, {
     runScripts: 'dangerously',
-    url: 'https://mail.example.com/',
+    url,
     beforeParse(beforeWindow) {
       if (storedLanguage !== null) {
         beforeWindow.localStorage.setItem('lang', storedLanguage)
@@ -92,6 +94,40 @@ describe('index.html boot shell', () => {
 
     expect(bootStatusText(window)).toBe(
       'Todavía cargando. Compruebe su conexión.'
+    )
+  })
+})
+
+describe('index.html fallback page', () => {
+  /** Shows the fallback page, as a promise rejected before React renders */
+  function showFallback(window: DOMWindow): HTMLButtonElement {
+    window.dispatchEvent(new window.Event('unhandledrejection'))
+    const button =
+      window.document.querySelector<HTMLButtonElement>('.fallback-btn')
+    if (button === null) throw new Error('.fallback-btn not found')
+    return button
+  }
+
+  it('reloads the current path without its query nor its hash', () => {
+    const { window } = loadIndexHtml({
+      url: 'https://mail.example.com/inbox#reading'
+    })
+
+    showFallback(window).click()
+
+    // jsdom only follows a navigation within the document: dropping the hash
+    expect(window.location.href).toBe('https://mail.example.com/inbox')
+  })
+
+  it('stays on the origin of the app when the path starts with "//"', () => {
+    const { window } = loadIndexHtml({
+      url: 'https://mail.example.com//evil.example/x#reading'
+    })
+
+    showFallback(window).click()
+
+    expect(window.location.href).toBe(
+      'https://mail.example.com//evil.example/x'
     )
   })
 })

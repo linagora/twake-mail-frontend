@@ -98,6 +98,10 @@
       "show": "Show",
       "alwaysShow": "Always show for this sender"
     },
+    "hiddenInlineImages": {
+      "hidden": "%{smart_count} more image is not shown |||| %{smart_count} more images are not shown",
+      "show": "Show all images"
+    },
     "twpWarning": {
       "levels": {
         "info": "Information",
