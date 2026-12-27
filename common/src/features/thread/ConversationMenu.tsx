@@ -20,7 +20,8 @@ export interface ConversationMenuProps {
 
 /**
  * The "More" menu of the toolbar of a conversation: the actions that apply
- * to every one of its messages (read, star, archive, trash, spam)
+ * to every one of its messages (read, star, archive, trash, move, labels,
+ * spam: `useConversationActions`)
  */
 export function ConversationMenu({
   items

@@ -6,6 +6,7 @@ import { Outlet, Route, useParams } from 'react-router'
 
 import { EmailView } from '@common/features/email/EmailView'
 import { ShortcutsProvider } from '@common/features/shortcuts/ShortcutsProvider'
+import { THREAD_PREFERENCE_STORAGE_KEY } from '@common/features/settings/threadPreference'
 import { HOVER_SHORTCUTS_STORAGE_KEY } from '@common/features/shortcuts/shortcutsSetting'
 import { EmailList } from '@common/features/thread/EmailList'
 import { ListFilterProvider } from '@common/features/thread/ListFilterProvider'
@@ -552,5 +553,141 @@ describe('Email keyboard shortcuts on the hovered row', () => {
         ).toBe(true)
       })
     })
+
+    it('leaves the actions to the hovered row beside an open conversation', async () => {
+      window.localStorage.setItem(HOVER_SHORTCUTS_STORAGE_KEY, 'true')
+      // Conversations on, where this block lists the emails one by one
+      window.localStorage.setItem(THREAD_PREFERENCE_STORAGE_KEY, 'true')
+      const server = makeServer()
+      // "Second" is a reply in the conversation of "First"
+      server.emails.forEach(email => {
+        if (email.id === 'e2') email.threadId = 'thread-e1'
+      })
+      renderSplitScreen(server)
+      await screen.findByTestId('conversation-subject')
+      await screen.findByText('Third')
+      await hoverRow('Third')
+
+      await userEvent.keyboard('s')
+
+      await waitFor(() => {
+        expect(
+          server.emails.find(email => email.id === 'e3')?.keywords.$flagged
+        ).toBe(true)
+      })
+      expect(
+        server.emails.find(email => email.id === 'e1')?.keywords.$flagged
+      ).toBeUndefined()
+    })
+  })
+})
+
+describe('Shortcuts of an open conversation', () => {
+  /** "Second" is a reply in the conversation of "First" */
+  function makeConversationServer(): FakeJmapServer {
+    const server = makeServer()
+    server.emails.forEach(email => {
+      if (email.id === 'e2') email.threadId = 'thread-e1'
+    })
+    return server
+  }
+
+  const mailboxesOf = (
+    server: FakeJmapServer,
+    id: string
+  ): Record<string, true> | undefined =>
+    server.emails.find(email => email.id === id)?.mailboxIds
+
+  it('archives the whole conversation with e, as its menu, and goes back to the list', async () => {
+    const server = makeConversationServer()
+    renderMailScreen(server, '/mailbox/mailbox-inbox/email/e1')
+    await screen.findByTestId('conversation-subject')
+
+    await userEvent.keyboard('e')
+
+    await waitFor(() => {
+      expect(mailboxesOf(server, 'e2')).toEqual({ 'mailbox-archive': true })
+    })
+    expect(mailboxesOf(server, 'e1')).toEqual({ 'mailbox-archive': true })
+    expect(mailboxesOf(server, 'e3')).toEqual({ 'mailbox-inbox': true })
+    expect(await screen.findByText('Third')).toBeVisible()
+    expect(screen.queryByTestId('conversation-view')).toBe(null)
+  })
+
+  it('moves only its messages of the folder: the reply sent stays in Sent', async () => {
+    const server = makeConversationServer()
+    // "Third" joins the conversation too, in the Inbox: # trashes it with
+    // "First", not only the message open
+    server.updateEmail('e2', { mailboxIds: { 'mailbox-sent': true } })
+    server.emails.forEach(email => {
+      if (email.id === 'e3') email.threadId = 'thread-e1'
+    })
+    renderMailScreen(server, '/mailbox/mailbox-inbox/email/e1')
+    await screen.findByTestId('conversation-subject')
+
+    await userEvent.keyboard('#')
+
+    await waitFor(() => {
+      expect(mailboxesOf(server, 'e3')).toEqual({ 'mailbox-trash': true })
+    })
+    expect(mailboxesOf(server, 'e1')).toEqual({ 'mailbox-trash': true })
+    expect(mailboxesOf(server, 'e2')).toEqual({ 'mailbox-sent': true })
+  })
+
+  it('takes the star off every message with s when one of them is starred, as from its row', async () => {
+    const server = makeConversationServer()
+    server.updateEmail('e2', { keywords: { $seen: true, $flagged: true } })
+    renderMailScreen(server, '/mailbox/mailbox-inbox/email/e1')
+    await screen.findByTestId('conversation-subject')
+
+    await userEvent.keyboard('s')
+
+    await waitFor(() => {
+      expect(server.emails.find(email => email.id === 'e2')?.keywords).toEqual({
+        $seen: true
+      })
+    })
+    expect(server.emails.find(email => email.id === 'e1')?.keywords).toEqual({
+      $seen: true
+    })
+  })
+
+  it('stars every message with s, and marks them unread with u', async () => {
+    const server = makeConversationServer()
+    renderMailScreen(server, '/mailbox/mailbox-inbox/email/e1')
+    await screen.findByTestId('conversation-subject')
+    const keywordsOf = (id: string): Record<string, true> | undefined =>
+      server.emails.find(email => email.id === id)?.keywords
+
+    await userEvent.keyboard('s')
+
+    await waitFor(() => {
+      expect(keywordsOf('e2')).toEqual({ $seen: true, $flagged: true })
+    })
+    expect(keywordsOf('e1')).toEqual({ $seen: true, $flagged: true })
+
+    await userEvent.keyboard('u')
+
+    await waitFor(() => {
+      expect(keywordsOf('e2')).toEqual({ $flagged: true })
+    })
+    expect(keywordsOf('e1')).toEqual({ $flagged: true })
+    expect(keywordsOf('e3')).toEqual({ $seen: true })
+    // As an email left unread, it closes
+    expect(await screen.findByText('Third')).toBeVisible()
+  })
+
+  it('archives the email opened with e while its conversation failed to load', async () => {
+    const server = makeConversationServer()
+    server.methodErrors.set('Thread/get', 'serverFail')
+    renderMailScreen(server, '/mailbox/mailbox-inbox/email/e1')
+    await screen.findByTestId('email-view-error')
+
+    await userEvent.keyboard('e')
+
+    await waitFor(() => {
+      expect(mailboxesOf(server, 'e1')).toEqual({ 'mailbox-archive': true })
+    })
+    expect(mailboxesOf(server, 'e2')).toEqual({ 'mailbox-inbox': true })
   })
 })

@@ -240,6 +240,7 @@
     "markAsSpam": "Đánh dấu là spam",
     "deletePermanently": "Xoá vĩnh viễn hội thoại",
     "notSpam": "Xoá hội thoại khỏi thư mục Spam",
+    "moveTo": "Di chuyển hội thoại",
     "selection": {
       "count": "Đã chọn %{smart_count}",
       "selectAll": "Chọn tất cả",

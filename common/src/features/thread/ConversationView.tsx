@@ -1,12 +1,3 @@
-import {
-  Archive,
-  Email,
-  EmailOpen,
-  Spam,
-  Star,
-  StarOutline,
-  Trash
-} from '@linagora/twake-icons'
 import { Box } from '@linagora/twake-mui'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -18,7 +9,6 @@ import {
   type ReactElement
 } from 'react'
 
-import { NotSpam } from '@/ds/FlutterIcons/FlutterIcons'
 import { EmailSubject } from '@/ds/EmailSubject/EmailSubject'
 import { EmailSubjectBar } from '@/ds/EmailSubject/EmailSubjectBar'
 import { MessageThread } from '@/ds/MessageThread/MessageThread'
@@ -31,7 +21,7 @@ import { ReadingLoadingView } from '@common/features/email/ReadingLoadingView'
 import { ReadingNotFoundView } from '@common/features/email/ReadingNotFoundView'
 import { ReadingToolbar } from '@common/features/email/ReadingToolbar'
 import type { EmailViewNavigation } from '@common/features/email/useEmailViewShortcuts'
-import { FLAGGED, hasKeyword, SEEN } from '@common/features/email/keywords'
+import { hasKeyword, SEEN } from '@common/features/email/keywords'
 import {
   findMailboxIdByRole,
   findTeamHomeId
@@ -39,15 +29,9 @@ import {
 import type { MailboxSummary } from '@common/features/mailbox/queries'
 import { useMailboxes } from '@common/features/mailbox/useMailboxes'
 import type { EmailActionId } from '@common/features/emailActions/emailActionItems'
-import {
-  useEmailActions,
-  type EmailActionName
-} from '@common/features/emailActions/useEmailActions'
-import {
-  deletesForever,
-  useRemoveEmails
-} from '@common/features/emailActions/useRemoveEmails'
+import { useEmailActions } from '@common/features/emailActions/useEmailActions'
 import { EmailLabels } from '@common/features/labels/EmailLabels'
+import { useShortcuts } from '@common/features/shortcuts/ShortcutsProvider'
 import { useSpaceScrollRef } from '@common/features/teamMailboxEmbed/SpaceScrollContext'
 import { useTeamMailboxRoot } from '@common/features/teamMailboxEmbed/TeamMailboxEmbedContext'
 import { hasTeamFolder } from '@common/features/teamMailboxEmbed/teamMailbox'
@@ -55,7 +39,7 @@ import { useI18n } from '@common/i18n/useI18n'
 import { useJmapClient } from '@common/jmap/JmapClientProvider'
 import { useJmapSession } from '@common/jmap/JmapSessionProvider'
 
-import { ConversationMenu, type ConversationMenuItem } from './ConversationMenu'
+import { ConversationMenu } from './ConversationMenu'
 import { ConversationMessage } from './ConversationMessage'
 import { ConversationReplyBar } from './ConversationReplyBar'
 import { pickTargetMessageId } from './conversationTarget'
@@ -70,6 +54,9 @@ import {
   withoutSentAndDrafts,
   withoutTeamCopies
 } from './threadSummary'
+import { useConversationActions } from './useConversationActions'
+import { hoveredEmailId } from './hoveredEmailRow'
+import { focusedEmailId } from './useEmailListShortcuts'
 
 /** Shown expanded when the conversation opens: unread, last, opened */
 function initiallyExpanded(
@@ -103,6 +90,7 @@ interface ConversationContentProps {
   mailboxId: string | null
   /** That folder, null from search results or before the folders load */
   mailbox: MailboxSummary | null
+  mailboxes: readonly MailboxSummary[]
   /** Opened from the row of a list, not from a result or a link */
   fromList: boolean
   /** The Sent mailbox and the address of the user: their own are not news */
@@ -112,6 +100,7 @@ interface ConversationContentProps {
   isTeam: boolean
   onBack: () => void
   navigation?: EmailViewNavigation
+  onShortcutsShown?: (isShown: boolean) => void
 }
 
 function ConversationContent({
@@ -120,12 +109,14 @@ function ConversationContent({
   openedId,
   mailboxId,
   mailbox,
+  mailboxes,
   fromList,
   sentId,
   ownAddress,
   isTeam,
   onBack,
-  navigation = NO_NAVIGATION
+  navigation = NO_NAVIGATION,
+  onShortcutsShown
 }: ConversationContentProps): ReactElement {
   const { t } = useI18n()
   const spaceScrollRef = useSpaceScrollRef()
@@ -144,7 +135,6 @@ function ConversationContent({
   const countId = `${headerId}-count`
   const subjectRef = useRef<HTMLHeadingElement>(null)
   const { run } = useEmailActions()
-  const removeEmails = useRemoveEmails()
   const subject = emails[emails.length - 1]?.subject ?? ''
   const isSingle = emails.length === 1
   useDocumentTitle(subject)
@@ -155,8 +145,6 @@ function ConversationContent({
       isReceivedFromOthers(email, sentId, ownAddress)
   )
   const lastArrived = arrived[arrived.length - 1] ?? null
-  const isRead = emails.every(email => hasKeyword(email, SEEN))
-  const isStarred = emails.every(email => hasKeyword(email, FLAGGED))
 
   // The unread messages are expanded, hence read: in one request. The ref
   // keeps the effect, run twice in development, from sending it twice
@@ -234,113 +222,51 @@ function ConversationContent({
     if (id === 'delete-permanently') handleFocusSubject()
   }
 
-  // The actions apply to every message the conversation shows, its side
-  // (tmail-flutter ADR 0068), with the toasts, undo and retry of the email
-  // actions
-  const runOnAll = (action: EmailActionName): void => {
-    void run({ action, emails, mailboxId: null })
-  }
+  // A move answered once the user opened another email: it stays open
+  const isMountedRef = useRef(false)
+  useEffect(() => {
+    isMountedRef.current = true
+    return () => {
+      isMountedRef.current = false
+    }
+  }, [])
 
-  // Marked unread, it collapses, as in tmail-flutter: the messages are left
-  // to read again
-  const handleToggleRead = (): void => {
-    if (isRead) setExpanded(new Set())
-    runOnAll(isRead ? 'markAsUnread' : 'markAsRead')
-  }
-
-  const handleToggleStar = (): void => {
-    runOnAll(isStarred ? 'unstar' : 'star')
-  }
-
-  // The conversation leaves the folder: back to the list
-  const handleMove = (action: EmailActionName) => (): void => {
-    // Leaves once, not again when the messages leave the folder
+  // Leaves once, not again when the messages leave the folder
+  const leave = (): void => {
     wasInMailboxRef.current = false
-    void run({ action, emails: movedEmails, mailboxId })
     onBack()
   }
-
-  // In the folder it is shown from, as the menus of a message: out of Spam
-  // there, deleted forever in Trash, Spam and Drafts (with a confirmation),
-  // to Spam from neither Spam nor Drafts. Team mailboxes have neither
-  // Archive nor Spam: a shared email does not go to the personal folders of
-  // a member. Their Trash is the one of their team mailbox (useEmailActions)
-  const role = mailbox?.role ?? null
-  const isSpam = role === 'junk'
-  const handleDeleteForever = (): void => {
-    // Once deleted, the conversation is gone: ConversationView goes back
-    void removeEmails(emails, mailboxId)
-  }
-  const moves: ConversationMenuItem[] = [
-    ...(isSpam
-      ? [
-          {
-            id: 'not-spam',
-            label: t('thread.notSpam'),
-            icon: NotSpam,
-            onSelect: handleMove('markAsNotSpam'),
-            'data-testid': 'conversation-not-spam'
-          }
-        ]
-      : []),
-    ...(isTeam
-      ? []
-      : [
-          {
-            id: 'archive',
-            label: t('thread.archive'),
-            icon: Archive,
-            onSelect: handleMove('archive'),
-            'data-testid': 'conversation-archive'
-          }
-        ]),
-    deletesForever(mailbox)
-      ? {
-          id: 'delete-permanently',
-          label: t('thread.deletePermanently'),
-          icon: Trash,
-          onSelect: handleDeleteForever,
-          'data-testid': 'conversation-delete-permanently'
-        }
-      : {
-          id: 'moveToTrash',
-          label: t('thread.moveToTrash'),
-          icon: Trash,
-          onSelect: handleMove('moveToTrash'),
-          'data-testid': 'conversation-move-to-trash'
-        },
-    ...(isTeam || isSpam || role === 'drafts'
-      ? []
-      : [
-          {
-            id: 'markAsSpam',
-            label: t('thread.markAsSpam'),
-            icon: Spam,
-            onSelect: handleMove('markAsSpam'),
-            'data-testid': 'conversation-mark-as-spam'
-          }
-        ])
-  ]
-
-  const readLabel = t(isRead ? 'email.markAsUnread' : 'email.markAsRead')
-  const starLabel = t(isStarred ? 'email.unstar' : 'email.star')
-  const menuItems: ConversationMenuItem[] = [
-    {
-      id: 'toggle-seen',
-      label: readLabel,
-      icon: isRead ? Email : EmailOpen,
-      onSelect: handleToggleRead,
-      'data-testid': 'conversation-toggle-seen'
+  const { menuItems, shortcuts } = useConversationActions({
+    emails,
+    movedEmails,
+    mailboxId,
+    mailbox,
+    mailboxes,
+    isTeam,
+    onLeave: leave,
+    onLeaveUnlessGone: () => {
+      if (isMountedRef.current && wasInMailboxRef.current) leave()
     },
-    {
-      id: 'toggle-star',
-      label: starLabel,
-      icon: isStarred ? Star : StarOutline,
-      onSelect: handleToggleStar,
-      'data-testid': 'conversation-toggle-star'
-    },
-    ...moves
-  ]
+    onBack,
+    onCollapseAll: () => {
+      setExpanded(new Set())
+    }
+  })
+  // As the menu, on the whole conversation, unless the focus is in the list
+  // beside it; reply and forward stay on the message (useEmailViewShortcuts)
+  // A row of the list beside it under the mouse pointer takes them, as
+  // beside an open email ("shortcuts on the hovered row")
+  useShortcuts(
+    shortcuts,
+    () => focusedEmailId() === null && hoveredEmailId() === null
+  )
+  useEffect(() => {
+    onShortcutsShown?.(true)
+    return () => {
+      onShortcutsShown?.(false)
+    }
+  }, [onShortcutsShown])
+
   const lastSender = lastArrived?.from?.[0] ?? null
 
   return (
@@ -440,6 +366,11 @@ export interface ConversationViewProps {
   onBack: () => void
   /** The previous and next email of the folder, for the toolbar */
   navigation?: EmailViewNavigation
+  /**
+   * Its shortcuts on the whole conversation are shown, or no longer (while
+   * it loads or failed to, those of the email opened stay)
+   */
+  onShortcutsShown?: (isShown: boolean) => void
 }
 
 /**
@@ -457,7 +388,8 @@ export function ConversationView({
   mailboxId = null,
   fromList = false,
   onBack,
-  navigation = NO_NAVIGATION
+  navigation = NO_NAVIGATION,
+  onShortcutsShown
 }: ConversationViewProps): ReactElement {
   const { t } = useI18n()
   const client = useJmapClient()
@@ -579,12 +511,14 @@ export function ConversationView({
       mailbox={
         mailboxList.find(candidate => candidate.id === mailboxId) ?? null
       }
+      mailboxes={mailboxList}
       fromList={fromList}
       sentId={sentId}
       ownAddress={mailAddress}
       isTeam={emails.some(email => findTeamHomeId(mailboxList, email) !== null)}
       onBack={onBack}
       navigation={navigation}
+      onShortcutsShown={onShortcutsShown}
     />
   )
 }

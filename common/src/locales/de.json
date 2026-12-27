@@ -240,6 +240,7 @@
     "markAsSpam": "Als Spam markieren",
     "deletePermanently": "Unterhaltung endgültig löschen",
     "notSpam": "Unterhaltung aus dem Spam entfernen",
+    "moveTo": "Unterhaltung verschieben",
     "selection": {
       "count": "%{smart_count} ausgewählt",
       "selectAll": "Alles auswählen",

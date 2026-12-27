@@ -240,6 +240,7 @@
     "markAsSpam": "Marquer comme indésirable",
     "deletePermanently": "Supprimer définitivement la conversation",
     "notSpam": "Retirer la conversation des indésirables",
+    "moveTo": "Déplacer la conversation",
     "selection": {
       "count": "%{smart_count} sélectionné |||| %{smart_count} sélectionnés",
       "selectAll": "Tout sélectionner",

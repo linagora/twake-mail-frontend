@@ -660,3 +660,24 @@ Decisions taken on Mail, oldest first. The log starts on 2026-11-20 with the rec
 - Decided by: Crash-- (CTO), 2026-12-20.
 - Why: jsdom 31 has its own CSS engine; the audit of 2026-12-11 measured 19 % less CPU on ComposerForm and `getByRole` ten times faster than jsdom 30.
 - Scope: the unit tests.
+
+## 2026-12-17, [UX] The shortcuts of an open conversation act on all of it, as its menu
+
+- Decision: with conversations on, `e`, `#` (Delete, Backspace), `s`, `q` and `u` in an open conversation act on the same messages as the matching item of its "More" menu: archive, Trash (or delete forever in Trash, Spam and Drafts) on its messages of the folder (`inStartFolder`), out of a folder without the sent ones and the drafts (`withoutSentAndDrafts`); star, read and unread on every message of the side shown. `u` still goes back to the list. `r`, `R` and `f` still answer the message opened. With conversations off, nothing changes: one email. The menu and the shortcuts take their actions from one hook, `useConversationActions`.
+- Decided by: agent (thread view benchmark session), to be confirmed
+- Why: the shortcuts acted on the opened message only, while the menu of the same view and the same keys on a row of the list act on the whole conversation, as in Gmail, Outlook and Fastmail.
+- Scope: `useConversationActions`, `ConversationView`, `useEmailViewShortcuts` (`isConversation`).
+
+## 2026-12-17, [UX] The menu of an open conversation moves it and labels it
+
+- Decision: the "More" menu of an open conversation adds "Move the conversation", which opens the folder picker and moves its messages of the folder (`inStartFolder`, as Archive; out of a folder without the sent ones and the drafts), then goes back to the list; and "Label as", the label dialog of the email menus, which adds and takes off labels on every message of the side shown. Both only where the email menus offer them (rights of the folders, labels available).
+- Decided by: agent (thread view benchmark session), to be confirmed
+- Why: moving and labelling a conversation was possible from its row in the list, and message by message, but not from the conversation itself.
+- Scope: `useConversationActions`, key `thread.moveTo` in every locale, test ids `conversation-move` and `conversation-label-as`.
+
+## 2026-12-22, [UX] A conversation is starred when one of its messages is, open or in the list
+
+- Decision: an open conversation is starred as soon as one of its messages is, as its row in the list and the list shortcuts already say (`useEmailListShortcuts`): its menu then offers "Unstar", and `s` or that item takes the star off every message of the side shown; with none starred, they star them all. The star of a message, in its row of the conversation, still stars that message alone.
+- Decided by: Zoé, 2026-12-22 ("ok, partons sur A également"), after the review of Crash-- (CTO) on [#1398](https://github.com/linagora/twake-mail-frontend/pull/1398)
+- Why: the open conversation checked that every message was starred, the list that one was: on a partly starred conversation, `s` took the star off from the list and put it on from the open conversation.
+- Scope: `useConversationActions`. Completes the [entry on the shortcuts of an open conversation](#2026-12-17-ux-the-shortcuts-of-an-open-conversation-act-on-all-of-it-as-its-menu).
