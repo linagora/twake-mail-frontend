@@ -26,6 +26,10 @@ import { TeamMailboxEmbedProvider } from '@common/features/teamMailboxEmbed/Team
 import { TeamMailboxPane } from '@common/layout/TeamMailboxPane'
 
 import { ConversationView } from './ConversationView'
+import {
+  CONVERSATION_PAGE_SIZE,
+  MAX_EXPANDED_UNREAD
+} from './conversationWindow'
 import { patchConversation } from './patchConversation'
 import { conversationKeys, type ConversationData } from './queries'
 
@@ -385,6 +389,90 @@ describe('ConversationView', () => {
       expect(server.emails.find(email => email.id === 'b')?.keywords).toEqual({
         $seen: true
       })
+    })
+  })
+
+  describe('a conversation an outside sender filled with unread replies (#1446)', () => {
+    const COUNT = 500
+
+    function makeLongServer(isSeen = false): FakeJmapServer {
+      return makeFakeJmapServer({
+        emails: Array.from({ length: COUNT }, (_, index) =>
+          makeEmailWithBody(
+            {
+              id: `m${index}`,
+              threadId: THREAD,
+              subject: 'Flood',
+              preview: `Preview m${index}`,
+              receivedAt: new Date(
+                Date.UTC(2026, 9, 1) + index * 60_000
+              ).toISOString(),
+              keywords: isSeen ? { $seen: true } : {},
+              from: [{ name: `Sender ${index}`, email: 'spam@example.com' }]
+            },
+            { text: `Body of m${index}` }
+          )
+        )
+      })
+    }
+
+    /** The bodies asked: one `Email/get` of body values per message */
+    function bodyRequests(server: FakeJmapServer): number {
+      return server.requests.flatMap(request =>
+        request.methodCalls.filter(
+          ([name, args]) =>
+            name === 'Email/get' && args.fetchHTMLBodyValues === true
+        )
+      ).length
+    }
+
+    it(`mounts a window of it, loads and reads ${MAX_EXPANDED_UNREAD} unread bodies and the last one`, async () => {
+      const server = makeLongServer()
+      await renderConversation(server, { emailId: 'm0', fromList: true })
+
+      expect(screen.getByText(`${COUNT} messages`)).toBeInTheDocument()
+      expect(screen.getAllByTestId('conversation-message')).toHaveLength(
+        MAX_EXPANDED_UNREAD + CONVERSATION_PAGE_SIZE
+      )
+      const expanded = screen
+        .getAllByTestId('conversation-message-toggle')
+        .filter(toggle => toggle.getAttribute('aria-expanded') === 'true')
+      expect(expanded).toHaveLength(MAX_EXPANDED_UNREAD + 1)
+      expect(
+        screen.getByRole('button', {
+          name: `${COUNT - MAX_EXPANDED_UNREAD - CONVERSATION_PAGE_SIZE} more messages`
+        })
+      ).toBeVisible()
+      await waitFor(() => {
+        expect(
+          server.emails.filter(email => email.keywords.$seen === true)
+        ).toHaveLength(MAX_EXPANDED_UNREAD + 1)
+      })
+      expect(bodyRequests(server)).toBeLessThanOrEqual(MAX_EXPANDED_UNREAD + 1)
+    })
+
+    it('shows a page more of its messages at a time, the first of them focused', async () => {
+      const user = userEvent.setup()
+      await renderConversation(makeLongServer(true), { emailId: 'm0' })
+      const hidden = COUNT - 1 - CONVERSATION_PAGE_SIZE
+
+      await user.click(
+        screen.getByRole('button', { name: `${hidden} more messages` })
+      )
+
+      expect(screen.getAllByTestId('conversation-message')).toHaveLength(
+        1 + 2 * CONVERSATION_PAGE_SIZE
+      )
+      expect(
+        screen.getByRole('button', {
+          name: `${hidden - CONVERSATION_PAGE_SIZE} more messages`
+        })
+      ).toBeVisible()
+      const firstRevealed = COUNT - 2 * CONVERSATION_PAGE_SIZE
+      expect(toggle(new RegExp(`Sender ${firstRevealed}(?!\\d)`))).toHaveFocus()
+      expect(
+        toggle(new RegExp(`Sender ${firstRevealed}(?!\\d)`))
+      ).toHaveAttribute('aria-expanded', 'false')
     })
   })
 

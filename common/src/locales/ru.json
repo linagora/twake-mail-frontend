@@ -234,6 +234,7 @@
       "select": "Выбор"
     },
     "messageCount": "%{smart_count} сообщение |||| %{smart_count} сообщения |||| %{smart_count} сообщений",
+    "moreMessages": "Ещё %{smart_count} сообщение |||| Ещё %{smart_count} сообщения |||| Ещё %{smart_count} сообщений",
     "messages": "Сообщения беседы",
     "actions": "Действия с беседой",
     "messageActions": "Действия с сообщением от %{name}, %{date}",

@@ -234,6 +234,7 @@
       "select": "Sélection"
     },
     "messageCount": "%{smart_count} message |||| %{smart_count} messages",
+    "moreMessages": "%{smart_count} autre message |||| %{smart_count} autres messages",
     "messages": "Messages de la conversation",
     "actions": "Actions sur la conversation",
     "messageActions": "Actions sur le message de %{name}, %{date}",

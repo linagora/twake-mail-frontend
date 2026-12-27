@@ -9,7 +9,7 @@ import {
   type FakeJmapServer
 } from '@common/testing/fakeJmapServer'
 
-import { getInChunks } from './maxObjectsInGet'
+import { getInChunks, MAX_CHUNKS_IN_FLIGHT } from './maxObjectsInGet'
 
 function makeClient(server: FakeJmapServer): JmapClient {
   return createClient({
@@ -103,6 +103,38 @@ describe('getInChunks', () => {
 
     expect(found.list).toHaveLength(50)
     expect(idsPerRequest(server)).toEqual([50, 25, 25])
+  })
+
+  it(`keeps at most ${MAX_CHUNKS_IN_FLIGHT} requests in flight, however many chunks (#1446)`, async () => {
+    const emails = makeIds(500).map(id => makeEmail({ id }))
+    const server = makeFakeJmapServer({ emails, maxObjectsInGet: 10 })
+    let inFlight = 0
+    let mostInFlight = 0
+    const client = createClient({
+      sessionUrl: FAKE_SESSION_URL,
+      fetch: async (input, init) => {
+        inFlight += 1
+        mostInFlight = Math.max(mostInFlight, inFlight)
+        await new Promise(resolve => setTimeout(resolve, 1))
+        try {
+          return await server.fetch(input, init)
+        } finally {
+          inFlight -= 1
+        }
+      },
+      methodCapabilities: METHOD_CAPABILITIES
+    })
+
+    const found = await getIds(
+      client,
+      emails.map(email => email.id)
+    )
+
+    expect(found.list.map(email => email.id)).toEqual(
+      emails.map(email => email.id)
+    )
+    expect(idsPerRequest(server)).toHaveLength(50)
+    expect(mostInFlight).toBe(MAX_CHUNKS_IN_FLIGHT)
   })
 
   it('asks one call for no id', async () => {

@@ -234,6 +234,7 @@
       "select": "Сонголт"
     },
     "messageCount": "%{smart_count} мессеж |||| %{smart_count} мессеж",
+    "moreMessages": "Өөр %{smart_count} мессеж |||| Өөр %{smart_count} мессеж",
     "messages": "Харилцан ярианы мессежүүд",
     "actions": "Харилцан ярианы үйлдлүүд",
     "messageActions": "%{name}-н %{date}-ны мессежийн үйлдлүүд",

@@ -681,3 +681,10 @@ Decisions taken on Mail, oldest first. The log starts on 2026-11-20 with the rec
 - Decided by: chibenwa, [#1448](https://github.com/linagora/twake-mail-frontend/issues/1448)
 - Why: each fitted root costs several synchronous layouts of the whole email on the main thread of the app: an email of thousands of wide tables froze the tab at each display, resize and image load.
 - Scope: the reading pane, email bodies.
+
+## 2026-12-27, [UX] A long conversation shows a window of its messages
+
+- Decision: a conversation expands, when it opens, its first 5 unread messages at most, its last message and the one opened; only those are read. It shows its first message, its last 20 and the expanded ones; the others wait in the list behind "N more messages", each click showing the next 20 (those closest to the messages below), the focus on the first of them. Replies arriving while it is open are always shown. The `/get` of ids cut in chunks of `maxObjectsInGet` sends 3 requests at a time at most. A button rather than an infinite scroll: inserting messages above the one read would, with the scroll anchoring of the browsers, keep the trigger in view and load the whole conversation.
+- Decided by: chibenwa, [#1446](https://github.com/linagora/twake-mail-frontend/issues/1446) (a window loaded on demand); the button rather than an infinite scroll, and the sizes, are choices of its fix, to confirm
+- Why: an outside sender can fill a conversation with hundreds of unread replies; expanding and rendering them all froze the tab and loaded the server. tmail-flutter loads a long conversation in segments too.
+- Scope: desktop and mobile, conversation view; every `/get` in chunks. The email list in conversation mode still reads every member of its threads: left for its own change.

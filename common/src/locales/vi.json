@@ -234,6 +234,7 @@
       "select": "Chọn"
     },
     "messageCount": "%{smart_count} thư",
+    "moreMessages": "%{smart_count} thư khác",
     "messages": "Các thư trong hội thoại",
     "actions": "Thao tác với hội thoại",
     "messageActions": "Thao tác với thư từ %{name}, %{date}",

@@ -22,6 +22,7 @@ import { NotSpam } from '@/ds/FlutterIcons/FlutterIcons'
 import { EmailSubject } from '@/ds/EmailSubject/EmailSubject'
 import { EmailSubjectBar } from '@/ds/EmailSubject/EmailSubjectBar'
 import { MessageThread } from '@/ds/MessageThread/MessageThread'
+import { MessageThreadGap } from '@/ds/MessageThread/MessageThreadGap'
 import { SecondaryText } from '@/ds/SecondaryText/SecondaryText'
 import { ReadingPane } from '@/ds/ReadingPane/ReadingPane'
 import { useDocumentTitle } from '@common/app/DocumentTitleProvider'
@@ -59,6 +60,12 @@ import { ConversationMenu, type ConversationMenuItem } from './ConversationMenu'
 import { ConversationMessage } from './ConversationMessage'
 import { ConversationReplyBar } from './ConversationReplyBar'
 import { pickTargetMessageId } from './conversationTarget'
+import {
+  conversationSlots,
+  initiallyExpanded,
+  initiallyShown,
+  revealedOfGap
+} from './conversationWindow'
 import { conversationQueryOptions, type EmailListItemData } from './queries'
 import {
   getFolderSides,
@@ -70,20 +77,6 @@ import {
   withoutSentAndDrafts,
   withoutTeamCopies
 } from './threadSummary'
-
-/** Shown expanded when the conversation opens: unread, last, opened */
-function initiallyExpanded(
-  emails: readonly EmailListItemData[],
-  openedId: string
-): Set<string> {
-  const expanded = new Set(
-    emails.filter(email => !hasKeyword(email, SEEN)).map(email => email.id)
-  )
-  const last = emails[emails.length - 1]
-  if (last) expanded.add(last.id)
-  expanded.add(openedId)
-  return expanded
-}
 
 const NO_NAVIGATION: EmailViewNavigation = {
   openPrevious: null,
@@ -138,6 +131,21 @@ function ConversationContent({
   const [targetId] = useState(() =>
     pickTargetMessageId(emails, openedId, fromList)
   )
+  // The messages shown: those of the window it opened with, those shown
+  // since from its gaps, and those arrived since; a long conversation does
+  // not mount them all (#1446)
+  const [shownIds, setShownIds] = useState(() =>
+    initiallyShown(emails, [...expanded, targetId])
+  )
+  // The first message a gap showed, focused once mounted
+  const [revealedId, setRevealedId] = useState<string | null>(null)
+  const isShown = (emailId: string): boolean =>
+    shownIds.has(emailId) || !initialIds.has(emailId)
+  const handleReveal = (ids: readonly string[]) => (): void => {
+    const revealed = revealedOfGap(ids)
+    setShownIds(current => new Set([...current, ...revealed]))
+    setRevealedId(revealed[0] ?? null)
+  }
   // Read with the header of the target: the subject and the count, not the labels
   const headerId = useId()
   const subjectId = `${headerId}-subject`
@@ -391,22 +399,34 @@ function ConversationContent({
         </SecondaryText>
       </EmailSubjectBar>
       <MessageThread label={t('thread.messages')} data-testid="conversation">
-        {emails.map(email => (
-          <ConversationMessage
-            key={email.id}
-            email={email}
-            // Alone, a message stays expanded, even marked unread
-            isExpanded={isSingle || expanded.has(email.id)}
-            onToggle={handleToggle}
-            isCollapsible={!isSingle}
-            openedMailboxId={mailboxId}
-            onAction={handleMessageAction}
-            onRemoteContentShown={handleFocusSubject}
-            isTarget={email.id === targetId}
-            describedById={`${subjectId} ${countId}`}
-            revealedHeading={email.id === emails[0]?.id ? subjectRef : null}
-          />
-        ))}
+        {conversationSlots(emails, isShown).map(slot =>
+          slot.kind === 'gap' ? (
+            <MessageThreadGap
+              key={`gap-${slot.key}`}
+              label={t('thread.moreMessages', { smart_count: slot.ids.length })}
+              onReveal={handleReveal(slot.ids)}
+              data-testid="conversation-more-messages"
+            />
+          ) : (
+            <ConversationMessage
+              key={slot.email.id}
+              email={slot.email}
+              // Alone, a message stays expanded, even marked unread
+              isExpanded={isSingle || expanded.has(slot.email.id)}
+              onToggle={handleToggle}
+              isCollapsible={!isSingle}
+              openedMailboxId={mailboxId}
+              onAction={handleMessageAction}
+              onRemoteContentShown={handleFocusSubject}
+              isTarget={slot.email.id === targetId}
+              isFocusedOnMount={slot.email.id === revealedId}
+              describedById={`${subjectId} ${countId}`}
+              revealedHeading={
+                slot.email.id === emails[0]?.id ? subjectRef : null
+              }
+            />
+          )
+        )}
       </MessageThread>
       {/* Always mounted: a live region only announces changes */}
       <Box
@@ -445,8 +465,10 @@ export interface ConversationViewProps {
 /**
  * An email shown with its whole conversation, when the "Thread" setting is
  * on (`Thread/get`, then the `Email/get` of its emails), the oldest first.
- * Unread messages, the last one and the one opened are expanded (and the
- * unread ones marked read, in one request), the others collapsed; a reply
+ * Its first unread messages (a few), the last one and the one opened are
+ * expanded (and the unread ones marked read, in one request), the others
+ * collapsed. A long one shows its first message and its last ones, the
+ * others behind "N more messages" (conversationWindow); a reply
  * arriving while it is open joins it collapsed (push) and is announced.
  * It opens scrolled to, and focused on, the header of the message to read;
  * on the first message, the subject stays in view above it.
