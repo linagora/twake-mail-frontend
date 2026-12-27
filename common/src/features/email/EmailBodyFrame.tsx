@@ -161,7 +161,9 @@ export function EmailBodyFrame({
 }: EmailBodyFrameProps): ReactElement {
   const { t } = useI18n()
   const frameRef = useRef<HTMLIFrameElement>(null)
-  const observerRef = useRef<ResizeObserver | null>(null)
+  // Stops the observer and the pending refit of the document shown: one of a
+  // replaced document would measure detached content
+  const retireRef = useRef<() => void>(() => undefined)
   const onMailtoLinkRef = useRef(onMailtoLink)
   const [height, setHeight] = useState(MIN_HEIGHT)
   const [link, setLink] = useState<{ href: string; rect: LinkRect } | null>(
@@ -172,7 +174,12 @@ export function EmailBodyFrame({
     onMailtoLinkRef.current = onMailtoLink
   }, [onMailtoLink])
 
-  useEffect(() => () => observerRef.current?.disconnect(), [])
+  useEffect(
+    () => () => {
+      retireRef.current()
+    },
+    []
+  )
 
   // Loaded from a blob: URL rather than `srcdoc`: Chromium sends the origin
   // of the app as referrer for the CSS images of a srcdoc frame, whatever
@@ -185,13 +192,14 @@ export function EmailBodyFrame({
     )
     frame.src = objectUrl
     return () => {
+      retireRef.current()
       URL.revokeObjectURL(objectUrl)
     }
   }, [document])
 
   const handleLoad = (): void => {
-    observerRef.current?.disconnect()
-    observerRef.current = null
+    retireRef.current()
+    retireRef.current = () => undefined
     const frame = frameRef.current
     const frameDocument = frame?.contentDocument
     const content = frameDocument?.getElementById(EMAIL_CONTENT_ID)
@@ -267,7 +275,11 @@ export function EmailBodyFrame({
       measure()
     })
     observer.observe(content)
-    observerRef.current = observer
+    retireRef.current = () => {
+      observer.disconnect()
+      if (pendingFit !== null) view.clearTimeout(pendingFit)
+      pendingFit = null
+    }
   }
 
   return (

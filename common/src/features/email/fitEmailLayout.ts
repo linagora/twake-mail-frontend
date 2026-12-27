@@ -154,6 +154,8 @@ function measuresOf(
   probe: LayoutProbe
 ): {
   width: (element: Element) => number
+  /** Right edge, relative to the left edge of `of` */
+  extent: (element: Element, of: Element) => number
   available: (element: Element) => number
   overflows: (element: Element) => boolean
 } {
@@ -189,6 +191,10 @@ function measuresOf(
   }
   return {
     width: element => box(element).width,
+    extent: (element, of) => {
+      const measured = box(element)
+      return measured.left + measured.width - box(of).left
+    },
     available,
     overflows: element => {
       const room = available(element)
@@ -291,13 +297,12 @@ export function fitEmailLayout(
       set(element, property, `${String(height)}px`)
     }
   }
-  const setBorderBox = (element: HTMLElement): void => {
-    writeBorderBox(element, borderBoxHeights(element))
-  }
-
   // Border box: 100 % with the padding of the sender would overflow again
-  const fillWidth = (element: HTMLElement): void => {
-    setBorderBox(element)
+  const fillWidth = (
+    element: HTMLElement,
+    heights: readonly [string, number][] = borderBoxHeights(element)
+  ): void => {
+    writeBorderBox(element, heights)
     set(element, 'width', '100%')
     set(element, 'max-width', '100%')
     set(element, 'min-width', '0')
@@ -395,9 +400,12 @@ export function fitEmailLayout(
         ownerWidth: owner === null ? 0 : layout.width(owner)
       }
     })
-    for (const nested of table.querySelectorAll<HTMLElement>('table')) {
-      fillWidth(nested)
-    }
+    // Every read before the first write: one layout however many they are
+    const nested = Array.from(table.querySelectorAll<HTMLElement>('table'))
+    const nestedHeights = nested.map(borderBoxHeights)
+    nested.forEach((element, index) => {
+      fillWidth(element, nestedHeights[index])
+    })
     for (const { cell, width, ownerWidth } of columns) {
       if (width > 0 && ownerWidth > 0) {
         set(cell, 'width', proportion(width, ownerWidth))
@@ -418,7 +426,10 @@ export function fitEmailLayout(
         !isReplaced(element) &&
         measures.overflows(element)
     )
-    wrappers.forEach(fillWidth)
+    const wrapperHeights = wrappers.map(borderBoxHeights)
+    wrappers.forEach((wrapper, index) => {
+      fillWidth(wrapper, wrapperHeights[index])
+    })
     const tables = Array.from(
       root.querySelectorAll<HTMLElement>('table')
     ).filter(table => table.parentElement?.closest('table') === null)
@@ -442,6 +453,18 @@ export function fitEmailLayout(
       )
     })
 
+  // A root and what overflows it: a wider child sticks out of it
+  const overflowExtent = (
+    root: HTMLElement,
+    measures: ReturnType<typeof measuresOf>
+  ): number =>
+    elementsOf(root)
+      .filter(element => measures.overflows(element))
+      .reduce(
+        (widest, element) => Math.max(widest, measures.extent(element, root)),
+        measures.width(root)
+      )
+
   // Every read before the first write, then no correction of the zoom: one
   // layout whatever the number of roots
   const scaleAll = (): void => {
@@ -452,7 +475,10 @@ export function fitEmailLayout(
         return {
           root,
           naturalWidth,
-          zoom: fitScale(naturalWidth, measures.available(root)),
+          zoom: fitScale(
+            overflowExtent(root, measures),
+            measures.available(root)
+          ),
           heights: borderBoxHeights(root)
         }
       })

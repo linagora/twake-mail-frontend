@@ -617,6 +617,21 @@ describe('fitEmailLayout', () => {
     expect(zoomOf(element('#w'))).toBe('0.2')
   })
 
+  it('scales a root past the cap down to the widest element sticking out of it', () => {
+    const content = render(
+      Array.from(
+        { length: MAX_FITS + 1 },
+        (_, index) =>
+          `<div id="w${String(index)}" style="width: 1200px"><div style="width: 2400px">x</div></div>`
+      ).join('')
+    )
+
+    fit(content)
+
+    expect(element('#w0').style.width).toBe('1200px')
+    expect(zoomOf(element('#w0'))).toBe(String(fitScale(2400, CONTENT_WIDTH)))
+  })
+
   it('still reflows the tables one by one under the cap', () => {
     const content = render(
       Array.from(
