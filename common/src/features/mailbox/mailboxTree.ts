@@ -267,6 +267,22 @@ export function isTeamSystemFolder(
 }
 
 /**
+ * The Sent and Drafts folders (a team mailbox's too): out of a folder, the
+ * emails a move of a conversation leaves where users look for them
+ */
+export function findSentAndDraftsIds(
+  mailboxes: readonly MailboxSummary[]
+): ReadonlySet<string> {
+  return new Set(
+    mailboxes
+      .filter(
+        mailbox => hasMailboxRole(mailbox, 'sent') || isDraftsMailbox(mailbox)
+      )
+      .map(({ id }) => id)
+  )
+}
+
+/**
  * The Trash and Spam folders of the user and the Trash of every team
  * mailbox, which a search leaves out by default (tmail-flutter
  * `trashSpamMailboxIds`)

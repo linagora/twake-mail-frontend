@@ -4,10 +4,8 @@ import { useMatch } from 'react-router'
 import { EmptyListView } from '@/ds/EmptyListView/EmptyListView'
 
 import { NEEDS_ACTION, SEEN } from '@common/features/email/keywords'
-import {
-  EmailList,
-  type EmailListSearch
-} from '@common/features/thread/EmailList'
+import type { EmailListSearch } from '@common/features/thread/EmailList'
+import { VirtualViewList } from '@common/features/thread/VirtualViewList'
 import { useI18n } from '@common/i18n/useI18n'
 
 import { ACTION_REQUIRED_PATH } from './ActionRequiredTreeItem'
@@ -48,5 +46,5 @@ export function ActionRequiredList(): ReactElement {
     }),
     [openEmailId, title, t]
   )
-  return <EmailList search={search} />
+  return <VirtualViewList search={search} />
 }

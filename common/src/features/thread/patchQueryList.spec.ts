@@ -184,6 +184,82 @@ describe('patchQueryList', () => {
     })
   })
 
+  describe('on the conversations of the Starred view', () => {
+    const starred = {
+      filter: { hasKeyword: '$flagged' },
+      dropsNonMatching: true,
+      isCollapsed: true
+    }
+    const FLAG = { $flagged: true as const }
+    const older = email('t1', {
+      threadId: 'tt',
+      receivedAt: '2026-10-01T08:00:00Z',
+      keywords: FLAG
+    })
+    const row = email('t2', {
+      threadId: 'tt',
+      receivedAt: '2026-10-02T08:00:00Z',
+      keywords: FLAG
+    })
+    const newer = email('t3', {
+      threadId: 'tt',
+      receivedAt: '2026-10-03T08:00:00Z'
+    })
+    function conversations(members: EmailListItemData[]): EmailListData {
+      return {
+        pages: [{ ...page([row], 0), threads: { tt: members } }],
+        pageParams: [0]
+      }
+    }
+
+    it('drops the conversation once its last star is taken off', () => {
+      const { data } = patchQueryList(
+        conversations([older, row, newer]),
+        changes({
+          changed: [
+            { ...older, keywords: {} },
+            { ...row, keywords: {} }
+          ]
+        }),
+        starred
+      )
+
+      expect(ids(data)).toEqual([[]])
+    })
+
+    it('asks for the email now standing for it when its own star goes', () => {
+      const { data, needsRefresh } = patchQueryList(
+        conversations([older, row, newer]),
+        changes({ changed: [{ ...row, keywords: {} }] }),
+        starred
+      )
+
+      expect(ids(data)).toEqual([['t2']])
+      expect(needsRefresh).toBe(true)
+    })
+
+    it('asks for a refresh when a more recent email is starred', () => {
+      const { needsRefresh } = patchQueryList(
+        conversations([older, row, newer]),
+        changes({ changed: [{ ...newer, keywords: FLAG }] }),
+        starred
+      )
+
+      expect(needsRefresh).toBe(true)
+    })
+
+    it('keeps its place when an older email is starred', () => {
+      const { data, needsRefresh } = patchQueryList(
+        conversations([{ ...older, keywords: {} }, row, newer]),
+        changes({ changed: [older] }),
+        starred
+      )
+
+      expect(ids(data)).toEqual([['t2']])
+      expect(needsRefresh).toBe(false)
+    })
+  })
+
   it('asks for a refresh when a conversation loses its email', () => {
     const { needsRefresh } = patchQueryList(
       results(),

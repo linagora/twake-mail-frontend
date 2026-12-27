@@ -3,7 +3,14 @@ import type { Email } from '@linagora/jmap-client-ts'
 import { SEEN, type EmailKeyword } from '@common/features/email/keywords'
 
 /** What an action needs to know of an email: where it is, its keywords */
-export type TargetEmail = Pick<Email, 'id' | 'mailboxIds' | 'keywords'>
+export type TargetEmail = Pick<Email, 'id' | 'mailboxIds' | 'keywords'> & {
+  /**
+   * Taken along with the email of a list row, as one of its conversation
+   * (`expandTargets`): out of a folder, a move leaves it in Sent or Drafts
+   * (`withoutConversationSentAndDrafts`)
+   */
+  isConversationMember?: boolean
+}
 
 /** What an action does to each email */
 export type EmailOperation =
