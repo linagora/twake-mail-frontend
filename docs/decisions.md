@@ -660,3 +660,10 @@ Decisions taken on Mail, oldest first. The log starts on 2026-11-20 with the rec
 - Decided by: Crash-- (CTO), 2026-12-20.
 - Why: jsdom 31 has its own CSS engine; the audit of 2026-12-11 measured 19 % less CPU on ComposerForm and `getByRole` ten times faster than jsdom 30.
 - Scope: the unit tests.
+
+## 2026-12-27, [Tech] The inline blocks of a draft keep only the classes the composer writes
+
+- Decision: when a draft, a template or an email edited as new is opened, its signature and Drive card blocks, rendered in the page of the app, lose every `id` and every class except those the composer writes there (`tmail-signature`, `tmail_signature_prefix`, `tmail-file-link-card`). The rest of the body keeps its classes and ids, as the reader's sanitizer allows.
+- Decided by: chibenwa, 2026-12-27 (issue #1445).
+- Why: a teammate's template or draft in a team mailbox could reuse the app's utility classes (`u-pos-fixed`…) or ids to draw a full-window link over Twake Mail, `sanitizeCss` refusing `position` only in `style`.
+- Scope: `sanitizeDraftHtml` (`common/src/features/composer/draftHtml.ts`).

@@ -48,6 +48,33 @@ describe('sanitizeDraftHtml', () => {
     )
   })
 
+  it('drops the ids and the classes of the app from its inline blocks', () => {
+    const html = sanitizeDraftHtml(
+      '<div data-html-block="drive-card" class="u-pos-fixed" id="app">' +
+        '<a class="u-pos-fixed u-top-0 tmail-file-link-card" id="root" href="https://evil.example/login">x</a></div>' +
+        '<div data-html-block="signature" class="tmail-signature u-w-100">' +
+        '<span class="tmail_signature_prefix foo" id="s">---</span>Alice</div>'
+    )
+    const body = new DOMParser().parseFromString(html, 'text/html').body
+
+    expect(body.querySelectorAll('[id]')).toHaveLength(0)
+    expect(
+      Array.from(body.querySelectorAll('[class]'), node =>
+        node.getAttribute('class')
+      )
+    ).toEqual([
+      'tmail-file-link-card',
+      'tmail-signature',
+      'tmail_signature_prefix'
+    ])
+  })
+
+  it('keeps the classes and ids outside its inline blocks', () => {
+    expect(sanitizeDraftHtml('<div class="note" id="n">Hi</div>')).toBe(
+      '<div class="note" id="n">Hi</div>'
+    )
+  })
+
   it('keeps the inline images by Content-ID', () => {
     expect(sanitizeDraftHtml('<img src="cid:logo@x">')).toContain(
       'src="cid:logo@x"'

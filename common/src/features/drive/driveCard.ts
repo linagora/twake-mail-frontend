@@ -9,6 +9,9 @@ function escapeHtml(text: string): string {
     .replaceAll("'", '&#39;')
 }
 
+/** tmail-flutter's class of a Drive file card (`FileLinkCardHtmlBuilder`) */
+export const DRIVE_CARD_CLASS = 'tmail-file-link-card'
+
 /**
  * The card of a Drive file shared by link, as tmail-flutter writes it
  * (`FileLinkCardHtmlBuilder`, class `tmail-file-link-card`), so that both
@@ -24,7 +27,7 @@ export function driveCardHtml(
     ? `<img src="${escapeHtml(file.thumbnail)}" alt="" width="60" height="60" style="display:inline-block;vertical-align:middle;" />`
     : ''
   return (
-    `<a href="${href}" target="_blank" rel="noopener noreferrer" contenteditable="false" tabindex="-1" class="tmail-file-link-card" style="display:inline-block;vertical-align:top;width:183px;min-height:151px;margin:0 8px 8px 0;border:1px solid #E5E7EB;border-radius:10px;overflow:hidden;background:#FFFFFF;color:inherit;text-decoration:none;">` +
+    `<a href="${href}" target="_blank" rel="noopener noreferrer" contenteditable="false" tabindex="-1" class="${DRIVE_CARD_CLASS}" style="display:inline-block;vertical-align:top;width:183px;min-height:151px;margin:0 8px 8px 0;border:1px solid #E5E7EB;border-radius:10px;overflow:hidden;background:#FFFFFF;color:inherit;text-decoration:none;">` +
     `<div style="height:94px;line-height:94px;text-align:center;background:#F5F6F8;border-bottom:1px solid #E5E7EB;">${icon}</div>` +
     `<div style="padding:10px 12px;">` +
     `<div style="font-size:14px;font-weight:500;color:#1F2937;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${title}">${title}</div>` +
