@@ -93,6 +93,10 @@ async function openTemplate(
   await mailbox.emailRowLink(subject).click()
   const composer = new ComposerPage(mailbox.page)
   await expect(composer.subjectInput).toHaveValue(subject)
+  // A template opens on its body, which the editor focuses a frame later:
+  // typing in the subject before then sees the focus leave it, and
+  // Playwright then types from the start of the subject
+  await expect(composer.editor).toBeFocused()
   return composer
 }
 
