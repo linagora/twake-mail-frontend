@@ -666,7 +666,7 @@ Decisions taken on Mail, oldest first. The log starts on 2026-11-20 with the rec
 - Decision: when a draft, a template or an email edited as new is opened, its signature and Drive card blocks, rendered in the page of the app, lose every `id` and every class except those the composer writes there (`tmail-signature`, `tmail_signature_prefix`, `tmail-file-link-card`). The rest of the body keeps its classes and ids, as the reader's sanitizer allows.
 - Decided by: chibenwa, 2026-12-27 (issue #1445).
 - Why: a teammate's template or draft in a team mailbox could reuse the app's utility classes (`u-pos-fixed`…) or ids to draw a full-window link over Twake Mail, `sanitizeCss` refusing `position` only in `style`.
-- Scope: `sanitizeDraftHtml` (`common/src/features/composer/draftHtml.ts`).
+- Scope: `sanitizeDraftHtml` (`common/src/features/composer/draftHtml.ts`) and, since issue #1460, `sanitizeSignature` (`common/src/features/composer/signature.ts`): an identity's HTML signature, rendered in the page by the composer and Settings > Profiles, keeps the same classes only. The filter is `keepOnlyComposerClasses` (`common/src/features/composer/inlineBlockClasses.ts`).
 
 ## 2026-12-27, [Tech] Inline images are downloaded 4 at a time, the first 50 of an email
 

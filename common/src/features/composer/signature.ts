@@ -5,6 +5,7 @@ import type { Identity } from '@linagora/jmap-client-ts'
 import { sanitizeEmailHtml } from '@common/features/email/sanitizeEmailHtml'
 
 import { SIGNATURE_PREFIX_CLASS } from './emailHtml'
+import { keepOnlyComposerClasses } from './inlineBlockClasses'
 
 function escapeHtml(text: string): string {
   return text
@@ -14,14 +15,15 @@ function escapeHtml(text: string): string {
 }
 
 /**
- * An HTML signature, shown in the page of the composer: sanitized as an
- * email body (tags, attributes, CSS of tmail-flutter's list), its images
- * kept (the user's own, or PublicAsset URLs), without style sheets, which
- * would restyle the app
+ * An HTML signature, shown in the page of the composer and of the settings:
+ * sanitized as an email body (tags, attributes, CSS of tmail-flutter's
+ * list), its images kept (the user's own, or PublicAsset URLs), without
+ * style sheets, which would restyle the app, nor ids and classes other than
+ * the composer's, which the app's style sheets and lookups would match (a
+ * `u-pos-fixed` of twake-css drawing over Twake Mail)
  */
 export function sanitizeSignature(html: string): string {
   const sanitized = sanitizeEmailHtml(html, { allowRemoteContent: true }).html
-  if (!/<style/i.test(sanitized)) return sanitized
   const root = new DOMParser().parseFromString(
     `<body>${sanitized}</body>`,
     'text/html'
@@ -29,6 +31,7 @@ export function sanitizeSignature(html: string): string {
   root.querySelectorAll('style').forEach(style => {
     style.remove()
   })
+  keepOnlyComposerClasses(root)
   return root.innerHTML
 }
 

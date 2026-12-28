@@ -1,13 +1,10 @@
-import {
-  DRIVE_CARD_BLOCK,
-  DRIVE_CARD_CLASS
-} from '@common/features/drive/driveCard'
+import { DRIVE_CARD_BLOCK } from '@common/features/drive/driveCard'
 import { findReferencedCids } from '@common/features/email/emailBody'
 import { sanitizeEmailHtml } from '@common/features/email/sanitizeEmailHtml'
 
 import type { HtmlBlockDisplay } from '@/ds/RichTextEditor/htmlBlock'
 
-import { SIGNATURE_CLASS, SIGNATURE_PREFIX_CLASS } from './emailHtml'
+import { keepOnlyComposerClasses } from './inlineBlockClasses'
 
 /**
  * The editor blocks this composer writes into an email body, by kind:
@@ -72,30 +69,6 @@ function markKeptBlocks(html: string, isForeign: boolean): string {
     element.removeAttribute(DISPLAY_ATTRIBUTE)
   })
   return root.innerHTML
-}
-
-/**
- * The classes the composer itself writes in its inline blocks: any other
- * class or id would be matched by the style sheets and the lookups of the
- * app, since these blocks render in its page (a `u-pos-fixed` of twake-css
- * drawing over Twake Mail)
- */
-const INLINE_BLOCK_CLASSES: ReadonlySet<string> = new Set([
-  SIGNATURE_CLASS,
-  SIGNATURE_PREFIX_CLASS,
-  DRIVE_CARD_CLASS
-])
-
-/** The block and its descendants without ids nor classes of their own */
-function keepOnlyComposerClasses(block: Element): void {
-  ;[block, ...block.querySelectorAll('*')].forEach(node => {
-    node.removeAttribute('id')
-    const kept = Array.from(node.classList).filter(name =>
-      INLINE_BLOCK_CLASSES.has(name)
-    )
-    if (kept.length > 0) node.setAttribute('class', kept.join(' '))
-    else node.removeAttribute('class')
-  })
 }
 
 /** The marked blocks back to editor blocks, their display set by their kind */

@@ -32,6 +32,24 @@ describe('signatureHtml', () => {
     expect(html).not.toContain('position')
   })
 
+  it('drops the ids and the classes the composer does not write', () => {
+    const html = signatureHtml(
+      identity(
+        '<div id="app" class="tmail-signature foo"><a href="https://evil.example" class="u-pos-fixed u-top-0 u-left-0 u-w-100 u-h-100">Alice</a></div>'
+      )
+    )
+    expect(html).toContain(
+      '<span class="tmail_signature_prefix">---</span><br>'
+    )
+    expect(html).toContain('<div class="tmail-signature">')
+    expect(html).toContain(
+      '<a href="https://evil.example" target="_blank" rel="noopener noreferrer">Alice</a>'
+    )
+    expect(html).not.toContain('id=')
+    expect(html).not.toContain('u-pos-fixed')
+    expect(html).not.toContain('foo')
+  })
+
   it('escapes a text signature and keeps its lines', () => {
     expect(signatureHtml(identity('', 'Alice <CEO>\nACME'))).toBe(
       '<span class="tmail_signature_prefix">---</span><br>Alice &lt;CEO&gt;<br>ACME<br>'
