@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import {
+  makeBodyPart,
   makeEmailWithBody,
   makeFakeJmapServer,
   makeIdentity,
@@ -264,6 +265,118 @@ describe('ComposerForm, Edit as HTML', () => {
         name: 'HTML code of the message'
       }).value
     ).toContain('Typed before the image')
+  })
+
+  it.each([
+    ['an inline image', 'img[data-reference="logo@example.com"]'],
+    ['a quote', 'blockquote'],
+    ['a signature', '[data-html-block-view="signature"]'],
+    ['a table', 'table td'],
+    ['a nested list', 'ul li ul li'],
+    ['a link', 'a[href="https://example.com/"]'],
+    ['a horizontal rule', 'hr']
+  ])(
+    'gives back a draft with %s as it was, its HTML read back unchanged',
+    async (_name, selector) => {
+      const server = makeFakeJmapServer({
+        emails: [
+          makeEmailWithBody(
+            {
+              id: 'draft-1',
+              mailboxIds: { 'mailbox-drafts': true },
+              keywords: { $draft: true, $seen: true },
+              subject: 'Round trip',
+              to: [{ name: null, email: 'bob@example.com' }],
+              attachments: [
+                makeBodyPart({
+                  type: 'image/png',
+                  blobId: 'blob-logo',
+                  cid: '<logo@example.com>',
+                  disposition: 'inline',
+                  name: 'logo.png'
+                })
+              ]
+            },
+            {
+              html:
+                '<div>Hello <a href="https://example.com/">the site</a></div>' +
+                '<div><img src="cid:logo@example.com" alt="Logo"></div>' +
+                '<ul><li>One<ul><li>One and a half</li></ul></li><li>Two</li></ul>' +
+                '<table><tbody><tr><td>Q1</td><td>12</td></tr></tbody></table>' +
+                '<hr>' +
+                '<blockquote><div>Earlier words</div></blockquote>' +
+                '<div data-html-block="signature" class="tmail-signature">-- <br>Alice Martin</div>'
+            }
+          )
+        ]
+      })
+      server.blobs.set('blob-logo', 'png')
+      renderComposer(server)
+      const composer = await openComposer('Open draft')
+      const editor = editorOf(composer)
+      await waitFor(() => {
+        expect(editor.querySelector(selector)).not.toBe(null)
+      })
+      const htmlField = (): HTMLTextAreaElement =>
+        within(composer).getByRole<HTMLTextAreaElement>('textbox', {
+          name: 'HTML code of the message'
+        })
+
+      await toggleHtml(composer)
+      const before = htmlField().value
+      // The same HTML typed again: an untouched round trip writes nothing back
+      typeHtml(composer, `${before}\n`)
+      await toggleHtml(composer)
+      await waitFor(() => {
+        expect(editor).toHaveFocus()
+      })
+      expect(editor.querySelector(selector)).not.toBe(null)
+      await toggleHtml(composer)
+
+      expect(htmlField().value).toBe(before)
+    }
+  )
+
+  it('keeps the signature when typing right after the HTML is read back', async () => {
+    renderComposer(
+      makeFakeJmapServer({
+        emails: [
+          makeEmailWithBody(
+            {
+              id: 'draft-1',
+              mailboxIds: { 'mailbox-drafts': true },
+              keywords: { $draft: true, $seen: true },
+              subject: 'Round trip',
+              to: [{ name: null, email: 'bob@example.com' }]
+            },
+            {
+              html:
+                '<div>Hello</div>' +
+                '<div data-html-block="signature" class="tmail-signature">-- <br>Alice Martin</div>'
+            }
+          )
+        ]
+      })
+    )
+    const composer = await openComposer('Open draft')
+    const editor = editorOf(composer)
+    await waitFor(() => {
+      expect(editor).toHaveTextContent('Alice Martin')
+    })
+
+    await toggleHtml(composer)
+    const field = within(composer).getByRole<HTMLTextAreaElement>('textbox', {
+      name: 'HTML code of the message'
+    })
+    typeHtml(composer, field.value.replace('Hello', 'Hello again'))
+    await toggleHtml(composer)
+    await waitFor(() => {
+      expect(editor).toHaveFocus()
+    })
+    await userEvent.keyboard('Typed')
+
+    expect(editor).toHaveTextContent('Alice Martin')
+    expect(editor).toHaveTextContent('Typed')
   })
 
   it('shows a change made elsewhere meanwhile, as a new signature', async () => {
