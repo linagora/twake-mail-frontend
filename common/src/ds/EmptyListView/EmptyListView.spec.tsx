@@ -24,6 +24,14 @@ describe('EmptyListView', () => {
     expect(screen.queryByRole('heading')).toBe(null)
   })
 
+  it('draws the Mail app envelope of twake-icons, not the menu glyph', () => {
+    renderDs(<EmptyListView title="Nothing here" data-testid="empty" />)
+
+    // Mail is drawn on a 32 px grid, EmailOpen on a 16 px one
+    const drawing = screen.getByTestId('empty').querySelector('svg')
+    expect(drawing).toHaveAttribute('viewBox', '0 0 32 32')
+  })
+
   it('draws the envelope white on the tile of twake-mui, in every scheme', () => {
     renderDs(<EmptyListView title="Nothing here" data-testid="empty" />)
 
