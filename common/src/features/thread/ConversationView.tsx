@@ -92,6 +92,11 @@ interface ConversationContentProps {
    */
   movedEmails: EmailListItemData[]
   openedId: string
+  /**
+   * All the messages the server gave, before filtering: one shown later
+   * (once the folders load) was already there, it did not arrive since
+   */
+  loadedIds: readonly string[]
   /** The folder it is open from, null from search results */
   mailboxId: string | null
   /** That folder, null from search results or before the folders load */
@@ -111,6 +116,7 @@ function ConversationContent({
   emails,
   movedEmails,
   openedId,
+  loadedIds,
   mailboxId,
   mailbox,
   fromList,
@@ -125,8 +131,10 @@ function ConversationContent({
   const [expanded, setExpanded] = useState(() =>
     initiallyExpanded(emails, openedId)
   )
-  // The messages there when it opened: the others arrived since
-  const [initialIds] = useState(() => new Set(emails.map(email => email.id)))
+  // The messages there when it opened, shown or not: the others arrived since
+  const [initialIds] = useState(
+    () => new Set([...loadedIds, ...emails.map(email => email.id)])
+  )
   // The message the conversation opens on: scrolled to, focused
   const [targetId] = useState(() =>
     pickTargetMessageId(emails, openedId, fromList)
@@ -137,6 +145,18 @@ function ConversationContent({
   const [shownIds, setShownIds] = useState(() =>
     initiallyShown(emails, [...expanded, targetId])
   )
+  // The messages already there that the window was laid over; one shown
+  // later (the folders loaded after a failure, a message moved back) lays
+  // it over again, instead of mounting them all
+  const [windowedIds, setWindowedIds] = useState(
+    () => new Set(emails.map(email => email.id))
+  )
+  if (
+    emails.some(email => initialIds.has(email.id) && !windowedIds.has(email.id))
+  ) {
+    setWindowedIds(new Set([...windowedIds, ...emails.map(email => email.id)]))
+    setShownIds(current => new Set([...current, ...initiallyShown(emails, [])]))
+  }
   // The first message a gap showed, focused once mounted
   const [revealedId, setRevealedId] = useState<string | null>(null)
   const isShown = (emailId: string): boolean =>
@@ -555,6 +575,11 @@ export function ConversationView({
     mailAddress
   ])
 
+  const loadedIds = useMemo(
+    () => (query.data?.emails ?? []).map(email => email.id),
+    [query.data]
+  )
+
   // Its last message deleted, the conversation is gone: back to the list
   const hasEmails = emails.length > 0
   const hadEmailsRef = useRef(false)
@@ -597,6 +622,7 @@ export function ConversationView({
           : emails
       }
       openedId={emailId}
+      loadedIds={loadedIds}
       mailboxId={mailboxId}
       mailbox={
         mailboxList.find(candidate => candidate.id === mailboxId) ?? null

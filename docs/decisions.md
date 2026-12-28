@@ -388,7 +388,8 @@ Decisions taken on Mail, oldest first. The log starts on 2026-11-20 with the rec
 - Decided by: chibenwa, 2026-12-03, anfsi#69
 - Why: each of these is a way for a restricted content or answer to reach someone outside the conversation; showing Forward for a moment, or unlocking an answer because its original is gone, would break the promise made to the sender.
 - Scope: desktop and mobile, the reading view, the composer and the attachment preview. Details: `docs/restricted-distribution.md`.
-- 
+-
+
 ## 2026-12-03, [Product] Team mailbox folders take sub-addresses, changed by their managers
 
 - Decision: a folder of a team mailbox, other than its root and its system folders (Inbox, Sent, Trash… under the root), offers sub-addressing as a personal folder does, on the address of the team mailbox (`team+Folder@domain`, the path under the root). A manager of the team mailbox (the `a` right) allows it, disallows it and copies the sub-address; a member copies it when it is on, which James shows them only once it exposes the entry of `anyone` to members (today it does not: a member sees nothing of it).
@@ -684,7 +685,7 @@ Decisions taken on Mail, oldest first. The log starts on 2026-11-20 with the rec
 
 ## 2026-12-27, [UX] A long conversation shows a window of its messages
 
-- Decision: a conversation expands, when it opens, its first 5 unread messages at most, its last message and the one opened; only those are read. It shows its first message, its last 20 and the expanded ones; the others wait in the list behind "N more messages", each click showing the next 20 (those closest to the messages below), the focus on the first of them. Replies arriving while it is open are always shown. The `/get` of ids cut in chunks of `maxObjectsInGet` sends 3 requests at a time at most. A button rather than an infinite scroll: inserting messages above the one read would, with the scroll anchoring of the browsers, keep the trigger in view and load the whole conversation.
+- Decision: a conversation expands, when it opens, its first 5 unread messages at most, its last message and the one opened; only those are read. It shows its first message, its last 20 and the expanded ones; the others wait in the list behind "N more messages", each click showing the next 20 (those closest to the messages below), the focus on the first of them. Replies arriving while it is open are always shown; messages already there that it shows only later (the folders loading after a failure, a message moved back) get the same window, not all mounted. The `/get` of ids cut in chunks of `maxObjectsInGet` sends 3 requests at a time at most. A button rather than an infinite scroll: inserting messages above the one read would, with the scroll anchoring of the browsers, keep the trigger in view and load the whole conversation.
 - Decided by: chibenwa, [#1446](https://github.com/linagora/twake-mail-frontend/issues/1446) (a window loaded on demand); the button rather than an infinite scroll, and the sizes, are choices of its fix, to confirm
 - Why: an outside sender can fill a conversation with hundreds of unread replies; expanding and rendering them all froze the tab and loaded the server. tmail-flutter loads a long conversation in segments too.
 - Scope: desktop and mobile, conversation view; every `/get` in chunks. The email list in conversation mode still reads every member of its threads: left for its own change.

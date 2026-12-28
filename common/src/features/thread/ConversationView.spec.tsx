@@ -474,6 +474,34 @@ describe('ConversationView', () => {
         toggle(new RegExp(`Sender ${firstRevealed}(?!\\d)`))
       ).toHaveAttribute('aria-expanded', 'false')
     })
+
+    it('mounts a window of it, not all its messages, once the folders load after a failure', async () => {
+      const server = makeLongServer(true)
+      server.methodErrors.set('Mailbox/get', 'serverFail')
+      const { queryClient } = await renderConversation(server, {
+        emailId: 'm0'
+      })
+      expect(screen.getAllByTestId('conversation-message')).toHaveLength(1)
+
+      server.methodErrors.delete('Mailbox/get')
+      await act(async () => {
+        await queryClient.refetchQueries({ queryKey: ['mailbox'] })
+      })
+
+      await waitFor(() => {
+        expect(screen.getAllByTestId('conversation-message')).toHaveLength(
+          1 + CONVERSATION_PAGE_SIZE
+        )
+      })
+      expect(
+        screen.getByRole('button', {
+          name: `${COUNT - 1 - CONVERSATION_PAGE_SIZE} more messages`
+        })
+      ).toBeVisible()
+      expect(screen.getByTestId('conversation-announcement')).toHaveTextContent(
+        ''
+      )
+    })
   })
 
   it('offers Unsubscribe on the message that has a link, and only there', async () => {
