@@ -792,6 +792,43 @@ describe('Enter', () => {
   })
 })
 
+// jsdom has no ClipboardEvent, which `pasteHTML` makes without one
+class PasteEvent extends Event {
+  readonly clipboardData = null
+
+  constructor() {
+    super('paste')
+  }
+}
+
+describe('Horizontal rule', () => {
+  it('keeps the rule of the content and of a paste', async () => {
+    const editor = await renderEditor('<p>Above</p><hr><p>Below</p>')
+
+    editor.commands.setTextSelection(editor.state.doc.content.size - 1)
+    editor.view.pasteHTML('<p>Pasted</p><hr>', new PasteEvent())
+
+    expect(editor.getHTML()).toBe('<p>Above</p><hr><p>BelowPasted</p><hr>')
+  })
+
+  it('leaves "---" typed as text, with no button for a rule', async () => {
+    const editor = await renderEditor('<p></p>')
+    editor.commands.insertContent('--')
+
+    // The last dash as the browser types it, through the input rules
+    const { from, to } = editor.state.selection
+    const handled = editor.view.someProp('handleTextInput', handle =>
+      handle(editor.view, from, to, '-', () => editor.state.tr)
+    )
+    if (handled !== true) editor.commands.insertContent('-')
+
+    expect(editor.getHTML()).toBe('<p>---</p>')
+    expect(
+      screen.queryByRole('button', { name: /rule|divider|separator/i })
+    ).not.toBeInTheDocument()
+  })
+})
+
 describe('Underline and text colour', () => {
   // The colour wraps the underline, which takes the colour of its text
   const COLOURED_UNDERLINE =

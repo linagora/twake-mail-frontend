@@ -1330,6 +1330,41 @@ describe('ComposerForm', () => {
       })
     })
 
+    it('sends the horizontal rule of a draft opened again', async () => {
+      const jmapServer = makeFakeJmapServer({
+        emails: [
+          makeEmailWithBody(
+            {
+              id: 'draft-1',
+              mailboxIds: { 'mailbox-drafts': true },
+              keywords: { $draft: true, $seen: true },
+              subject: 'Ruled',
+              to: [{ name: null, email: 'bob@example.com' }]
+            },
+            { html: '<p>Above</p><hr><p>Below</p>' }
+          )
+        ]
+      })
+      renderComposer(jmapServer)
+      const composer = await openComposer('Open draft')
+
+      await userEvent.click(
+        within(composer).getByRole('button', { name: 'Send' })
+      )
+
+      await waitFor(() => {
+        expect(jmapServer.submitted).toHaveLength(1)
+      })
+      const sent = jmapServer.emails.find(
+        email => email.id === jmapServer.submitted[0]
+      )
+      expect(
+        Object.values(sent?.bodyValues ?? {})
+          .map(value => value.value)
+          .join('')
+      ).toContain('<div>Above</div><hr><div>Below</div>')
+    })
+
     it('reopens a draft with its fields and its identity, in one composer', async () => {
       const jmapServer = makeFakeJmapServer({
         identities: [

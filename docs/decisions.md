@@ -710,3 +710,10 @@ Decisions taken on Mail, oldest first. The log starts on 2026-11-20 with the rec
 - Decided by: Crash-- (CTO) asked for the feature, [#1431](https://github.com/linagora/twake-mail-frontend/issues/1431); placement and label proposed in its pull request, to confirm in review
 - Why: tmail-flutter web users edit the HTML of their messages; the placement follows tmail-flutter.
 - Scope: the composer, every width.
+
+## 2026-12-28, [Tech] The editor keeps the horizontal rules of a message
+
+- Decision: the rich text editor (composer, signature, vacation message) keeps a `<hr>` it reads: from a draft opened again, a paste, or the HTML typed in "Edit as HTML". Typing `---` stays text, and no button draws a rule: the `<hr>` node has no input rule nor command, unlike TipTap's HorizontalRule.
+- Decided by: agent (session of the orchestrator, review of #1432), to be confirmed by Crash-- (CTO)
+- Why: a rule typed in "Edit as HTML" or saved in a draft vanished from the message sent.
+- Scope: `RichTextEditor`.

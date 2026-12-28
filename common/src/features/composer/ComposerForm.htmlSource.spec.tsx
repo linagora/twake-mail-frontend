@@ -129,7 +129,7 @@ describe('ComposerForm, Edit as HTML', () => {
     await waitFor(() => {
       expect(field).toHaveFocus()
     })
-    typeHtml(composer, `<p>Typed <b>as</b> HTML</p>${TRAPPED_HTML}`)
+    typeHtml(composer, `<p>Typed <b>as</b> HTML</p><hr>${TRAPPED_HTML}`)
     // No blur: the send itself reads the field
     fireEvent.click(within(composer).getByRole('button', { name: 'Send' }))
 
@@ -139,7 +139,7 @@ describe('ComposerForm, Edit as HTML', () => {
     const html = bodyOf(
       jmapServer.emails.find(email => email.id === jmapServer.submitted[0])
     )
-    expect(html).toContain('Typed <strong>as</strong> HTML')
+    expect(html).toContain('Typed <strong>as</strong> HTML</div><hr>')
     expect(html).toContain('Trapped')
     expect(html).not.toMatch(/onerror|onclick|onload|javascript:|<script/)
   })

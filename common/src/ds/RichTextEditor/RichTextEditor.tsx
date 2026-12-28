@@ -30,6 +30,7 @@ import { FOCUS_RING_INSET } from '@/ds/FocusIndicator/focusIndicator'
 import { BOXED_FONT_SIZE } from './boxedToolbar'
 import { CaretBlock, offscreenBlocksSx } from './caretBlock'
 import { cleanPastedHtml } from './cleanPastedHtml'
+import { HorizontalRule } from './horizontalRule'
 import { HtmlBlock, type HtmlBlockOptions } from './htmlBlock'
 import { ImageToolbar } from './ImageToolbar'
 import { Indent } from './indent'
@@ -388,6 +389,7 @@ export function RichTextEditor({
       Indent,
       // Tables pasted from a spreadsheet or a page keep their cells
       TableKit.configure({ table: { resizable: false } }),
+      HorizontalRule,
       InlineImage,
       CaretBlock,
       HtmlBlock.configure(htmlBlock ?? {}),
