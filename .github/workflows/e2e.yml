@@ -282,11 +282,18 @@ jobs:
           path: e2e/all-blob-reports
           merge-multiple: true
 
+      # The shards name their projects: a project they leave out would run nowhere, so the
+      # merged report must hold every test of the suite
       - name: Merge the reports
         working-directory: e2e
+        env:
+          E2E_SUITE: main
         run: |
+          listed=$(npx playwright test --list --reporter=list | sed -n 's/^Total: \([0-9]*\) tests\{0,1\} in .*/\1/p')
           npx playwright merge-reports --config merge.config.ts ./all-blob-reports
-          grep -o -m1 'tests="[0-9]*"' test-results/junit.xml
+          merged=$(grep -o -m1 'tests="[0-9]*"' test-results/junit.xml | tr -dc 0-9)
+          echo "merged $merged tests, the suite lists $listed"
+          [[ -n "$listed" && "$merged" == "$listed" ]]
 
       - name: Publish the HTML report
         if: ${{ !cancelled() }}
