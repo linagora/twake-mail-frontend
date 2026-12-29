@@ -85,11 +85,16 @@ export default defineConfig({
   workers: workers(process.env.E2E_WORKERS),
   timeout: 60_000,
   expect: { timeout: 10_000 },
-  reporter: [
-    ['list'],
-    ['html', { outputFolder: './playwright-report', open: 'never' }],
-    ['junit', { outputFile: './test-results/junit.xml' }]
-  ],
+  // A shard of the main suite on CI writes a blob, merged with the others
+  // into these two reports (merge.config.ts)
+  reporter:
+    process.env.E2E_BLOB === '1'
+      ? [['list'], ['blob', { outputDir: './blob-report' }]]
+      : [
+          ['list'],
+          ['html', { outputFolder: './playwright-report', open: 'never' }],
+          ['junit', { outputFile: './test-results/junit.xml' }]
+        ],
   use: {
     baseURL: env.baseUrl,
     // Dex is served over HTTPS with a self-signed certificate (scripts/start.sh)
