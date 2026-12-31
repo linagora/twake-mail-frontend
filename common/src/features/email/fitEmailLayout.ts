@@ -154,8 +154,8 @@ function measuresOf(
   probe: LayoutProbe
 ): {
   width: (element: Element) => number
-  /** Right edge, relative to the left edge of `of` */
-  extent: (element: Element, of: Element) => number
+  left: (element: Element) => number
+  right: (element: Element) => number
   available: (element: Element) => number
   overflows: (element: Element) => boolean
 } {
@@ -191,9 +191,10 @@ function measuresOf(
   }
   return {
     width: element => box(element).width,
-    extent: (element, of) => {
+    left: element => box(element).left,
+    right: element => {
       const measured = box(element)
-      return measured.left + measured.width - box(of).left
+      return measured.left + measured.width
     },
     available,
     overflows: element => {
@@ -453,32 +454,44 @@ export function fitEmailLayout(
       )
     })
 
-  // A root and what overflows it: a wider child sticks out of it
-  const overflowExtent = (
-    root: HTMLElement,
+  // The right edge of the widest overflowing element of each subtree, in one
+  // walk whatever the number of roots, even nested ones. Reverse document
+  // order: the children come before their parent
+  const overflowEdges = (
     measures: ReturnType<typeof measuresOf>
-  ): number =>
-    elementsOf(root)
-      .filter(element => measures.overflows(element))
-      .reduce(
-        (widest, element) => Math.max(widest, measures.extent(element, root)),
-        measures.width(root)
-      )
+  ): Map<Element, number> => {
+    const edges = new Map<Element, number>()
+    const raise = (element: Element, edge: number): void => {
+      edges.set(element, Math.max(edge, edges.get(element) ?? -Infinity))
+    }
+    elementsOf(content)
+      .reverse()
+      .forEach(element => {
+        if (measures.overflows(element)) raise(element, measures.right(element))
+        const edge = edges.get(element)
+        const parent = element.parentElement
+        if (edge !== undefined && parent !== null) raise(parent, edge)
+      })
+    return edges
+  }
 
   // Every read before the first write, then no correction of the zoom: one
   // layout whatever the number of roots
   const scaleAll = (): void => {
     const measures = measure()
+    const edges = overflowEdges(measures)
     overflowRoots(measures)
       .map(root => {
         const naturalWidth = measures.width(root)
+        // A root and what overflows it: a wider child sticks out of it
+        const extent = Math.max(
+          naturalWidth,
+          (edges.get(root) ?? -Infinity) - measures.left(root)
+        )
         return {
           root,
           naturalWidth,
-          zoom: fitScale(
-            overflowExtent(root, measures),
-            measures.available(root)
-          ),
+          zoom: fitScale(extent, measures.available(root)),
           heights: borderBoxHeights(root)
         }
       })
