@@ -632,6 +632,51 @@ describe('fitEmailLayout', () => {
     expect(zoomOf(element('#w0'))).toBe(String(fitScale(2400, CONTENT_WIDTH)))
   })
 
+  const widePair = (width: number): string =>
+    `<div style="width: ${String(width)}px"><div style="width: 100px">`
+
+  /**
+   * Wide and narrow `div`s alternating: each wide one is a new root. The
+   * innermost root, below narrow wrappers, is the widest of all.
+   */
+  const nestedRoots = (pairs: number, leaves: number): string =>
+    widePair(3000).repeat(pairs - 1) +
+    widePair(6000) +
+    '<br>'.repeat(leaves) +
+    '</div></div>'.repeat(pairs)
+
+  it('scales nested roots once its time is spent in one walk of the email', () => {
+    const pairs = 100
+    const leaves = 2000
+    const content = render(nestedRoots(pairs, leaves))
+    let time = 0
+    const querySelectorAll = jest.spyOn(Element.prototype, 'querySelectorAll')
+
+    try {
+      // The time is spent at the first root: everything goes to the fallback
+      fitEmailLayout(content, fakeProbe(content), () => {
+        time += FIT_TIME_BUDGET_MS
+        return time
+      })
+
+      // The elements every walk of the fit went through, added up
+      const visits = querySelectorAll.mock.results.reduce(
+        (sum, { value }) =>
+          sum + (value instanceof NodeList ? value.length : 0),
+        0
+      )
+      // Walking the subtree of each root again would be about `pairs` times
+      // the size of the email
+      expect(visits).toBeLessThan(10 * (2 * pairs + leaves))
+    } finally {
+      querySelectorAll.mockRestore()
+    }
+    const outer = content.firstElementChild
+    if (!(outer instanceof HTMLElement)) throw new Error('no root')
+    // The widest edge, deep below narrow wrappers, still reaches the outer root
+    expect(zoomOf(outer)).toBe(String(fitScale(6000, CONTENT_WIDTH)))
+  })
+
   it('still reflows the tables one by one under the cap', () => {
     const content = render(
       Array.from(
