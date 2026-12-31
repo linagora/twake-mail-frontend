@@ -632,9 +632,16 @@ describe('fitEmailLayout', () => {
     expect(zoomOf(element('#w0'))).toBe(String(fitScale(2400, CONTENT_WIDTH)))
   })
 
-  /** Wide and narrow `div`s alternating: each wide one is a new root */
+  const widePair = (width: number): string =>
+    `<div style="width: ${String(width)}px"><div style="width: 100px">`
+
+  /**
+   * Wide and narrow `div`s alternating: each wide one is a new root. The
+   * innermost root, below narrow wrappers, is the widest of all.
+   */
   const nestedRoots = (pairs: number, leaves: number): string =>
-    '<div style="width: 3000px"><div style="width: 100px">'.repeat(pairs) +
+    widePair(3000).repeat(pairs - 1) +
+    widePair(6000) +
     '<br>'.repeat(leaves) +
     '</div></div>'.repeat(pairs)
 
@@ -666,7 +673,8 @@ describe('fitEmailLayout', () => {
     }
     const outer = content.firstElementChild
     if (!(outer instanceof HTMLElement)) throw new Error('no root')
-    expect(zoomOf(outer)).toBe(String(fitScale(3000, CONTENT_WIDTH)))
+    // The widest edge, deep below narrow wrappers, still reaches the outer root
+    expect(zoomOf(outer)).toBe(String(fitScale(6000, CONTENT_WIDTH)))
   })
 
   it('still reflows the tables one by one under the cap', () => {
