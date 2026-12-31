@@ -1,3 +1,4 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 
 import { mockViewport, resetViewport } from '@/ds/testing/mockViewport'
@@ -9,7 +10,7 @@ function renderSidebar(open: boolean): void {
   renderDs(
     <ResponsiveSidebar
       open={open}
-      onClose={jest.fn()}
+      onClose={vi.fn()}
       label="Navigation"
       closeLabel="Close"
       drawerHeader={<span>Logo</span>}

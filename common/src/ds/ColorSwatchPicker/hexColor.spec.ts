@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import { normalizeHexColor } from './hexColor'
 
 describe('normalizeHexColor', () => {

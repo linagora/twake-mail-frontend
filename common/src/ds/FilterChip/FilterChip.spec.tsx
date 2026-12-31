@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { Attachment, Check } from '@linagora/twake-icons'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -8,7 +9,7 @@ import { FilterChip } from './FilterChip'
 
 describe('FilterChip', () => {
   it('is a toggle: pressed when applied, the whole chip clicks', async () => {
-    const onClick = jest.fn()
+    const onClick = vi.fn()
     renderDs(
       <FilterChip
         label="Has attachment"
@@ -33,7 +34,7 @@ describe('FilterChip', () => {
         iconSize={13}
         isSelected={false}
         popup="menu"
-        onClick={jest.fn()}
+        onClick={vi.fn()}
       />
     )
 
@@ -58,7 +59,7 @@ describe('FilterChip', () => {
           iconSize={14}
           selectedIcon={Check}
           isSelected
-          onClick={jest.fn()}
+          onClick={vi.fn()}
         />
         <FilterChip
           label="Unread"
@@ -66,7 +67,7 @@ describe('FilterChip', () => {
           iconSize={13}
           selectedIcon={Check}
           isSelected
-          onClick={jest.fn()}
+          onClick={vi.fn()}
         />
       </>
     )
@@ -86,14 +87,14 @@ describe('FilterChip', () => {
           label="Starred"
           icon={Attachment}
           isSelected={false}
-          onClick={jest.fn()}
+          onClick={vi.fn()}
         />
         <FilterChip
           label="All time"
           icon={Attachment}
           isSelected={false}
           popup="menu"
-          onClick={jest.fn()}
+          onClick={vi.fn()}
         />
       </>
     )
@@ -119,7 +120,7 @@ describe('FilterChip', () => {
           icon={Attachment}
           selectedIcon={Check}
           isSelected={isSelected}
-          onClick={jest.fn()}
+          onClick={vi.fn()}
         />
       )
       const path = container.querySelector('path')?.getAttribute('d') ?? null
@@ -138,7 +139,7 @@ describe('FilterChip', () => {
         isSelected={false}
         popup="menu"
         isExpanded
-        onClick={jest.fn()}
+        onClick={vi.fn()}
       />
     )
 
@@ -156,7 +157,7 @@ describe('FilterChip', () => {
           label="Starred"
           isSelected={false}
           keepFocus
-          onClick={jest.fn()}
+          onClick={vi.fn()}
         />
       </>
     )
@@ -170,13 +171,8 @@ describe('FilterChip', () => {
   it('says a form opens, and is a plain button when removable', () => {
     renderDs(
       <>
-        <FilterChip
-          label="From"
-          isSelected
-          popup="dialog"
-          onClick={jest.fn()}
-        />
-        <FilterChip label="Remove" isSelected isRemovable onClick={jest.fn()} />
+        <FilterChip label="From" isSelected popup="dialog" onClick={vi.fn()} />
+        <FilterChip label="Remove" isSelected isRemovable onClick={vi.fn()} />
       </>
     )
 

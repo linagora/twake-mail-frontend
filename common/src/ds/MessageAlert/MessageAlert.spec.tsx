@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -46,8 +47,8 @@ describe('MessageAlert', () => {
 
   it('runs its action and its dismiss, named by their labels', async () => {
     const user = userEvent.setup()
-    const onAction = jest.fn()
-    const onDismiss = jest.fn()
+    const onAction = vi.fn()
+    const onDismiss = vi.fn()
     renderDs(
       <MessageAlert
         {...BASE}
@@ -67,7 +68,7 @@ describe('MessageAlert', () => {
     renderDs(
       <MessageAlert
         {...BASE}
-        action={{ label: 'Not spam', onClick: jest.fn(), disabled: true }}
+        action={{ label: 'Not spam', onClick: vi.fn(), disabled: true }}
       />
     )
 
@@ -78,7 +79,7 @@ describe('MessageAlert', () => {
     renderDs(
       <MessageAlert
         {...BASE}
-        dismiss={{ label: 'Dismiss', onClick: jest.fn(), disabled: true }}
+        dismiss={{ label: 'Dismiss', onClick: vi.fn(), disabled: true }}
       />
     )
 
@@ -90,8 +91,8 @@ describe('MessageAlert', () => {
     renderDs(
       <MessageAlert
         {...BASE}
-        action={{ label: 'Not spam', onClick: jest.fn() }}
-        dismiss={{ label: 'Dismiss', onClick: jest.fn() }}
+        action={{ label: 'Not spam', onClick: vi.fn() }}
+        dismiss={{ label: 'Dismiss', onClick: vi.fn() }}
       />
     )
 

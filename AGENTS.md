@@ -183,6 +183,9 @@ Never store tokens or passwords in web storage, never log them.
 - A folder moved to Vitest imports `describe`, `it`, `expect` and `vi` from
   `vitest`. A `.spec.tsx` that cannot run in Chromium goes in `JSDOM_SPECS`
   of `vitest.config.ts`, with its reason.
+- After adding a folder to `vitest.migrated.ts`, delete `node_modules/.vite`:
+  Vite pre-bundles the dependencies it finds at start, and a stale cache
+  makes it reload the page in the middle of a run.
 - Render with `renderWithProviders` (`common/src/testing/`); query by role or
   label first, `data-testid` otherwise; `queryBy…` + `toBe(null)` for
   absence.

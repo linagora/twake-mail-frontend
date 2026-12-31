@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useRef, useState, type KeyboardEvent, type ReactElement } from 'react'
@@ -40,7 +41,7 @@ function toChip(text: string): RecipientFieldChip {
 /** The field with the state a caller keeps: chips split on commas */
 function Harness({
   initial = [],
-  onEscape = jest.fn(),
+  onEscape = vi.fn(),
   card,
   canAdd
 }: {
@@ -125,7 +126,7 @@ describe('RecipientField', () => {
   it('only lets its chips be removed when nothing can be added', async () => {
     const card: RecipientFieldCard = {
       labels: { edit: 'Edit email', createRule: 'Create a rule' },
-      onCopied: jest.fn(),
+      onCopied: vi.fn(),
       onCreateRule: null
     }
     renderDs(
@@ -175,8 +176,8 @@ describe('RecipientField', () => {
         edit: 'Edit email',
         createRule: 'Create a rule'
       },
-      onCopied: jest.fn(),
-      onCreateRule: jest.fn()
+      onCopied: vi.fn(),
+      onCreateRule: vi.fn()
     }
     const user = userEvent.setup()
     renderDs(<Harness initial={['a@example.com']} card={card} />)
@@ -338,7 +339,7 @@ describe('RecipientField', () => {
   })
 
   it('closes the suggestions with Escape before letting Escape go', async () => {
-    const onEscape = jest.fn()
+    const onEscape = vi.fn()
     renderDs(<Harness onEscape={onEscape} />)
     const input = screen.getByRole('combobox', { name: 'To' })
 
@@ -354,7 +355,7 @@ describe('RecipientField', () => {
   })
 
   it('gives the chip back on Escape while it is edited, and stops there', async () => {
-    const onEscape = jest.fn()
+    const onEscape = vi.fn()
     renderDs(
       <Harness
         initial={['a@example.com', 'b@example.com', 'c@example.com']}
@@ -385,7 +386,7 @@ describe('RecipientField', () => {
   })
 
   it('gives the chip back on Escape even when its text was emptied', async () => {
-    const onEscape = jest.fn()
+    const onEscape = vi.fn()
     renderDs(<Harness initial={['a@example.com']} onEscape={onEscape} />)
     const input = screen.getByRole('combobox', { name: 'To' })
     await userEvent.click(input)
@@ -398,7 +399,7 @@ describe('RecipientField', () => {
   })
 
   it('closes the suggestions and gives the chip back with the same Escape', async () => {
-    const onEscape = jest.fn()
+    const onEscape = vi.fn()
     renderDs(<Harness initial={['al']} onEscape={onEscape} />)
     const input = screen.getByRole('combobox', { name: 'To' })
     await userEvent.click(input)
@@ -412,7 +413,7 @@ describe('RecipientField', () => {
   })
 
   it('lets Escape go once the edited text was committed', async () => {
-    const onEscape = jest.fn()
+    const onEscape = vi.fn()
     renderDs(<Harness initial={['a@example.com']} onEscape={onEscape} />)
     const input = screen.getByRole('combobox', { name: 'To' })
     await userEvent.click(input)
@@ -457,9 +458,8 @@ describe('RecipientField', () => {
    * field 420 px wide
    */
   function layOutTwoChipsPerRow(): void {
-    jest
-      .spyOn(Element.prototype, 'getBoundingClientRect')
-      .mockImplementation(function (this: Element) {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: Element) {
         const index =
           this.getAttribute('data-testid') === 'chip'
             ? Array.from(this.parentElement?.children ?? []).indexOf(this)
@@ -467,8 +467,9 @@ describe('RecipientField', () => {
         const top = Math.floor(index / 2) * 36
         const left = (index % 2) * 204
         return DOMRect.fromRect({ x: left, y: top, width: 200, height: 32 })
-      })
-    jest.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(420)
+      }
+    )
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(420)
   }
 
   it('shows the chips of its first three rows and "+N", which shows them all', async () => {
@@ -493,7 +494,7 @@ describe('RecipientField', () => {
       // The keyboard goes on from the first chip it showed
       expect(screen.getAllByTestId('chip')[5]).toHaveFocus()
     } finally {
-      jest.restoreAllMocks()
+      vi.restoreAllMocks()
     }
   })
 
@@ -512,13 +513,13 @@ describe('RecipientField', () => {
       expect(chipNames()).toHaveLength(201)
       expect(screen.queryByRole('button', { name: /^\+\d/ })).toBe(null)
     } finally {
-      jest.restoreAllMocks()
+      vi.restoreAllMocks()
     }
   })
 
   it('reads the number of its chips once they scroll', () => {
-    jest.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(1000)
-    jest.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(104)
+    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(1000)
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(104)
     try {
       const many = Array.from({ length: 200 }, (_, index) => `u${index}@x.org`)
       renderDs(<Harness initial={many} />)
@@ -527,7 +528,7 @@ describe('RecipientField', () => {
         screen.getByRole('combobox', { name: 'To' })
       ).toHaveAccessibleDescription('200 recipients')
     } finally {
-      jest.restoreAllMocks()
+      vi.restoreAllMocks()
     }
   })
 
@@ -546,13 +547,13 @@ describe('RecipientField', () => {
         labels={LABELS}
         chips={[]}
         inputValue=""
-        onInputChange={jest.fn()}
-        onCommit={jest.fn()}
-        onRemove={jest.fn()}
-        onEdit={jest.fn()}
-        onCancelEdit={jest.fn()}
+        onInputChange={vi.fn()}
+        onCommit={vi.fn()}
+        onRemove={vi.fn()}
+        onEdit={vi.fn()}
+        onCancelEdit={vi.fn()}
         suggestions={[]}
-        onSelectSuggestion={jest.fn()}
+        onSelectSuggestion={vi.fn()}
         autoFocus
       />
     )
@@ -575,13 +576,13 @@ describe('RecipientField avatar', () => {
           }
         ]}
         inputValue=""
-        onInputChange={jest.fn()}
-        onCommit={jest.fn()}
-        onRemove={jest.fn()}
-        onEdit={jest.fn()}
-        onCancelEdit={jest.fn()}
+        onInputChange={vi.fn()}
+        onCommit={vi.fn()}
+        onRemove={vi.fn()}
+        onEdit={vi.fn()}
+        onCancelEdit={vi.fn()}
         suggestions={[]}
-        onSelectSuggestion={jest.fn()}
+        onSelectSuggestion={vi.fn()}
       />
     )
 
@@ -607,19 +608,19 @@ describe('RecipientField avatar', () => {
           labels={LABELS}
           chips={[carol]}
           inputValue=""
-          onInputChange={jest.fn()}
-          onCommit={jest.fn()}
-          onRemove={jest.fn()}
-          onEdit={jest.fn()}
-          onCancelEdit={jest.fn()}
+          onInputChange={vi.fn()}
+          onCommit={vi.fn()}
+          onRemove={vi.fn()}
+          onEdit={vi.fn()}
+          onCancelEdit={vi.fn()}
           suggestions={[]}
-          onSelectSuggestion={jest.fn()}
+          onSelectSuggestion={vi.fn()}
         />
         <RecipientSummary
           chips={[carol]}
           label="Show all the recipients:"
           moreLabel={count => `+${String(count)}`}
-          onExpand={jest.fn()}
+          onExpand={vi.fn()}
         />
       </>
     )

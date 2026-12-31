@@ -1,3 +1,4 @@
+import { describe, expect, it, type Mock, vi } from 'vitest'
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -23,7 +24,7 @@ const GROUPS: MailboxSwitcherProps['groups'] = [
   { id: 'empty', title: 'Nothing', items: [] }
 ]
 
-function renderSwitcher(selectedId: string, onSelect = jest.fn()): jest.Mock {
+function renderSwitcher(selectedId: string, onSelect = vi.fn()): Mock {
   renderDs(
     <MailboxSwitcher
       groups={GROUPS}

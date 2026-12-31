@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState, type ReactElement } from 'react'
@@ -88,7 +89,7 @@ describe('MessageThread', () => {
   })
 
   it('shows what goes under the header in the surface of its hover, outside the toggle and the message', async () => {
-    const onToggle = jest.fn()
+    const onToggle = vi.fn()
     renderDs(
       <MessageThread label="Messages of the conversation">
         <MessageThreadItem
@@ -116,7 +117,7 @@ describe('MessageThread', () => {
   })
 
   it('collapses an expanded message on a click under its header, but on its buttons', async () => {
-    const onToggle = jest.fn()
+    const onToggle = vi.fn()
     renderDs(
       <MessageThread label="Messages of the conversation">
         <MessageThreadItem
@@ -141,7 +142,7 @@ describe('MessageThread', () => {
   })
 
   it('keeps the message expanded when a click closes or lands in a card opened under its header', async () => {
-    const onToggle = jest.fn()
+    const onToggle = vi.fn()
     renderDs(
       <MessageThread label="Messages of the conversation">
         <MessageThreadItem
@@ -164,7 +165,7 @@ describe('MessageThread', () => {
   })
 
   it('keeps the only message expanded on a click under its header', async () => {
-    const onToggle = jest.fn()
+    const onToggle = vi.fn()
     renderDs(
       <MessageThread label="Messages of the conversation">
         <MessageThreadItem

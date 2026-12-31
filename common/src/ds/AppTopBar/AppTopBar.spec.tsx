@@ -1,3 +1,4 @@
+import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createRef, useState, type ReactElement, type RefObject } from 'react'
@@ -10,9 +11,9 @@ import { AppTopBar, type AppTopBarSearchActions } from './AppTopBar'
 
 function renderBar(
   search: boolean,
-  onOpen = jest.fn()
+  onOpen = vi.fn()
 ): {
-  onOpen: jest.Mock
+  onOpen: Mock
   actions: RefObject<AppTopBarSearchActions | null>
 } {
   const actions = createRef<AppTopBarSearchActions>()
@@ -49,10 +50,10 @@ function CoveredBar({ back }: { back: boolean }): ReactElement {
         title={<span>Inbox</span>}
         search={<input aria-label="Search emails" />}
         actions={<button type="button">Filter</button>}
-        menu={{ label: 'Show folders', onOpen: jest.fn() }}
+        menu={{ label: 'Show folders', onOpen: vi.fn() }}
         overlayRef={setOverlay}
         back={
-          back ? { label: 'Back to the mailbox', onBack: jest.fn() } : undefined
+          back ? { label: 'Back to the mailbox', onBack: vi.fn() } : undefined
         }
       />
       {overlay === null ? null : createPortal(cover, overlay)}

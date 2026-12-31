@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import { theme as twakeTheme } from '@linagora/twake-mui'
 import { createTheme, type Theme } from '@mui/material/styles'
 import { deepmerge } from '@mui/utils'

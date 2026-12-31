@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import {
   Bottom,
   Copy,
@@ -47,12 +48,12 @@ function renderSuggestion(props: Partial<AiScribeSuggestionProps>): void {
       state={{ status: 'loading' }}
       labels={LABELS}
       icons={ICONS}
-      onClose={jest.fn()}
-      onCopy={jest.fn()}
-      onRetry={jest.fn()}
-      onImprove={jest.fn()}
+      onClose={vi.fn()}
+      onCopy={vi.fn()}
+      onRetry={vi.fn()}
+      onImprove={vi.fn()}
       onReplace={null}
-      onInsert={jest.fn()}
+      onInsert={vi.fn()}
       {...props}
     />
   )
@@ -71,9 +72,9 @@ describe('AiScribeSuggestion', () => {
   })
 
   it('offers the actions of tmail-flutter on the answer', async () => {
-    const onInsert = jest.fn()
-    const onReplace = jest.fn()
-    const onImprove = jest.fn()
+    const onInsert = vi.fn()
+    const onReplace = vi.fn()
+    const onImprove = vi.fn()
     renderSuggestion({
       state: { status: 'done', text: 'Hi!' },
       onInsert,

@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -69,7 +70,7 @@ describe('EventCard', () => {
 
 describe('EventAnswerButton', () => {
   it('is a toggle saying which answer is chosen', async () => {
-    const onClick = jest.fn()
+    const onClick = vi.fn()
     renderDs(
       <>
         <EventAnswerButton isPressed onClick={onClick}>
@@ -97,7 +98,7 @@ describe('EventTextAction', () => {
         <EventTextAction href="https://calendar.example.com/events/1">
           See in your Calendar
         </EventTextAction>
-        <EventTextAction onClick={jest.fn()}>Mail to attendees</EventTextAction>
+        <EventTextAction onClick={vi.fn()}>Mail to attendees</EventTextAction>
       </>
     )
 

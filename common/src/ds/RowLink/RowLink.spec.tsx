@@ -1,3 +1,12 @@
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type Mock,
+  vi
+} from 'vitest'
 import { act, fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -5,7 +14,7 @@ import { renderDs } from '@/ds/testing/renderDs'
 
 import { RowLink } from './RowLink'
 
-function renderLink(onNavigate = jest.fn()): jest.Mock {
+function renderLink(onNavigate = vi.fn()): Mock {
   renderDs(
     <RowLink href="/mailbox/inbox/email/42" onNavigate={onNavigate}>
       Unread, Hello
@@ -49,7 +58,7 @@ describe('RowLink', () => {
 
   it('marks the item open beside the list as current', () => {
     renderDs(
-      <RowLink href="/mailbox/inbox/email/42" onNavigate={jest.fn()} current>
+      <RowLink href="/mailbox/inbox/email/42" onNavigate={vi.fn()} current>
         Hello
       </RowLink>
     )
@@ -62,7 +71,7 @@ describe('RowLink', () => {
 
   it('lets its lines wrap when it spans several', () => {
     renderDs(
-      <RowLink href="/mailbox/inbox/email/42" onNavigate={jest.fn()} multiline>
+      <RowLink href="/mailbox/inbox/email/42" onNavigate={vi.fn()} multiline>
         Hello
       </RowLink>
     )
@@ -85,13 +94,13 @@ describe('RowLink', () => {
     }
 
     function renderPressable(): {
-      onNavigate: jest.Mock
-      onLongPress: jest.Mock
-      onRowMenu: jest.Mock
+      onNavigate: Mock
+      onLongPress: Mock
+      onRowMenu: Mock
     } {
-      const onNavigate = jest.fn()
-      const onLongPress = jest.fn()
-      const onRowMenu = jest.fn()
+      const onNavigate = vi.fn()
+      const onLongPress = vi.fn()
+      const onRowMenu = vi.fn()
       renderDs(
         <div onContextMenu={onRowMenu}>
           <RowLink
@@ -107,10 +116,10 @@ describe('RowLink', () => {
     }
 
     beforeEach(() => {
-      jest.useFakeTimers()
+      vi.useFakeTimers()
     })
     afterEach(() => {
-      jest.useRealTimers()
+      vi.useRealTimers()
     })
 
     it('calls it for a finger held on the row, whose release opens nothing', () => {
@@ -119,7 +128,7 @@ describe('RowLink', () => {
 
       touchDown(link)
       act(() => {
-        jest.advanceTimersByTime(500)
+        vi.advanceTimersByTime(500)
       })
       // Android reports the same press as a context menu, finger down
       fireEvent.contextMenu(link)
@@ -138,7 +147,7 @@ describe('RowLink', () => {
       touchDown(link)
       fireEvent.contextMenu(link)
       act(() => {
-        jest.advanceTimersByTime(1000)
+        vi.advanceTimersByTime(1000)
       })
 
       expect(onRowMenu).toHaveBeenCalledTimes(1)

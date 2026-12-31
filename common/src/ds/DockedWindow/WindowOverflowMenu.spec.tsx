@@ -1,3 +1,4 @@
+import { describe, expect, it, type Mock, vi } from 'vitest'
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -10,8 +11,8 @@ const ITEMS = [
   { id: 'a', label: 'bob@example.com' }
 ]
 
-function renderMenu(variant: 'dock' | 'titleBar' = 'dock'): jest.Mock {
-  const onSelect = jest.fn()
+function renderMenu(variant: 'dock' | 'titleBar' = 'dock'): Mock {
+  const onSelect = vi.fn()
   renderDs(
     <>
       <WindowOverflowMenu

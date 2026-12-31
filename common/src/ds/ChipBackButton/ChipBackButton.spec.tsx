@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -7,7 +8,7 @@ import { ChipBackButton } from './ChipBackButton'
 
 describe('ChipBackButton', () => {
   it('shows its text and is named by its label', async () => {
-    const onClick = jest.fn()
+    const onClick = vi.fn()
     renderDs(
       <ChipBackButton label="Back to mail" onClick={onClick}>
         Back

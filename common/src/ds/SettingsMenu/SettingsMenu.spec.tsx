@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { Identities } from '@linagora/twake-icons'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -13,7 +14,7 @@ import {
 
 describe('SettingsMenu', () => {
   it('lists its entries, the selected one marked as the current page', async () => {
-    const onClick = jest.fn()
+    const onClick = vi.fn()
     renderDs(
       <nav aria-labelledby="title">
         <SettingsMenuGroups>

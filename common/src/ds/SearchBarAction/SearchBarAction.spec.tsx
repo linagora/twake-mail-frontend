@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { Filter } from '@linagora/twake-icons'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -8,7 +9,7 @@ import { SearchBarAction } from './SearchBarAction'
 
 describe('SearchBarAction', () => {
   it('is a named icon button, marked while it applies', async () => {
-    const onClick = jest.fn()
+    const onClick = vi.fn()
     renderDs(
       <SearchBarAction
         label="Advanced search"

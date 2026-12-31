@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { FolderOutlined } from '@linagora/twake-icons'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -47,7 +48,7 @@ describe('NavCategory', () => {
         titleId="title"
         icon={FolderOutlined}
         isExpanded
-        onToggle={jest.fn()}
+        onToggle={vi.fn()}
         controlsId="content"
       >
         <ul>

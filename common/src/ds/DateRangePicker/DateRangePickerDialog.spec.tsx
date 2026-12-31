@@ -1,3 +1,4 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState, type ReactElement } from 'react'
@@ -50,7 +51,7 @@ describe('DateRangePickerDialog', () => {
 
   it('shows the quick ranges, two months and the two fields, the errors tied to them', async () => {
     mockViewport({ width: 1280 })
-    const onSubmit = jest.fn()
+    const onSubmit = vi.fn()
     renderDs(<Picker onSubmit={onSubmit} />)
     const dialog = screen.getByRole('dialog', { name: 'Custom range' })
     expect(

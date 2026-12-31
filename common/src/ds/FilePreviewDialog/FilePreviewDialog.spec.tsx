@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -7,8 +8,8 @@ import { FilePreviewDialog } from './FilePreviewDialog'
 
 describe('FilePreviewDialog', () => {
   it('is a dialog named by the file, closed with Escape, downloaded from its bar', async () => {
-    const onClose = jest.fn()
-    const onDownload = jest.fn()
+    const onClose = vi.fn()
+    const onDownload = vi.fn()
     renderDs(
       <FilePreviewDialog
         open
@@ -32,7 +33,7 @@ describe('FilePreviewDialog', () => {
   })
 
   it('closes on a click on the background, not on the file', async () => {
-    const onClose = jest.fn()
+    const onClose = vi.fn()
     renderDs(
       <FilePreviewDialog
         open
@@ -50,7 +51,7 @@ describe('FilePreviewDialog', () => {
   })
 
   it('stays open when a selection dragged out of the file ends on the background', async () => {
-    const onClose = jest.fn()
+    const onClose = vi.fn()
     renderDs(
       <FilePreviewDialog
         open
@@ -73,7 +74,7 @@ describe('FilePreviewDialog', () => {
 
   it('has no download button until the file is loaded', () => {
     renderDs(
-      <FilePreviewDialog open title="a" closeLabel="Close" onClose={jest.fn()}>
+      <FilePreviewDialog open title="a" closeLabel="Close" onClose={vi.fn()}>
         <p>loading</p>
       </FilePreviewDialog>
     )
@@ -82,14 +83,14 @@ describe('FilePreviewDialog', () => {
   })
 
   it('prints from its bar when the file can be printed', async () => {
-    const onPrint = jest.fn()
+    const onPrint = vi.fn()
     renderDs(
       <FilePreviewDialog
         open
         title="a.pdf"
         closeLabel="Close"
         printLabel="Print"
-        onClose={jest.fn()}
+        onClose={vi.fn()}
         onPrint={onPrint}
       >
         <p>pages</p>

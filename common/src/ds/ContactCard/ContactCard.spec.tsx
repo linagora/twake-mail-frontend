@@ -1,3 +1,4 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState, type ReactElement } from 'react'
@@ -41,7 +42,7 @@ describe('ContactCard', () => {
 
   it('is a dialog named by the name, with the address, copying it', async () => {
     const user = userEvent.setup()
-    const onCopy = jest.fn()
+    const onCopy = vi.fn()
     renderDs(<Harness onCopy={onCopy} />)
 
     await user.click(screen.getByRole('button', { name: 'Bob' }))
@@ -66,8 +67,8 @@ describe('ContactCard', () => {
   })
 
   it('draws a button for each action, the main one filled', async () => {
-    const onWrite = jest.fn()
-    const onRule = jest.fn()
+    const onWrite = vi.fn()
+    const onRule = vi.fn()
     renderDs(
       <Harness
         actions={[

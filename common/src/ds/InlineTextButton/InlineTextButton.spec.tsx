@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -7,7 +8,7 @@ import { InlineTextButton } from './InlineTextButton'
 
 describe('InlineTextButton', () => {
   it('is a button, underlined when asked to', async () => {
-    const onClick = jest.fn()
+    const onClick = vi.fn()
     renderDs(
       <InlineTextButton isUnderlined onClick={onClick}>
         Unsubscribe

@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { Filter, ForwardSingle, Plus } from '@linagora/twake-icons'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -9,7 +10,7 @@ import { SettingsEmptyState } from './SettingsEmptyState'
 
 describe('SettingsEmptyState', () => {
   it('says the list is empty and starts it', async () => {
-    const onClick = jest.fn()
+    const onClick = vi.fn()
     renderDs(
       <SettingsEmptyState
         icon={Filter}

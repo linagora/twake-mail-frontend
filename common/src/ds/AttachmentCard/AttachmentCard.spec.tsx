@@ -1,3 +1,4 @@
+import { describe, expect, it, type Mock, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -12,8 +13,8 @@ import {
 
 describe('AttachmentCard', () => {
   it('opens and downloads from two named buttons, with the keyboard too', async () => {
-    const onOpen = jest.fn()
-    const onDownload = jest.fn()
+    const onOpen = vi.fn()
+    const onDownload = vi.fn()
     renderDs(
       <AttachmentCard
         name="report.pdf"
@@ -48,8 +49,8 @@ describe('AttachmentCard', () => {
         thumbnail={<svg />}
         openLabel="Preview"
         downloadLabel="Download"
-        onOpen={jest.fn()}
-        onDownload={jest.fn()}
+        onOpen={vi.fn()}
+        onDownload={vi.fn()}
       />
     )
 
@@ -58,7 +59,7 @@ describe('AttachmentCard', () => {
   })
 
   it('"Show +N more" is a button', async () => {
-    const onClick = jest.fn()
+    const onClick = vi.fn()
     renderDs(<AttachmentTextButton label="Show +5 more" onClick={onClick} />)
     await userEvent.click(screen.getByRole('button', { name: 'Show +5 more' }))
     expect(onClick).toHaveBeenCalledTimes(1)
@@ -82,11 +83,11 @@ describe('AttachmentCard save action', () => {
   }
 
   function renderSave(status: 'idle' | 'saving' | 'saved'): {
-    onSave: jest.Mock
-    onOpenSaved: jest.Mock
+    onSave: Mock
+    onOpenSaved: Mock
   } {
-    const onSave = jest.fn()
-    const onOpenSaved = jest.fn()
+    const onSave = vi.fn()
+    const onOpenSaved = vi.fn()
     renderDs(
       <AttachmentCard
         name="report.pdf"
@@ -94,8 +95,8 @@ describe('AttachmentCard save action', () => {
         thumbnail={<svg />}
         openLabel="Preview"
         downloadLabel="Download"
-        onOpen={jest.fn()}
-        onDownload={jest.fn()}
+        onOpen={vi.fn()}
+        onDownload={vi.fn()}
         save={{ status, labels: LABELS, onSave, onOpen: onOpenSaved }}
       />
     )
@@ -155,9 +156,9 @@ describe('AttachmentCard save action', () => {
         thumbnail={<svg />}
         openLabel="Preview"
         downloadLabel="Download"
-        onOpen={jest.fn()}
-        onDownload={jest.fn()}
-        save={{ status: 'saved', labels: LABELS, onSave: jest.fn() }}
+        onOpen={vi.fn()}
+        onDownload={vi.fn()}
+        save={{ status: 'saved', labels: LABELS, onSave: vi.fn() }}
       />
     )
 
@@ -177,8 +178,8 @@ describe('AttachmentCard save action', () => {
         thumbnail={<svg />}
         openLabel="Preview"
         downloadLabel="Download"
-        onOpen={jest.fn()}
-        onDownload={jest.fn()}
+        onOpen={vi.fn()}
+        onDownload={vi.fn()}
       />
     )
     expect(screen.getAllByRole('button')).toHaveLength(2)

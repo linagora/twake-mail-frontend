@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import { isSamePlacement, placeToast } from './toastPlacement'
 
 const SCREEN = { width: 1280, height: 720 }

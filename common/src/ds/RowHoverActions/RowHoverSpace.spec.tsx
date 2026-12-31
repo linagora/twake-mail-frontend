@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import { renderDs } from '@/ds/testing/renderDs'
 
 import { RowHoverSpace } from './RowHoverSpace'

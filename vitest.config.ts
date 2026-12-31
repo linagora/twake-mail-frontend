@@ -14,7 +14,25 @@ const appDir = path.resolve(import.meta.dirname, 'apps/private')
 
 // Specs that still need jsdom, each with its reason. Every other `.spec.tsx`
 // runs in Chromium.
-const JSDOM_SPECS: string[] = []
+const JSDOM_SPECS: string[] = [
+  // They read a style as written (`var(--x)`, `50%`, `auto`, `flex-start`),
+  // where a browser gives its computed value (`flex-start` comes back as
+  // `flow-start`)
+  'common/src/ds/AppTitle/AppTitle.spec.tsx',
+  'common/src/ds/DockedWindow/DockedWindow.spec.tsx',
+  'common/src/ds/FloatingActionButton/FloatingActionButton.spec.tsx',
+  'common/src/ds/InlineGroup/InlineGroup.spec.tsx',
+  'common/src/ds/PdfPageLayers/PdfPageLayers.spec.tsx',
+  'common/src/ds/ToastRegion/ToastRegion.spec.tsx',
+  // They count on jsdom laying nothing out: every chip shown, every row
+  // rendered
+  'common/src/ds/RecipientField/RecipientField.spec.tsx',
+  'common/src/ds/VirtualizedListTable/VirtualizedListTable.spec.tsx',
+  // They build drag events with a plain object as `dataTransfer`, which a
+  // browser refuses
+  'common/src/ds/FileDropZone/FileDropZone.spec.tsx',
+  'common/src/ds/RecipientField/RecipientFieldDnd.spec.tsx'
+]
 
 const outsideVitest = JSDOM_SPECS.filter(
   spec => !VITEST_DIRS.some(dir => spec.startsWith(`${dir}/`))
@@ -80,7 +98,10 @@ export default defineConfig({
           name: 'browser',
           include: specs('tsx'),
           exclude,
-          setupFiles: ['./common/src/testing/setupVitestDom.ts'],
+          setupFiles: [
+            './common/src/testing/setupVitestDom.ts',
+            './common/src/testing/setupVitestBrowser.ts'
+          ],
           browser: {
             enabled: true,
             provider: playwright({

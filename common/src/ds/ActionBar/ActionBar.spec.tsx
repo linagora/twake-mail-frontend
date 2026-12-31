@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -8,13 +9,13 @@ import { ActionBar, ActionBarButton } from './ActionBar'
 
 describe('ActionBar', () => {
   it('is a named group of buttons, each running its action', async () => {
-    const onReply = jest.fn()
+    const onReply = vi.fn()
     renderDs(
       <ActionBar label="Reply actions">
         <ActionBarButton icon={<span aria-hidden="true" />} onClick={onReply}>
           Reply
         </ActionBarButton>
-        <ActionBarButton icon={<span aria-hidden="true" />} onClick={jest.fn()}>
+        <ActionBarButton icon={<span aria-hidden="true" />} onClick={vi.fn()}>
           Forward
         </ActionBarButton>
       </ActionBar>

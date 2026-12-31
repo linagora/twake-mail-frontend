@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState, type ReactElement } from 'react'
@@ -88,7 +89,7 @@ async function open(): Promise<HTMLElement> {
 
 describe('EmojiPicker', () => {
   it('opens on the search field, lists the recent emojis then the categories', async () => {
-    renderDs(<Harness onPick={jest.fn()} onClose={jest.fn()} />)
+    renderDs(<Harness onPick={vi.fn()} onClose={vi.fn()} />)
     const dialog = await open()
 
     expect(
@@ -106,8 +107,8 @@ describe('EmojiPicker', () => {
   })
 
   it('picks an emoji with the mouse or the keyboard', async () => {
-    const handlePick = jest.fn()
-    renderDs(<Harness onPick={handlePick} onClose={jest.fn()} />)
+    const handlePick = vi.fn()
+    renderDs(<Harness onPick={handlePick} onClose={vi.fn()} />)
     await open()
 
     await userEvent.keyboard('{ArrowDown}')
@@ -120,7 +121,7 @@ describe('EmojiPicker', () => {
   })
 
   it('searches by name and by tag, and says when nothing matches', async () => {
-    renderDs(<Harness onPick={jest.fn()} onClose={jest.fn()} />)
+    renderDs(<Harness onPick={vi.fn()} onClose={vi.fn()} />)
     const dialog = await open()
 
     await userEvent.keyboard('LOVE')
@@ -137,8 +138,8 @@ describe('EmojiPicker', () => {
   })
 
   it('closes with Escape', async () => {
-    const handleClose = jest.fn()
-    renderDs(<Harness onPick={jest.fn()} onClose={handleClose} />)
+    const handleClose = vi.fn()
+    renderDs(<Harness onPick={vi.fn()} onClose={handleClose} />)
     await open()
 
     await userEvent.keyboard('{Escape}')
@@ -146,7 +147,7 @@ describe('EmojiPicker', () => {
   })
 
   it('says it is loading while the data is missing', async () => {
-    renderDs(<Harness emojis={null} onPick={jest.fn()} onClose={jest.fn()} />)
+    renderDs(<Harness emojis={null} onPick={vi.fn()} onClose={vi.fn()} />)
     const dialog = await open()
 
     expect(within(dialog).getByRole('status')).toHaveTextContent(

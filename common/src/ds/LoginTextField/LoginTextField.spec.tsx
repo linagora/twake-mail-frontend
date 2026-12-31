@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 
 import { renderDs } from '@/ds/testing/renderDs'
@@ -10,7 +11,7 @@ describe('LoginTextField', () => {
       <LoginTextField
         label="Email"
         value=""
-        onChange={jest.fn()}
+        onChange={vi.fn()}
         required
         data-testid="email"
       />
@@ -28,7 +29,7 @@ describe('LoginTextField', () => {
       <LoginTextField
         label="Email"
         value=""
-        onChange={jest.fn()}
+        onChange={vi.fn()}
         errorText="Email is required"
       />
     )

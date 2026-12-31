@@ -1,3 +1,4 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -13,11 +14,11 @@ const CHIPS = ['Alice', 'Bob', 'Carol', 'Dave'].map(label => ({
 
 describe('RecipientSummary', () => {
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('is a button named by its label and every name, unfolding on click', async () => {
-    const onExpand = jest.fn()
+    const onExpand = vi.fn()
     renderDs(
       <RecipientSummary
         chips={CHIPS}
@@ -36,14 +37,14 @@ describe('RecipientSummary', () => {
   })
 
   it('counts the recipients that do not fit', () => {
-    jest.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300)
-    jest.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(100)
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300)
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(100)
     renderDs(
       <RecipientSummary
         chips={CHIPS}
         label="Show all the recipients:"
         moreLabel={count => `+${String(count)}`}
-        onExpand={jest.fn()}
+        onExpand={vi.fn()}
       />
     )
 

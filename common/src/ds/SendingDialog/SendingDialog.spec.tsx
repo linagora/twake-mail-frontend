@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -24,7 +25,7 @@ describe('SendingDialog', () => {
   })
 
   it('says the server is slow and closes on its button, its cross or Escape', async () => {
-    const onClose = jest.fn()
+    const onClose = vi.fn()
     renderDs(
       <SendingDialog
         open
@@ -59,7 +60,7 @@ describe('SendingDialog', () => {
   })
 
   it('cannot be closed before the server is slow', async () => {
-    const onClose = jest.fn()
+    const onClose = vi.fn()
     renderDs(
       <SendingDialog
         open

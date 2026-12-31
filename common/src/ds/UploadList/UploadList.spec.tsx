@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -32,7 +33,7 @@ function item(
 
 describe('UploadList', () => {
   it('opens an uploaded file from its chip, not one still uploading', async () => {
-    const onOpen = jest.fn()
+    const onOpen = vi.fn()
     renderDs(
       <UploadList
         items={[
@@ -41,8 +42,8 @@ describe('UploadList', () => {
           item('3')
         ]}
         labels={LABELS}
-        onRemove={jest.fn()}
-        onRetry={jest.fn()}
+        onRemove={vi.fn()}
+        onRetry={vi.fn()}
         onOpen={onOpen}
         testIds={{ open: 'open' }}
       />
@@ -56,8 +57,8 @@ describe('UploadList', () => {
   })
 
   it('lists the files with their state, and removes or retries one', async () => {
-    const onRemove = jest.fn()
-    const onRetry = jest.fn()
+    const onRemove = vi.fn()
+    const onRetry = vi.fn()
     renderDs(
       <UploadList
         items={[
@@ -99,8 +100,8 @@ describe('UploadList', () => {
       <UploadList
         items={[{ ...item('1'), thumbnailUrl: 'blob:thumb' }]}
         labels={LABELS}
-        onRemove={jest.fn()}
-        onRetry={jest.fn()}
+        onRemove={vi.fn()}
+        onRetry={vi.fn()}
       />
     )
 
@@ -113,8 +114,8 @@ describe('UploadList', () => {
       <UploadList
         items={[item('1'), item('2'), item('3'), item('4')]}
         labels={LABELS}
-        onRemove={jest.fn()}
-        onRetry={jest.fn()}
+        onRemove={vi.fn()}
+        onRetry={vi.fn()}
         foldedCount={2}
       />
     )
@@ -134,8 +135,8 @@ describe('UploadList', () => {
       <UploadList
         items={[item('1'), item('2'), item('3', 'uploading')]}
         labels={LABELS}
-        onRemove={jest.fn()}
-        onRetry={jest.fn()}
+        onRemove={vi.fn()}
+        onRetry={vi.fn()}
         foldedCount={2}
       />
     )

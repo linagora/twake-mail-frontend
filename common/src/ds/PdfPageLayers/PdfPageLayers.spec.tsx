@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createRef } from 'react'
@@ -9,7 +10,7 @@ import { PdfLinkArea, PdfPageFrame, PdfTextLayer } from './PdfPageLayers'
 describe('PdfPageLayers', () => {
   it('places a named link over its area of the page, opening in a new tab', async () => {
     // jsdom does not navigate
-    const onClick = jest.fn((event: { preventDefault: () => void }) => {
+    const onClick = vi.fn((event: { preventDefault: () => void }) => {
       event.preventDefault()
     })
     renderDs(

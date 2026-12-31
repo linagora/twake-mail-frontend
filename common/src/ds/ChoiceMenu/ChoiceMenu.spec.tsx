@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -7,8 +8,8 @@ import { ChoiceMenu } from './ChoiceMenu'
 
 describe('ChoiceMenu', () => {
   it('lists exclusive choices, the chosen one checked and marked', async () => {
-    const onSelect = jest.fn()
-    const onClose = jest.fn()
+    const onSelect = vi.fn()
+    const onClose = vi.fn()
     const anchor = document.createElement('button')
     document.body.append(anchor)
     renderDs(
@@ -36,7 +37,7 @@ describe('ChoiceMenu', () => {
   })
 
   it('shows nothing without an anchor', () => {
-    renderDs(<ChoiceMenu anchorEl={null} onClose={jest.fn()} items={[]} />)
+    renderDs(<ChoiceMenu anchorEl={null} onClose={vi.fn()} items={[]} />)
 
     expect(screen.queryByRole('menu')).toBe(null)
   })

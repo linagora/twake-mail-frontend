@@ -1,3 +1,4 @@
+import { afterEach, describe, expect, it, type Mock, vi } from 'vitest'
 import { Dialog, DialogContent, Popover } from '@linagora/twake-mui'
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -21,7 +22,7 @@ function Harness({
 }: {
   initial: ToastItem | null
   next: ToastItem | null
-  onClose: jest.Mock
+  onClose: Mock
 }): ReactElement {
   const [toast, setToast] = useState(initial)
   const handleNext = (): void => {
@@ -46,7 +47,7 @@ const MOVED: ToastItem = {
   id: '1',
   message: 'Moved to Alpha',
   severity: 'success',
-  action: { label: 'Undo', onClick: jest.fn() }
+  action: { label: 'Undo', onClick: vi.fn() }
 }
 
 function DialogHarness({
@@ -82,7 +83,7 @@ function DialogHarness({
       </Dialog>
       <ToastRegion
         toast={toast}
-        onClose={jest.fn()}
+        onClose={vi.fn()}
         closeLabel="Close"
         data-testid="toast"
       />
@@ -123,7 +124,7 @@ function PopoverHarness(): ReactElement {
       </Popover>
       <ToastRegion
         toast={toast}
-        onClose={jest.fn()}
+        onClose={vi.fn()}
         closeLabel="Close"
         data-testid="toast"
       />
@@ -135,9 +136,9 @@ function renderToast(
   toast: ToastItem | null,
   {
     next = null,
-    onClose = jest.fn()
-  }: { next?: ToastItem | null; onClose?: jest.Mock } = {}
-): { onClose: jest.Mock } {
+    onClose = vi.fn()
+  }: { next?: ToastItem | null; onClose?: Mock } = {}
+): { onClose: Mock } {
   renderDs(<Harness initial={toast} next={next} onClose={onClose} />)
   return { onClose }
 }
@@ -156,7 +157,7 @@ async function openDialog(): Promise<void> {
 
 describe('ToastRegion', () => {
   afterEach(() => {
-    jest.useRealTimers()
+    vi.useRealTimers()
   })
 
   it('announces a message politely through a live region present beforehand', () => {
@@ -186,13 +187,13 @@ describe('ToastRegion', () => {
   })
 
   it('announces an error as an alert', () => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
     renderToast({ id: '1', message: 'Connection error', severity: 'error' })
     // Shown with its live regions: once they settled
     expect(screen.getByRole('alert')).toBeEmptyDOMElement()
 
     act(() => {
-      jest.advanceTimersByTime(LIVE_REGIONS_SETTLE_DURATION)
+      vi.advanceTimersByTime(LIVE_REGIONS_SETTLE_DURATION)
     })
 
     expect(screen.getByRole('alert')).toHaveTextContent('Connection error')
@@ -200,7 +201,7 @@ describe('ToastRegion', () => {
   })
 
   it('closes after its duration', () => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
     const { onClose } = renderToast({
       id: '1',
       message: 'Moved',
@@ -208,19 +209,19 @@ describe('ToastRegion', () => {
     })
 
     act(() => {
-      jest.advanceTimersByTime(TOAST_DURATION - 1)
+      vi.advanceTimersByTime(TOAST_DURATION - 1)
     })
     expect(onClose).not.toHaveBeenCalled()
     act(() => {
-      jest.advanceTimersByTime(1)
+      vi.advanceTimersByTime(1)
     })
 
     expect(onClose).toHaveBeenCalledWith('1', 'timeout')
   })
 
   it('stays longer with an action, and runs it', async () => {
-    jest.useFakeTimers()
-    const undo = jest.fn()
+    vi.useFakeTimers()
+    const undo = vi.fn()
     const { onClose } = renderToast({
       id: '1',
       message: 'Moved to Trash',
@@ -229,10 +230,10 @@ describe('ToastRegion', () => {
     })
 
     act(() => {
-      jest.advanceTimersByTime(TOAST_DURATION)
+      vi.advanceTimersByTime(TOAST_DURATION)
     })
     expect(onClose).not.toHaveBeenCalled()
-    jest.useRealTimers()
+    vi.useRealTimers()
 
     const button = screen.getByRole('button', { name: 'Undo' })
     expect(button).toHaveAccessibleDescription('Moved to Trash')
@@ -244,7 +245,7 @@ describe('ToastRegion', () => {
   })
 
   it('pauses while hovered or focused, then counts the time left', () => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
     const { onClose } = renderToast({
       id: '1',
       message: 'Moved',
@@ -253,29 +254,29 @@ describe('ToastRegion', () => {
     const toast = screen.getByTestId('toast')
 
     act(() => {
-      jest.advanceTimersByTime(TOAST_DURATION / 2)
+      vi.advanceTimersByTime(TOAST_DURATION / 2)
     })
     fireEvent.mouseEnter(toast)
     act(() => {
-      jest.advanceTimersByTime(TOAST_DURATION * 2)
+      vi.advanceTimersByTime(TOAST_DURATION * 2)
     })
     expect(onClose).not.toHaveBeenCalled()
     fireEvent.mouseLeave(toast)
     fireEvent.focus(screen.getByRole('button', { name: 'Close' }))
     act(() => {
-      jest.advanceTimersByTime(TOAST_DURATION * 2)
+      vi.advanceTimersByTime(TOAST_DURATION * 2)
     })
     expect(onClose).not.toHaveBeenCalled()
     fireEvent.blur(screen.getByRole('button', { name: 'Close' }))
     act(() => {
-      jest.advanceTimersByTime(TOAST_DURATION / 2)
+      vi.advanceTimersByTime(TOAST_DURATION / 2)
     })
 
     expect(onClose).toHaveBeenCalledWith('1', 'timeout')
   })
 
   it('stays until closed without a duration, and closes on Escape', async () => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
     const { onClose } = renderToast({
       id: '1',
       message: 'Offline',
@@ -283,10 +284,10 @@ describe('ToastRegion', () => {
       duration: null
     })
     act(() => {
-      jest.advanceTimersByTime(TOAST_WITH_ACTION_DURATION * 10)
+      vi.advanceTimersByTime(TOAST_WITH_ACTION_DURATION * 10)
     })
     expect(onClose).not.toHaveBeenCalled()
-    jest.useRealTimers()
+    vi.useRealTimers()
 
     screen.getByRole('button', { name: 'Close' }).focus()
     await userEvent.keyboard('{Escape}')
@@ -314,7 +315,7 @@ describe('ToastRegion', () => {
     })
 
     it('announces again a toast just shown when the modal opens', async () => {
-      jest.useFakeTimers()
+      vi.useFakeTimers()
       renderDs(<DialogHarness initial={MOVED} />)
       await openDialog()
       const status = within(screen.getByRole('dialog')).getByRole('status')
@@ -322,24 +323,24 @@ describe('ToastRegion', () => {
       expect(status).toBeEmptyDOMElement()
 
       act(() => {
-        jest.advanceTimersByTime(LIVE_REGIONS_SETTLE_DURATION)
+        vi.advanceTimersByTime(LIVE_REGIONS_SETTLE_DURATION)
       })
 
       expect(status).toHaveTextContent('Moved to Alpha')
     })
 
     it('does not announce again an old toast, and gives the region back to the page', async () => {
-      jest.useFakeTimers()
+      vi.useFakeTimers()
       renderDs(<DialogHarness initial={MOVED} />)
       act(() => {
-        jest.advanceTimersByTime(TOAST_DURATION / 2)
+        vi.advanceTimersByTime(TOAST_DURATION / 2)
       })
       expect(screen.getByRole('status')).toHaveTextContent('Moved to Alpha')
 
       await openDialog()
       const dialog = screen.getByRole('dialog')
       act(() => {
-        jest.advanceTimersByTime(LIVE_REGIONS_SETTLE_DURATION)
+        vi.advanceTimersByTime(LIVE_REGIONS_SETTLE_DURATION)
       })
 
       expect(within(dialog).getByRole('status')).toBeEmptyDOMElement()
@@ -348,7 +349,7 @@ describe('ToastRegion', () => {
       fireEvent.click(within(dialog).getByRole('button', { name: 'Done' }))
       // Once the dialog has faded out
       act(() => {
-        jest.advanceTimersByTime(TOAST_DURATION)
+        vi.advanceTimersByTime(TOAST_DURATION)
       })
       await flushMutations()
       expect(screen.queryByRole('dialog')).toBe(null)

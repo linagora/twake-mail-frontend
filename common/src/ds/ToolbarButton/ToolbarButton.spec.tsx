@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { SelectAll } from '@linagora/twake-icons'
 import { fireEvent, screen } from '@testing-library/react'
 
@@ -7,7 +8,7 @@ import { ToolbarButton } from './ToolbarButton'
 
 describe('ToolbarButton', () => {
   it('is a button named by its label', () => {
-    const onClick = jest.fn()
+    const onClick = vi.fn()
     renderDs(
       <ToolbarButton label="Select all" icon={SelectAll} onClick={onClick} />
     )

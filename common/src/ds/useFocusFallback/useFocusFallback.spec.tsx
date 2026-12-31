@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import { Button, ConfirmDialog } from '@linagora/twake-mui'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'

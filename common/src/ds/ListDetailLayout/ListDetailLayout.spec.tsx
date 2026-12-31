@@ -1,3 +1,4 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState, type ReactElement } from 'react'
@@ -251,7 +252,7 @@ describe('ListDetailLayout', () => {
 
     it('is as wide as chosen, and resized with the separator', async () => {
       mockViewport({ width: 1024 })
-      const handleResize = jest.fn()
+      const handleResize = vi.fn()
       renderDs(<ResizableMailbox onResize={handleResize} />)
       const list = screen.getByRole('button', {
         name: 'Hello Alice'
@@ -269,7 +270,7 @@ describe('ListDetailLayout', () => {
       mockViewport({ width: 1024 })
 
       renderDs(
-        <ResizableList width={100} label="Resize" onResize={jest.fn()}>
+        <ResizableList width={100} label="Resize" onResize={vi.fn()}>
           <Mailbox initiallyOpen />
         </ResizableList>
       )
@@ -289,7 +290,7 @@ describe('ListDetailLayout', () => {
       mockViewport({ width: 390 })
 
       renderDs(
-        <ResizableList width={420} label="Resize" onResize={jest.fn()}>
+        <ResizableList width={420} label="Resize" onResize={vi.fn()}>
           <Mailbox initiallyOpen />
         </ResizableList>
       )

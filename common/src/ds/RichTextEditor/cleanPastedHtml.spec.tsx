@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import { cleanPastedHtml } from './cleanPastedHtml'
 
 // The end-to-end spike specs paste whole fixtures (e2e/fixtures/clipboard);

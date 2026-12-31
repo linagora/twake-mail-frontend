@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -7,8 +8,8 @@ import { UploadPopup } from './UploadPopup'
 
 describe('UploadPopup', () => {
   it('lists the uploads under a title, cancels one and closes', async () => {
-    const onRemove = jest.fn()
-    const onClose = jest.fn()
+    const onRemove = vi.fn()
+    const onClose = vi.fn()
     renderDs(
       <UploadPopup
         title="Uploading 2 files"
@@ -29,7 +30,7 @@ describe('UploadPopup', () => {
           done: 'Done'
         }}
         onRemove={onRemove}
-        onRetry={jest.fn()}
+        onRetry={vi.fn()}
         onClose={onClose}
       />
     )

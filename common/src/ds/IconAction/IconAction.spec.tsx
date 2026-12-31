@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { Star } from '@linagora/twake-icons'
 import { fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -8,7 +9,7 @@ import { IconAction } from './IconAction'
 
 describe('IconAction', () => {
   it('is a button named by its label', () => {
-    const onClick = jest.fn()
+    const onClick = vi.fn()
     renderDs(
       <IconAction
         label="Star"
@@ -27,7 +28,7 @@ describe('IconAction', () => {
   })
 
   it('keeps its tooltip off the way of the controls around it', async () => {
-    const onNext = jest.fn()
+    const onNext = vi.fn()
     renderDs(
       <>
         <IconAction label="Starred" icon={Star} />

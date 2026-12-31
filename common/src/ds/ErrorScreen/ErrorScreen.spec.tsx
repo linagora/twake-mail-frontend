@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -8,7 +9,7 @@ import { ErrorScreen } from './ErrorScreen'
 
 describe('ErrorScreen', () => {
   it('announces the error and runs its action', async () => {
-    const onAction = jest.fn()
+    const onAction = vi.fn()
     renderDs(
       <ErrorScreen
         title="Something went wrong"
@@ -30,7 +31,7 @@ describe('ErrorScreen', () => {
       <ErrorScreen
         title="Broken"
         actionLabel="Retry"
-        onAction={jest.fn()}
+        onAction={vi.fn()}
         focusOnMount
       />
     )

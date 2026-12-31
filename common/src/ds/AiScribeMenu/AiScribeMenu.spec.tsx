@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -26,7 +27,7 @@ const CATEGORIES = [
 
 describe('AiScribeMenu', () => {
   it('runs the only action of a category, opens the others beside, and comes back with Left', async () => {
-    const onSelect = jest.fn()
+    const onSelect = vi.fn()
     renderDs(
       <AiScribeMenu
         label="AI assistant"

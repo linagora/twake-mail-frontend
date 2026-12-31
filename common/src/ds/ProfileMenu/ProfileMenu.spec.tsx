@@ -1,3 +1,4 @@
+import { describe, expect, it, type Mock, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -7,9 +8,9 @@ import { renderDs } from '@/ds/testing/renderDs'
 
 import { ProfileMenu } from './ProfileMenu'
 
-function renderMenu(): { onManage: jest.Mock; onCopy: jest.Mock } {
-  const onManage = jest.fn()
-  const onCopy = jest.fn()
+function renderMenu(): { onManage: Mock; onCopy: Mock } {
+  const onManage = vi.fn()
+  const onCopy = vi.fn()
   renderDs(
     <ProfileMenu
       initial="B"

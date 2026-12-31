@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import { foldText, graphemes } from './graphemes'
 
 describe('graphemes', () => {

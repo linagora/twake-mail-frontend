@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState, type ReactElement } from 'react'
@@ -29,7 +30,7 @@ function makeDataTransfer(): DataTransfer {
       data.set(type, value)
     },
     getData: (type: string) => data.get(type) ?? '',
-    setDragImage: jest.fn()
+    setDragImage: vi.fn()
   }
   // Only what the field reads of it
   return transfer as Partial<DataTransfer> as DataTransfer
@@ -42,7 +43,7 @@ function toChip(text: string): RecipientFieldChip {
 /** To and Cc of one composer, moving tags as tmail-flutter */
 function Harness({
   group = 'composer',
-  onDropEmails = jest.fn()
+  onDropEmails = vi.fn()
 }: {
   group?: string
   onDropEmails?: (dataTransfer: DataTransfer) => void
@@ -80,11 +81,11 @@ function Harness({
               [kind]: [...(current[kind] ?? []), text]
             }))
           }}
-          onRemove={jest.fn()}
-          onEdit={jest.fn()}
-          onCancelEdit={jest.fn()}
+          onRemove={vi.fn()}
+          onEdit={vi.fn()}
+          onCancelEdit={vi.fn()}
           suggestions={[]}
-          onSelectSuggestion={jest.fn()}
+          onSelectSuggestion={vi.fn()}
           dnd={{
             group,
             field: kind,
@@ -170,7 +171,7 @@ describe('RecipientField drag and drop', () => {
   })
 
   it('hands other accepted things dropped on the field to the caller', () => {
-    const onDropEmails = jest.fn()
+    const onDropEmails = vi.fn()
     renderDs(<Harness onDropEmails={onDropEmails} />)
     const field = screen.getByTestId('cc-field')
     const dataTransfer = makeDataTransfer()

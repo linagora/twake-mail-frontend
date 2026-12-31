@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -22,7 +23,7 @@ describe('NavSectionHeader', () => {
   })
 
   it('has a title that expands and collapses the section when it can toggle', async () => {
-    const onToggle = jest.fn()
+    const onToggle = vi.fn()
     renderDs(
       <NavSectionHeader
         title="Folders"
