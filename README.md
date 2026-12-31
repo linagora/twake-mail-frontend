@@ -108,7 +108,7 @@ None of them is cached by nginx.
 | `npm start` | Development server |
 | `npm run build` | Production build in `apps/private/dist` |
 | `npm run serve` | Serve the production build on port 5000 |
-| `npm test` | Unit tests: Jest, then Vitest |
+| `npm test` | Unit tests: Jest, then Vitest. It passes extra arguments to Vitest only: give them to `test:jest` or `test:vitest` |
 | `npm run test:vitest` | Vitest: `.spec.tsx` in Chromium (`browser` project, `jsdom` for the few listed in `vitest.config.ts`), `.spec.ts` in Node. A first run needs `npx playwright install --only-shell chromium` |
 | `npm run test:jest` | Jest, for the folders not yet listed in `vitest.migrated.ts` |
 | `npm run test:scripts` | Tests of the Node scripts (`node --test`) |
