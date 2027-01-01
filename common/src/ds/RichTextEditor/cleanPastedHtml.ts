@@ -304,6 +304,16 @@ function readWordListItem(paragraph: HTMLElement): WordListItem | null {
 }
 
 /**
+ * The next sibling of `node`, past blank text: any other text ends a run of
+ * list paragraphs, as an element does.
+ */
+function nextContent(node: Node): Node | null {
+  let next = node.nextSibling
+  while (next && isBlank(next)) next = next.nextSibling
+  return next
+}
+
+/**
  * Word writes lists as paragraphs with `mso-list` styles and a hand drawn
  * bullet. Rebuilds real nested `<ul>` / `<ol>` from consecutive ones.
  */
@@ -318,7 +328,7 @@ function rebuildWordLists(root: HTMLElement): void {
       continue
     }
     const items: WordListItem[] = [firstItem]
-    let next = first.nextElementSibling
+    let next = nextContent(first)
     index += 1
     while (next instanceof HTMLElement && next === paragraphs[index]) {
       // Another Word list (lfo) starts a new list
@@ -330,7 +340,7 @@ function rebuildWordLists(root: HTMLElement): void {
       const item = readWordListItem(next)
       if (!item) break
       items.push(item)
-      next = next.nextElementSibling
+      next = nextContent(next)
       index += 1
     }
 
