@@ -74,7 +74,8 @@ describe('EmailView', () => {
             {
               id: 'e1',
               subject: 'Quarterly report',
-              receivedAt: '2026-02-14T10:30:00Z',
+              // The header leaves the year out for the current year
+              receivedAt: `${new Date().getFullYear()}-02-14T10:30:00Z`,
               cc: [{ name: null, email: 'carol@example.com' }]
             },
             { text: 'Hello' }
