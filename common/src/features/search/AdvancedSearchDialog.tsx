@@ -26,6 +26,7 @@ import {
 import { AnchoredDialog } from '@/ds/AnchoredDialog/AnchoredDialog'
 import { formatDayText } from '@/ds/DateRangePicker/calendarDays'
 import { FormRow } from '@/ds/FormRow/FormRow'
+import { MenuSelect } from '@/ds/MenuSelect/MenuSelect'
 import { useScreenSize } from '@/ds/useScreenSize/useScreenSize'
 import type { RecipientFieldDnd } from '@/ds/RecipientField/RecipientField'
 import { DayRangeDialog } from '@common/features/dateRange/DayRangeDialog'
@@ -385,86 +386,64 @@ export function AdvancedSearchDialog({
       </FormRow>
       {labels.length > 0 ? (
         <FormRow label={t('search.labels.label')} id={fieldId('label')}>
-          <TextField
-            select
-            fullWidth
-            size="small"
+          <MenuSelect
+            labelId={fieldId('label')}
             value={draft.label ?? ALL_LABELS}
-            onChange={event => {
-              const value = event.target.value
+            options={[
+              { value: ALL_LABELS, label: t('search.labels.all') },
+              // A keyword no label has (e.g. a deleted one) still filters
+              ...(draft.label !== null &&
+              !labels.some(label => label.keyword === draft.label)
+                ? [{ value: draft.label, label: t('search.labels.unknown') }]
+                : []),
+              ...labels.map(label => ({
+                value: label.keyword,
+                label: labelDisplayName(label, t)
+              }))
+            ]}
+            onChange={value => {
               setDraft(current => ({
                 ...current,
                 label: value === ALL_LABELS ? null : value
               }))
             }}
-            slotProps={{
-              select: {
-                labelId: fieldId('label'),
-                SelectDisplayProps: {
-                  'data-testid': 'advanced-search-label-select'
-                } as Record<string, string>
-              }
-            }}
-          >
-            <MenuItem value={ALL_LABELS}>{t('search.labels.all')}</MenuItem>
-            {/* A keyword no label has (e.g. a deleted one) still filters */}
-            {draft.label !== null &&
-            !labels.some(label => label.keyword === draft.label) ? (
-              <MenuItem value={draft.label}>
-                {t('search.labels.unknown')}
-              </MenuItem>
-            ) : null}
-            {labels.map(label => (
-              <MenuItem key={label.keyword} value={label.keyword}>
-                {labelDisplayName(label, t)}
-              </MenuItem>
-            ))}
-          </TextField>
+            inputTestId="advanced-search-label-select"
+          />
         </FormRow>
       ) : null}
       <FormRow label={t('search.fields.date')} id={fieldId('date')}>
         {/* As tmail-flutter's `DefaultDateDropDownFieldWidget`: the list,
             and 8 px after it the calendar opening the range picker */}
         <Box className="u-flex u-flex-items-center">
-          <TextField
-            select
-            fullWidth
-            size="small"
+          <MenuSelect
+            labelId={fieldId('date')}
             value={draft.dateRange}
             inputRef={dateRef}
-            slotProps={{
-              select: {
-                labelId: fieldId('date'),
-                renderValue: () =>
-                  range === null
-                    ? t(DATE_LABELS[draft.dateRange])
-                    : t('search.dates.range', {
-                        startDate: formatDayText(range.start),
-                        endDate: formatDayText(range.end)
-                      }),
-                SelectDisplayProps: {
-                  'data-testid': 'advanced-search-date-select'
-                } as Record<string, string>
+            options={DATE_RANGES.map(dateRange => ({
+              value: dateRange,
+              label: t(DATE_LABELS[dateRange])
+            }))}
+            valueLabel={
+              range === null
+                ? undefined
+                : t('search.dates.range', {
+                    startDate: formatDayText(range.start),
+                    endDate: formatDayText(range.end)
+                  })
+            }
+            // On each pick: a custom range reopens when picked again
+            onChange={value => {
+              const dateRange = DATE_RANGES.find(item => item === value)
+              if (dateRange === 'custom') {
+                openRange(dateRef.current)
+                return
+              }
+              if (dateRange !== undefined) {
+                setDraft(current => ({ ...current, dateRange }))
               }
             }}
-          >
-            {DATE_RANGES.map(dateRange => (
-              <MenuItem
-                key={dateRange}
-                value={dateRange}
-                // On each pick: a custom range reopens when picked again
-                onClick={() => {
-                  if (dateRange === 'custom') {
-                    openRange(dateRef.current)
-                    return
-                  }
-                  setDraft(current => ({ ...current, dateRange }))
-                }}
-              >
-                {t(DATE_LABELS[dateRange])}
-              </MenuItem>
-            ))}
-          </TextField>
+            inputTestId="advanced-search-date-select"
+          />
           <Box className="u-ml-half u-flex">
             <Tooltip title={t('dateRange.selectDate')}>
               <IconButton
@@ -485,32 +464,21 @@ export function AdvancedSearchDialog({
         </Box>
       </FormRow>
       <FormRow label={t('search.fields.sort')} id={fieldId('sort')}>
-        <TextField
-          select
-          fullWidth
-          size="small"
+        <MenuSelect
+          labelId={fieldId('sort')}
           value={draft.sort}
-          onChange={event => {
-            const sort = SORT_ORDERS.find(order => order === event.target.value)
+          options={SORT_ORDERS.map(order => ({
+            value: order,
+            label: t(SORT_LABELS[order])
+          }))}
+          onChange={value => {
+            const sort = SORT_ORDERS.find(order => order === value)
             if (sort !== undefined) {
               setDraft(current => ({ ...current, sort }))
             }
           }}
-          slotProps={{
-            select: {
-              labelId: fieldId('sort'),
-              SelectDisplayProps: {
-                'data-testid': 'advanced-search-sort-select'
-              } as Record<string, string>
-            }
-          }}
-        >
-          {SORT_ORDERS.map(order => (
-            <MenuItem key={order} value={order}>
-              {t(SORT_LABELS[order])}
-            </MenuItem>
-          ))}
-        </TextField>
+          inputTestId="advanced-search-sort-select"
+        />
       </FormRow>
       <FormGroup row className="u-mt-half">
         {(
