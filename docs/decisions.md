@@ -703,3 +703,10 @@ Decisions taken on Mail, oldest first. The log starts on 2026-11-20 with the rec
 - Decided by: Crash-- (CTO), 2026-12-30
 - Why: the Twake apps build from one definition of these settings, kept in one place.
 - Scope: the build of `apps/private`. The output stays the same.
+
+## 2026-12-21, [Product] The team mailbox facade opens a new message at `/compose`
+
+- Decision: `/embed/team-mailboxes/<id>/compose` opens a new message from the address of the team mailbox, then shows its Inbox. It waits for the team mailbox to be found; a user who cannot see it gets the same page as on its Inbox, and no message.
+- Decided by: rezk2ll, [#702](https://github.com/linagora/twake-mail-frontend/issues/702), for the "Create" action of a space's home in Twake Space.
+- Why: a frame of Twake Space only loads paths under the route of the facade, and a message of a space starts from its team address.
+- Scope: the team mailbox facade ([`docs/team-mailbox-embed.md`](team-mailbox-embed.md)).

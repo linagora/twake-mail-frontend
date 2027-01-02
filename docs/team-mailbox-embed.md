@@ -9,6 +9,7 @@ iframe contract for the Drive, Mail, Chat, Calendar and Tasks tabs).
 ```
 /embed/team-mailboxes/<id>[/mailbox/<folder id>[/email/<email id>]]
 /embed/team-mailboxes/<id>/email/<email id>
+/embed/team-mailboxes/<id>/compose
 ```
 
 The second form is the link TwakeSpace builds from an activity of the team
@@ -17,6 +18,12 @@ its folder. The facade looks the email up and replaces the URL with
 `/mailbox/<folder id>/email/<email id>`, the folder being the first of the
 team mailbox that holds the email. An email that does not exist, or that is
 in no folder of the team mailbox, leads to its Inbox.
+
+The third form is the "Create" action TwakeSpace offers per app on the home
+of a space: it opens a new message from the address of the team mailbox and
+replaces the URL with its Inbox. The message opens only once the team
+mailbox is found, never from the personal address; a user who cannot see
+the team mailbox gets the same page as on its Inbox.
 
 - `<id>` is the id of the root folder of the team mailbox, the resource id
   the mail side service publishes in `com.twake.mail.space.provisioned.v1`

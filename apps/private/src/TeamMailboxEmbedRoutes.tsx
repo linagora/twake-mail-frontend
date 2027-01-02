@@ -6,6 +6,7 @@ import { RequireAuth } from '@common/features/auth/RequireAuth'
 import { DefaultMailboxRedirect } from '@common/features/mailbox/DefaultMailboxRedirect'
 import { PushProvider } from '@common/features/push/PushProvider'
 import { EmailSelectionMemoryProvider } from '@common/features/thread/EmailSelectionMemoryProvider'
+import { ComposeRedirect } from '@common/features/teamMailboxEmbed/ComposeRedirect'
 import { EmailLinkRedirect } from '@common/features/teamMailboxEmbed/EmailLinkRedirect'
 import type { SpaceBridge } from '@common/features/teamMailboxEmbed/spaceBridge'
 import { TeamMailboxBadges } from '@common/features/teamMailboxEmbed/TeamMailboxBadges'
@@ -21,7 +22,8 @@ import { RouteErrorScreen } from './RouteErrorScreen'
 /**
  * The routes of the facade of a team mailbox, under the base
  * `/embed/team-mailboxes/<address>`: its folders and their emails only, and
- * `/email/<id>`, which finds the folder of an email.
+ * `/email/<id>`, which finds the folder of an email, and `/compose`, which
+ * opens a new message from the team address.
  * Any other path, and a folder of another mailbox, lead to its Inbox.
  * While the login and the session load, the rows of a list stand in. In a
  * frame of TwakeSpace, the unread counts of the team mailboxes go to its tabs.
@@ -61,6 +63,7 @@ export function teamMailboxEmbedRouteElements(
             <Route path="email/:emailId" element={<EmailPage />} />
           </Route>
           <Route path="/email/:emailId" element={<EmailLinkRedirect />} />
+          <Route path="/compose" element={<ComposeRedirect />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Route>
