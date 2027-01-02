@@ -170,6 +170,7 @@ origin of Dex (`docker/app-env-oidc.js`).
 | `E2E_DOMAIN` | `example.com` | user fixtures |
 | `E2E_OIDC_ISSUER` | `https://<host of E2E_BASE_URL>:$E2E_SSO_PORT/dex` | `support/oidc.ts` |
 | `E2E_WORKERS` | CPU based (3 on CI) | Playwright workers |
+| `E2E_BLOB=1` | | a blob report in `blob-report/` instead of HTML and JUnit (a CI shard of the main suite, merged by `merge.config.ts`) |
 | `E2E_HEADLESS=false` / `E2E_SLOWMO=300` | | watch the browser |
 | `E2E_TRACE` | `retain-on-failure` (`on-first-retry` on CI) | `on` to record a trace for every test |
 | `E2E_CHART_IMAGE` | | `start-chart.sh`: the image started as the chart of tmail-frontend does (`docker/docker-compose.chart.yaml`) |
