@@ -92,8 +92,11 @@ export interface RecipientsEditorProps {
    * while hidden or when the user has one identity only
    */
   fromLine: ReactNode
-  /** Opens the line above; null when there is nothing to open */
-  onShowFrom: (() => void) | null
+  /**
+   * Opens the line above, focused when nothing else takes the focus; null
+   * when there is nothing to open
+   */
+  onShowFrom: ((focus: boolean) => void) | null
   /** The fields folded into a one line summary */
   isCollapsed: boolean
   onExpand: () => void
@@ -174,7 +177,8 @@ export function RecipientsEditor({
   }
 
   const handleShowFrom = (): void => {
-    onShowFrom?.()
+    // The button that had the focus goes: the line it opens takes it
+    onShowFrom?.(true)
   }
 
   /** The optional fields that can still be shown */
@@ -183,7 +187,7 @@ export function RecipientsEditor({
   /** On a phone, one chevron shows From, Cc, Bcc and Reply to together */
   const handleShowAll = (): void => {
     if (hidden.length > 0) setFocused('cc')
-    onShowFrom?.()
+    onShowFrom?.(hidden.length === 0)
     hidden.forEach(onShow)
   }
 
