@@ -1,5 +1,5 @@
 import { Box } from '@linagora/twake-mui'
-import { useMemo, type ReactElement } from 'react'
+import { useMemo, useRef, type ReactElement, type RefObject } from 'react'
 
 import { MessageAlert } from '@/ds/MessageAlert/MessageAlert'
 import { availableEmailActions } from '@common/features/emailActions/emailActionItems'
@@ -55,6 +55,8 @@ export interface TwpWarningBannersProps {
   email: EmailDetail
   /** The folder the email is open from, null from search results */
   mailboxId: string | null
+  /** Takes the focus when the last banner is dismissed */
+  focusTarget: RefObject<HTMLElement | null>
   /** After "Not spam" moved the email */
   onAction?: (id: 'not-spam') => void
 }
@@ -73,10 +75,12 @@ export interface TwpWarningBannersProps {
 export function TwpWarningBanners({
   email,
   mailboxId,
+  focusTarget,
   onAction
 }: TwpWarningBannersProps): ReactElement | null {
   const { t } = useI18n()
   const warnings = useVisibleTwpWarnings(email)
+  const dismissButtons = useRef(new Map<number, HTMLButtonElement>())
   const { data: mailboxes = [], isSuccess: hasMailboxes } = useMailboxes()
   const { run } = useEmailActions()
   const runAction = useRunEmailAction()
@@ -99,6 +103,14 @@ export function TwpWarningBanners({
   )
 
   const handleDismiss = (warning: TwpWarning): void => {
+    // The focused button goes with its banner: hand the focus on before
+    const position = warnings.indexOf(warning)
+    const neighbour = warnings[position + 1] ?? warnings[position - 1]
+    const nextFocus =
+      neighbour === undefined
+        ? focusTarget.current
+        : dismissButtons.current.get(neighbour.index)
+    nextFocus?.focus()
     void run({
       action: 'setKeyword',
       keyword: twpDismissKeyword(warning.index),
@@ -152,6 +164,10 @@ export function TwpWarningBanners({
                   }
                 : undefined
             }
+            dismissRef={button => {
+              if (button === null) dismissButtons.current.delete(warning.index)
+              else dismissButtons.current.set(warning.index, button)
+            }}
             data-testid={`twp-warning-${warning.index}`}
           />
         )
