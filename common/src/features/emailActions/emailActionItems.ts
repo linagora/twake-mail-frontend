@@ -206,7 +206,8 @@ export function availableEmailActions(
   {
     canLabel = false,
     extras = [],
-    isRestricted = () => false
+    isRestricted = () => false,
+    readStateOf = emails
   }: {
     canLabel?: boolean
     /**
@@ -220,6 +221,11 @@ export function availableEmailActions(
      * knowing what it has (Unsubscribe needs a link, Print the body…)
      */
     extras?: readonly EmailActionId[]
+    /**
+     * The emails whose read state picks "Mark as read" or "Mark as unread":
+     * a message of a conversation and its copies, `emails` by default
+     */
+    readStateOf?: readonly TargetEmail[]
   } = {}
 ): EmailActionItem[] {
   if (emails.length === 0) return []
@@ -243,7 +249,7 @@ export function availableEmailActions(
     ids.push('archive')
   }
   ids.push(
-    emails.some(email => !hasKeyword(email, SEEN))
+    readStateOf.some(email => !hasKeyword(email, SEEN))
       ? 'mark-as-read'
       : 'mark-as-unread'
   )

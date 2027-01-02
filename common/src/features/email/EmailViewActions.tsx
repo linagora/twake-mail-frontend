@@ -18,6 +18,7 @@ import {
   type EmailActionId
 } from '@common/features/emailActions/emailActionItems'
 import { EmailActionsMenu } from '@common/features/emailActions/EmailActionsMenu'
+import type { TargetEmail } from '@common/features/emailActions/planEmailChanges'
 import { useMailboxes } from '@common/features/mailbox/useMailboxes'
 import { useLabelsAvailable } from '@common/features/labels/queries'
 import { useIsRestrictedEmail } from '@common/features/labels/restrictedDistribution'
@@ -64,6 +65,11 @@ export interface EmailViewActionsProps {
    * among others
    */
   label?: string
+  /**
+   * What the actions take: in a conversation, the message and its copies;
+   * the email alone by default
+   */
+  copies?: readonly TargetEmail[]
 }
 
 /**
@@ -78,7 +84,8 @@ export function EmailViewActions({
   mailboxId,
   onAction,
   variant = 'email',
-  label
+  label,
+  copies
 }: EmailViewActionsProps): ReactElement {
   const { t } = useI18n()
   const screenSize = useScreenSize()
@@ -113,7 +120,7 @@ export function EmailViewActions({
   const buttonSize = isPhone ? 'medium' : 'small'
 
   const handleRun = (id: EmailActionId): void => {
-    void runAction(id, email, mailboxId).then(done => {
+    void runAction(id, email, mailboxId, copies).then(done => {
       if (done) onAction(id)
     })
   }
@@ -206,6 +213,7 @@ export function EmailViewActions({
           setMenuAnchor(null)
         }}
         emails={[email]}
+        copies={copies}
         mailboxId={mailboxId}
         onAction={onAction}
         replies={replies.actions}

@@ -19,6 +19,7 @@ import {
   type EmailActionId
 } from '@common/features/emailActions/emailActionItems'
 import { EmailActionsMenu } from '@common/features/emailActions/EmailActionsMenu'
+import type { TargetEmail } from '@common/features/emailActions/planEmailChanges'
 import { useRunEmailAction } from '@common/features/emailActions/useRunEmailAction'
 import { useComposer } from '@common/features/composer/ComposerProvider'
 import { useLabelsAvailable } from '@common/features/labels/queries'
@@ -41,6 +42,8 @@ export interface CollapsedMessageActionsProps {
    * else "Reply" alone, as tmail-flutter's collapsed messages
    */
   isExpanded?: boolean
+  /** What the actions take: the message and its copies, the message by default */
+  copies?: readonly TargetEmail[]
 }
 
 /**
@@ -56,7 +59,8 @@ export function CollapsedMessageActions({
   openedMailboxId,
   onAction,
   label,
-  isExpanded = false
+  isExpanded = false,
+  copies = [email]
 }: CollapsedMessageActionsProps): ReactElement {
   const { t } = useI18n()
   // As tmail-flutter: move, star and delete on an expanded message of a
@@ -90,7 +94,7 @@ export function CollapsedMessageActions({
   const replyLabel = t('emailActions.reply.reply')
 
   const handleRun = (id: EmailActionId): void => {
-    void runAction(id, [email], mailboxId).then(done => {
+    void runAction(id, copies, mailboxId).then(done => {
       if (done) onAction(id)
     })
   }
@@ -183,6 +187,7 @@ export function CollapsedMessageActions({
           setMenuAnchor(null)
         }}
         emails={[email]}
+        copies={copies}
         mailboxId={mailboxId}
         onAction={onAction}
         data-testid="email-view-menu"

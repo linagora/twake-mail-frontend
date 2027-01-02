@@ -13,7 +13,10 @@ import {
 import { useMatch, useNavigate } from 'react-router'
 
 import { useConfirm } from '@common/features/confirm/ConfirmProvider'
-import type { TargetEmail } from '@common/features/emailActions/planEmailChanges'
+import {
+  countShownMails,
+  type TargetEmail
+} from '@common/features/emailActions/planEmailChanges'
 import { useEmailActions } from '@common/features/emailActions/useEmailActions'
 import { useNotify } from '@common/features/notifications/NotificationsProvider'
 import { useI18n } from '@common/i18n/useI18n'
@@ -130,7 +133,7 @@ export function LabelActionsProvider({
             : {
                 message: t(
                   added.length === 1
-                    ? emails.length === 1
+                    ? countShownMails(emails) === 1
                       ? 'labels.toasts.addedToEmail'
                       : 'labels.toasts.addedToEmails'
                     : 'labels.toasts.removedFromEmail',
