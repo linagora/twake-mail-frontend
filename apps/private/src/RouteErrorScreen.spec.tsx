@@ -6,6 +6,7 @@ import { RouterProvider } from 'react-router/dom'
 import { AppProviders } from '@common/app/AppProviders'
 import { makeQueryClient } from '@common/app/queryClient'
 import { reportRenderError } from '@common/app/sentry'
+import { isSplashShown, paintSplash } from '@common/testing/paintSplash'
 
 import { RouteErrorScreen } from './RouteErrorScreen'
 
@@ -30,6 +31,7 @@ describe('RouteErrorScreen', () => {
   // Retrying navigates, which jsdom cannot run in a data router (its
   // AbortSignal is not the one of Node's Request)
   it('shows the crash screen of a page that fails and reports it', async () => {
+    paintSplash()
     const router = createMemoryRouter([
       { path: '/', element: <Page />, errorElement: <RouteErrorScreen /> }
     ])
@@ -42,6 +44,7 @@ describe('RouteErrorScreen', () => {
     expect(await screen.findByTestId('crash-error')).toBeVisible()
     expect(reportRenderError).toHaveBeenCalledWith(failure, '')
     expect(screen.getByRole('button', { name: 'Retry' })).toBeVisible()
+    expect(isSplashShown()).toBe(false)
     // The whole page: its main landmark, under a level-1 title
     expect(screen.getByRole('main')).toContainElement(
       screen.getByRole('heading', { level: 1 })

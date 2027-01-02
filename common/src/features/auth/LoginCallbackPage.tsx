@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactElement } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 
 import { ErrorScreen } from '@/ds/ErrorScreen/ErrorScreen'
+import { useDismissSplash } from '@common/app/splash'
 import { FullPageLoader } from '@common/components/FullPageLoader'
 import { useI18n } from '@common/i18n/useI18n'
 
@@ -52,6 +53,8 @@ function OidcCallback({ service }: { service: OidcAuthService }): ReactElement {
     }
     void completeLogin()
   }, [service, navigate])
+
+  useDismissSplash(failed)
 
   const handleReconnect = (): void => {
     void navigate('/', { replace: true })

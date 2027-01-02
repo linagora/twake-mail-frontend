@@ -13,6 +13,7 @@ import {
   installFakeLabels
 } from '@common/testing/fakeLinagora'
 import { makeFakeBasicAuthService } from '@common/testing/makeFakeAuthService'
+import { isSplashShown, paintSplash } from '@common/testing/paintSplash'
 import { renderWithProviders } from '@common/testing/renderWithProviders'
 
 import { AppLayout } from './AppLayout'
@@ -421,5 +422,49 @@ describe('AppLayout on a phone', () => {
     await userEvent.click(menuButton)
 
     expect(await screen.findByTestId('labels-section')).toBeVisible()
+  })
+
+  describe('the splash of the page', () => {
+    afterEach(() => {
+      document.getElementById('splash')?.remove()
+    })
+
+    function renderServerLayout(
+      server: ReturnType<typeof makeFakeJmapServer>
+    ): void {
+      renderWithProviders(<AppLayout />, {
+        path: '/',
+        jmapServer: server,
+        withJmapSession: true,
+        childRoutes: <Route index element={<p>Routed content</p>} />
+      })
+    }
+
+    it('stays until the folders are loaded', async () => {
+      const server = makeFakeJmapServer()
+      const release = server.holdRequests('Mailbox/get')
+      paintSplash()
+      renderServerLayout(server)
+
+      // On a phone too, where the folders are in the closed drawer
+      expect(await screen.findByText('Routed content')).toBeInTheDocument()
+      expect(isSplashShown()).toBe(true)
+
+      release()
+      await waitFor(() => {
+        expect(isSplashShown()).toBe(false)
+      })
+    })
+
+    it('ends when the folders cannot be loaded', async () => {
+      const server = makeFakeJmapServer()
+      server.methodErrors.set('Mailbox/get', 'serverFail')
+      paintSplash()
+      renderServerLayout(server)
+
+      await waitFor(() => {
+        expect(isSplashShown()).toBe(false)
+      })
+    })
   })
 })

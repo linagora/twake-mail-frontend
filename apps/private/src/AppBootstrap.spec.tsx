@@ -6,6 +6,7 @@ import {
   type CompleteConfigResult
 } from '@common/config/completeConfig'
 import { resolveConfig, type AppConfig } from '@common/config/config'
+import { isSplashShown, paintSplash } from '@common/testing/paintSplash'
 
 import { AppBootstrap } from './AppBootstrap'
 import type { IntentsPage } from './IntentsApp'
@@ -109,6 +110,29 @@ describe('AppBootstrap', () => {
     expect(await screen.findByTestId('app')).toHaveTextContent(
       'team mailbox team-root'
     )
+  })
+
+  it('ends the splash of the page on the login callback of the facade, which keeps its rows', () => {
+    const config = makeOidcConfig()
+    window.sessionStorage.setItem(
+      // The login twake-oidc leaves pending during the SSO round trip
+      'redirectState',
+      JSON.stringify({
+        code_verifier: 'verifier',
+        state: 'state',
+        returnTo: '/embed/team-mailboxes/team-root'
+      })
+    )
+    const callbackPath = new URL(config.oidc?.redirectUri ?? '').pathname
+    window.history.replaceState(null, '', `${callbackPath}?code=c&state=state`)
+    completeConfigMock.mockReturnValue(new Promise<never>(() => undefined))
+    paintSplash()
+
+    render(<AppBootstrap config={config} />)
+
+    expect(screen.getByTestId('email-list-loading')).toBeVisible()
+    expect(isSplashShown()).toBe(false)
+    window.sessionStorage.clear()
   })
 
   it('starts the intents page with the intent of its address', async () => {

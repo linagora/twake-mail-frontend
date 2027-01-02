@@ -14,6 +14,7 @@ import {
 
 import { ErrorScreen } from '@/ds/ErrorScreen/ErrorScreen'
 import { useDocumentTitle } from '@common/app/DocumentTitleProvider'
+import { useDismissSplash } from '@common/app/splash'
 import { FullPageLoader } from '@common/components/FullPageLoader'
 import { useI18n } from '@common/i18n/useI18n'
 
@@ -223,6 +224,7 @@ function SessionErrorScreen({
 }: SessionErrorScreenProps): ReactElement {
   const { t } = useI18n()
   useDocumentTitle(t('common.connectionError'))
+  useDismissSplash()
   return (
     <ErrorScreen
       title={t('common.errorOccurred')}

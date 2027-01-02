@@ -703,3 +703,17 @@ Decisions taken on Mail, oldest first. The log starts on 2026-11-20 with the rec
 - Decided by: Crash-- (CTO), 2026-12-30
 - Why: the Twake apps build from one definition of these settings, kept in one place.
 - Scope: the build of `apps/private`. The output stays the same.
+
+## 2026-12-21, [UX] One splash screen from the first paint to the mailbox
+
+- Decision: the webmail opens on a splash, the icon of Twake Mail (the drawing of `favicon.svg`, inlined so that it shows with the first paint, 96 px) centred on the background of the page (`background.default` of the colour scheme the head script picks). `public/index.html` paints it over the page, outside `#root`, so that the loading views of the app (configuration, sign-in, callback, JMAP session, folders) show under it unseen. It shows in the frame of Twake Workplace too, and `#root` is `aria-busy` while it is there. It goes away when the folders are loaded or failed to load with the layout of the mail mounted, with a fade of 200 ms (none when the user asks for less motion). Every screen that is not a loading view ends it at once: the configuration error, the SSO out of reach, the login error, the failed callback, the session error, the crash screens, the basic login form; the "updated" screen of `index.html` replaces it. Should the app never end it, it leaves after 20 s and the screens of the app show. After 8 s, the text asking to check the connection shows under the icon. The facade of a team mailbox and the intents page, in the frame or the window of another app (their login callback too), keep the boot shell.
+- Decided by: Crash-- (CTO), 2026-12-21, [#1418](https://github.com/linagora/twake-mail-frontend/issues/1418)
+- Why: the spinner of the boot shell, the spinner of each boot step and the skeletons of the layout each repainted the whole page on arrival.
+- Scope: `public/index.html`, `common/src/app/splash.ts` and the screens that end the splash. The skeletons after the arrival (list, reading view, search) do not change.
+
+## 2026-12-30, [UX] The screens that end the splash fade it out too
+
+- Decision: in the entry of 2026-12-21, a screen that is not a loading view ends the splash "at once" means as soon as it arrives, without waiting for the folders. The splash still fades out over it in 200 ms, none when the user asks for less motion, as when the mailbox is ready.
+- Decided by: the agent session of [#1424](https://github.com/linagora/twake-mail-frontend/pull/1424), keeping what the pull request already does; to confirm by Crash-- (CTO)
+- Why: a review read "at once" as "without a fade"; no visible change without Crash-- (CTO).
+- Scope: the error screens and the basic login form.
