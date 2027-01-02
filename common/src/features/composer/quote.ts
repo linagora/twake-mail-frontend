@@ -236,22 +236,35 @@ export function buildQuoteHtml(
 }
 
 /**
- * The subject of an answer, as tmail-flutter writes it
- * (`EmailUtils.applyPrefix`): the prefix of the UI language (`Re:`,
- * `Tr:`…) unless the subject already starts with it or with the English one
- * (`Re:`, `Fwd:`), whatever the case.
+ * The prefixes a subject may already start with, by kind, after
+ * mailing-list tags (`[dev]`), with an optional count (`Re[2]:`) and a
+ * full-width colon: the standard ones and the translated ones other clients
+ * write (Outlook's `AW:`, `SV:`, `R:`…, `WG:`, `TR:`, `RV:`, `I:`…, the
+ * forwards Mail and tmail-flutter wrote in German, French, Spanish and
+ * Vietnamese). Short words that also start ordinary subjects (`WG:`, `VS:`,
+ * `TR:`) are forward prefixes only, so a reply to "WG: agenda" still gets
+ * its `Re:`. The spaces after a count are matched with it: two `\s*` in a
+ * row would share a run of spaces in every way (ReDoS).
+ */
+const ANSWER_PREFIX: Record<'Re:' | 'Fwd:', RegExp> = {
+  'Re:':
+    /^(?:\[[^\]]*\]\s*)*(?:re|aw|antw|sv|r|rif|odp)\s*(?:\[\d+\]\s*)?[:：]/iu,
+  'Fwd:':
+    /^(?:\[[^\]]*\]\s*)*(?:fwd?|wg|tr|rv|vs|vb|i|doorst|wtr|chuyển tiếp)\s*(?:\[\d+\]\s*)?[:：]/iu
+}
+
+/**
+ * The subject of an answer: `Re:` or `Fwd:`, in every UI language, unless
+ * the subject already starts with a prefix of the same kind, whatever the
+ * case (a forward of "Re: Plans" is "Fwd: Re: Plans"). James threads two
+ * messages only when their base subjects match, and its base subject
+ * (RFC 5256) drops only `Re:`, `Fw:` and `Fwd:`: a translated prefix
+ * (`Tr:`, `Ant:`…) would start a new conversation.
  */
 export function prefixSubject(
   subject: string | null,
-  defaultPrefix: 'Re:' | 'Fwd:',
-  localizedPrefix: string
+  prefix: 'Re:' | 'Fwd:'
 ): string {
-  const current = subject ?? ''
-  const start = current.trim().toLowerCase()
-  const prefixes = [defaultPrefix, localizedPrefix].map(prefix =>
-    prefix.toLowerCase()
-  )
-  return prefixes.some(prefix => start.startsWith(prefix))
-    ? current
-    : `${localizedPrefix} ${current.trim()}`
+  const current = (subject ?? '').trim()
+  return ANSWER_PREFIX[prefix].test(current) ? current : `${prefix} ${current}`
 }

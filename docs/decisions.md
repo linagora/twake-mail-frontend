@@ -613,6 +613,13 @@ Decisions taken on Mail, oldest first. The log starts on 2026-11-20 with the rec
 - Why: the paper clip read as apart from the date it belongs to.
 - Scope: mobile, tablet and the desktop split view, the email lists.
 
+## 2026-12-17, [Product] Answers are prefixed Re: and Fwd: in every language
+
+- Decision: a reply's subject starts with `Re:` and a forward's with `Fwd:`, whatever the UI language, as Gmail and Apple Mail do; no prefix is added when the subject already starts with a prefix of the same kind, in any case, after mailing-list tags (`[dev]`) and with an optional `[n]`: for a reply `Re`, `AW`, `Antw`, `SV`, `R`, `RIF`, `Odp`; for a forward `Fw`, `Fwd`, `WG`, `TR`, `RV`, `VS`, `VB`, `I`, `Doorst`, `Wtr`, `Chuyển tiếp`. A prefix of the other kind is kept and stacked (`Fwd: Re: Plans`), as Gmail and Apple Mail do; short words that also start ordinary subjects (`WG:`, `VS:`, `TR:`) count as forward prefixes only, so a reply to "WG: agenda" is "Re: WG: agenda". The translated prefixes (`composer.prefix.*`) are gone. This departs from tmail-flutter (`EmailUtils.applyPrefix`).
+- Decided by: Zoé (product), 2026-12-17
+- Why: James puts two messages in one thread only when their base subjects match, and its base subject (RFC 5256) drops only `Re:`, `Fw:` and `Fwd:`: a German reply (`Ant:`) or a French, Spanish, Vietnamese or German forward started a new conversation.
+- Scope: desktop and mobile, the subject of replies, forwards and "Contact the participants" of an invitation.
+
 ## 2026-12-16, [UX] Keyboard shortcuts can act on the row under the mouse pointer
 
 - Decision: "Shortcuts on the hovered row", in Settings > Keyboard shortcuts (and the `?` dialog), under "Enable keyboard shortcuts" and disabled while they are off, makes the shortcuts of the email list (`e`, `#`, `s`, `q`, `u`) act on the row under the mouse pointer: the selection first, then the hovered row, then the focused row. The focus stays where it is (the next row comes under the pointer). Beside an open email, a hovered row takes these keys from it; `j`, `k`, the arrows, `r`, `Shift+R`, `f` and Escape stay with the open email. Only a mouse hovers (no touch nor pen). The row is the one under the pointer when the key is pressed (`elementFromPoint` at its last position), so that a row scrolled, reused or removed under a pointer at rest is never taken for it; a keyboard move (`j`, `k`, the arrows, Tab, and `j` / `k` of the open email) forgets the pointer until the mouse really moves again (not a move the browser sends at the same place while the rows scroll), the focus then showing the row the keys act on. Off by default; saved on the account with the switch of the shortcuts (see below).
