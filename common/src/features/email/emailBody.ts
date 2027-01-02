@@ -33,7 +33,7 @@ export const EMAIL_CONTENT_ID = 'tmail-content'
 // Absolute: the frame is a blob: document, where a relative URL resolves to
 // nothing. Same origin as the app (`allow-same-origin`): no CORS header needed
 function interFontUrl(): string {
-  return new URL('/fonts/InterVariable.ttf', window.location.origin).href
+  return new URL('/fonts/InterVariable.woff2', window.location.origin).href
 }
 
 function contentSecurityPolicy(
@@ -50,7 +50,7 @@ function contentSecurityPolicy(
 }
 
 function interFontFace(fontUrl: string): string {
-  return `@font-face { font-family: Inter; src: url("${fontUrl}") format("truetype"); font-weight: 100 900; font-style: normal; font-display: swap; }`
+  return `@font-face { font-family: Inter; src: url("${fontUrl}") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }`
 }
 
 // The stylesheet of the email document, not of the app: twake-mui does not

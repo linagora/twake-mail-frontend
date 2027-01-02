@@ -8,7 +8,7 @@ import {
   type ReactNode
 } from 'react'
 
-import { stopSentryReporting } from '@common/app/sentry'
+import { stopSentryReporting } from '@common/app/sentryReporting'
 
 import { onSessionEndedElsewhere } from './localSession'
 import type { AuthService, AuthState } from './types'

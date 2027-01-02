@@ -7,7 +7,8 @@ a standalone webmail (not a Cozy app) talking JMAP to tmail-backend / James.
 
 ## Stack (decided, do not re-discuss)
 
-- npm workspaces: `apps/private` (the application) and `common` (shared
+- npm workspaces: `apps/private` (the webmail), `apps/intents` (the page of
+  the cozy-stack intents, served under `/intents`) and `common` (shared
   code). Node 24 (`nvm use 24`), npm.
 - Rsbuild, React 19, TypeScript 7 strict, react-router 7.
 - UI: `@linagora/twake-mui` 23.x, `@linagora/twake-icons`,
@@ -171,8 +172,9 @@ Never store tokens or passwords in web storage, never log them.
 
 `common` code may import `@injected/<path>`: it resolves to
 `common/src/<path>` unless the app overrides it. To override, run
-`npm run copy-from-common <path>` and list the path in
-`apps/private/injectedAliases.ts`.
+`npm run copy-from-common <path> [app]` and list the path in
+`apps/<app>/injectedAliases.ts`. `@/` in Jest is `apps/private/src`: in
+`apps/intents`, import its own files by relative paths.
 
 ## Tests
 

@@ -1,5 +1,6 @@
 import { Icon, Cross } from '@linagora/twake-icons'
 import { Paper, Typography } from '@linagora/twake-mui'
+import type { Sdk } from '@linagora/twake-sdk'
 import type { IntentServiceAPI } from 'cozy-interapp'
 import {
   Suspense,
@@ -27,6 +28,8 @@ import type { ComposeIntentResult } from './composeIntent'
 export interface ComposeIntentPageProps {
   service: IntentServiceAPI
   fields: MailtoFields
+  /** The client of the Workplace of the user the page signed in */
+  workplaceSdk: Sdk
 }
 
 /**
@@ -37,7 +40,8 @@ export interface ComposeIntentPageProps {
  */
 export function ComposeIntentPage({
   service,
-  fields
+  fields,
+  workplaceSdk
 }: ComposeIntentPageProps): ReactElement | null {
   const { t } = useI18n()
   const isPhone = useScreenSize() === 'mobile'
@@ -123,7 +127,7 @@ export function ComposeIntentPage({
         </div>
       )}
       {/* The Drive picker of the composer, on the Workplace of the user */}
-      <PlatformProvider>
+      <PlatformProvider signedInSdk={workplaceSdk}>
         <Suspense fallback={null}>
           <ComposerForm
             composerId={composerId}

@@ -1,6 +1,7 @@
 # syntax=docker/dockerfile:1
 #
-# Twake Mail web image: the SPA served by an unprivileged nginx, on port 80 by
+# Twake Mail web image: the webmail (apps/private) and the intents page
+# (apps/intents, under /intents/) served by an unprivileged nginx, on port 80 by
 # default (LISTEN_PORT changes it). A drop-in replacement for linagora/tmail-web
 # under the linagora/tmail-frontend Helm chart; see docs/deployment.md.
 # Build from the repository root (the app is built inside the image):
@@ -24,6 +25,7 @@ WORKDIR /src
 
 COPY package.json package-lock.json ./
 COPY apps/private/package.json apps/private/
+COPY apps/intents/package.json apps/intents/
 COPY common/package.json common/
 RUN npm ci --no-audit --no-fund
 
@@ -39,24 +41,26 @@ WORKDIR /src/apps/private/dist
 # The runtime configuration and the wording of the deployment are mounted at
 # deploy time: never ship the ones of a development checkout, which the build
 # copies from public/.
-# Hashes of the inline scripts of index.html, allowed by the CSP.
+# The intents page goes under /intents/, then everything below covers it too.
+# Hashes of the inline scripts of both index.html, allowed by the CSP.
 # Assets pre-compressed for gzip_static, but the runtime files and the
-# logotypes, which a deployment replaces by a mount (nginx.conf).
+# logotypes, which a deployment replaces by a mount (nginx.conf), and the
+# WOFF2 fonts, compressed already.
 # Source maps are never shipped: those of a build that uploads them to Sentry
 # are deleted by the plugin already, this removes any other.
 # version.json names the build served, with the notes of release-notes/: a tab
 # whose bundle has another build offers a reload and shows them, under the
 # images of release-notes/.
 RUN rm -f .env.js i18n-overrides.js \
+ && cp -r /src/apps/intents/dist intents \
  && find . -type f -name '*.map' -delete \
- && echo "var APP_VERSION = \"${BUILD_VERSION}\";" > version.js \
  && node /src/scripts/version-json.mjs "$BUILD_VERSION" /src/release-notes > version.json \
  && mkdir release-notes && cp /src/release-notes/whats-new-*.png release-notes/ \
- && node /src/scripts/csp-script-hashes.mjs index.html > /src/csp-script-hashes \
- && find . -type f ! -name '.env.js' ! -name 'version.js' ! -name 'version.json' \
+ && node /src/scripts/csp-script-hashes.mjs index.html intents/index.html > /src/csp-script-hashes \
+ && find . -type f ! -name '.env.js' ! -name 'version.json' \
       ! -name '.env.example.js' ! -name 'i18n-overrides.js' \
       ! -name 'i18n-overrides.example.js' ! -name 'ic_logo_with_text*.svg' \
-      -exec gzip -k -9 {} +
+      ! -name '*.woff2' -exec gzip -k -9 {} +
 
 # ---------------------------------------------------------------- runtime
 FROM nginxinc/nginx-unprivileged:1.31-alpine

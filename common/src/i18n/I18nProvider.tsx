@@ -9,16 +9,8 @@ import {
 } from 'react'
 import { I18n } from 'twake-i18n'
 
-import de from '@common/locales/de.json'
-import en from '@common/locales/en.json'
-import es from '@common/locales/es.json'
-import fr from '@common/locales/fr.json'
-import it from '@common/locales/it.json'
-import mn from '@common/locales/mn.json'
-import ru from '@common/locales/ru.json'
-import vi from '@common/locales/vi.json'
-
 import { hasDateFormats, loadDateFormats } from './dateFormats'
+import { findDictionary, hasDictionary, loadDictionary } from './dictionaries'
 import {
   DEFAULT_LANGUAGE,
   storeLanguage,
@@ -26,21 +18,13 @@ import {
   type SupportedLanguage
 } from './languages'
 
-type Dictionary = typeof en
-
-const DICTIONARIES: Record<SupportedLanguage, Dictionary> = {
-  en,
-  fr,
-  ru,
-  vi,
-  it,
-  de,
-  mn,
-  es
+/** Whether `lang` can be shown: its texts and its dates are loaded */
+function isLoaded(lang: SupportedLanguage): boolean {
+  return hasDictionary(lang) && hasDateFormats(lang)
 }
 
-function findDictionary(lang: SupportedLanguage): Dictionary {
-  return DICTIONARIES[lang]
+async function loadLanguage(lang: SupportedLanguage): Promise<void> {
+  await Promise.all([loadDictionary(lang), loadDateFormats(lang)])
 }
 
 export interface I18nProviderProps {
@@ -65,8 +49,9 @@ const LanguageContext = createContext<LanguageApi | null>(null)
  * Provides the translations of the language of the app (`lang` at first,
  * then the one the user picks, see `useLanguage`), falling back to English
  * for the keys a dictionary lacks, and keeps `<html lang>` in sync. A
- * language whose dates the browser cannot write is shown once their data is
- * loaded (nothing at first, the previous language on a change). The texts of
+ * language is shown once its texts (English excepted, a chunk per language)
+ * and, when the browser cannot write its dates, their data are loaded
+ * (nothing at first, the previous language on a change). The texts of
  * the deployment (`i18n-overrides.js`, `window.I18N_OVERRIDES`) replace the
  * ones of the dictionaries of their language.
  */
@@ -82,20 +67,20 @@ export function I18nProvider({
     setLang(initialLang)
   }
   const [shownLang, setShownLang] = useState<SupportedLanguage | null>(() =>
-    hasDateFormats(initialLang) ? initialLang : null
+    isLoaded(initialLang) ? initialLang : null
   )
-  if (shownLang !== lang && hasDateFormats(lang)) setShownLang(lang)
+  if (shownLang !== lang && isLoaded(lang)) setShownLang(lang)
 
   useEffect(() => {
-    if (hasDateFormats(lang)) return
+    if (isLoaded(lang)) return
     let current = true
-    loadDateFormats(lang).then(
+    loadLanguage(lang).then(
       () => {
         if (current) setShownLang(lang)
       },
       (error: unknown) => {
-        console.warn('[i18n] Cannot load the date formats', error)
-        // The dates in English rather than the whole app
+        console.warn('[i18n] Cannot load the language', lang, error)
+        // English texts or dates rather than no app at all
         if (current) setShownLang(lang)
       }
     )

@@ -65,6 +65,7 @@ export function makeFakeOidcAuthService(
     handleCallback: jest.fn(() =>
       Promise.resolve({ ok: true as const, value: { returnTo: '/' } })
     ),
+    signInSilently: jest.fn(() => Promise.resolve({ ok: true as const })),
     refresh: jest.fn(() => Promise.resolve(true)),
     getIdToken: jest.fn(() => 'id-token-alice')
   }

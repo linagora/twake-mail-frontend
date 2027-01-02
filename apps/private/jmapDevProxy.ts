@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 
-import type { ProxyConfig, ProxyOptions } from '@rsbuild/core'
+import type { ProxyOptions } from '@rsbuild/core'
 
 /**
  * Development proxy to a JMAP server (`JMAP_PROXY_TARGET`), so that the app
@@ -134,13 +134,11 @@ async function forwardSession(
 }
 
 /**
- * `server.proxy` of Rsbuild for a JMAP server, or `undefined` when no
- * target is configured.
+ * `server.proxy` entries of Rsbuild for a JMAP server, none when no target
+ * is configured.
  */
-export function makeJmapDevProxy(
-  target: string | undefined
-): ProxyConfig | undefined {
-  if (!target) return undefined
+export function makeJmapDevProxy(target: string | undefined): ProxyOptions[] {
+  if (!target) return []
 
   const session: ProxyOptions = {
     pathFilter: SESSION_PATH,

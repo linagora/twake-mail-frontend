@@ -69,12 +69,27 @@ export type LoginCallbackResult =
   /** A silent login the SSO cannot complete without the user */
   | { ok: false; error: 'login-required'; returnTo: string }
 
+/**
+ * A login in a hidden frame, the page staying: `failed` when the frame
+ * gave no answer (the SSO out of reach, refused by the policy of the page,
+ * or not answering a silent login with a redirect)
+ */
+export type SilentLoginResult =
+  | { ok: true }
+  | { ok: false; error: 'login-required' | 'failed'; detail?: string }
+
 export interface OidcAuthService extends AuthServiceBase {
   readonly mode: 'oidc'
   /** Leaves for the SSO, which comes back to the current page afterwards */
   startLogin: () => Promise<StartLoginResult>
   /** Exchanges the authorization code of the callback page for tokens */
   handleCallback: () => Promise<LoginCallbackResult>
+  /**
+   * Signs in without leaving the page, in a hidden frame that asks the SSO
+   * to show nothing (`prompt=none`): the intents page boots once instead of
+   * leaving for the SSO and booting again on its callback
+   */
+  signInSilently: () => Promise<SilentLoginResult>
   /**
    * Renews the tokens with the refresh token. Concurrent calls share the
    * same request. Resolves false when there is no refresh token or the SSO

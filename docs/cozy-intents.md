@@ -36,15 +36,23 @@ const result = await intents
 
 ## The page
 
-`/intents?intent=<id>` (`apps/private/src/IntentsApp.tsx`,
-`common/src/features/intents/`):
+`/intents?intent=<id>` is an app of its own, `apps/intents`: its own bundle,
+without the webmail, built with `npm run build:intents` and copied under
+`/intents/` of the image, whose nginx serves it for `/intents` and every path
+under it. It shares the origin, the runtime configuration (`/.env.js`), the
+fonts and the OIDC client of the webmail. The page:
 
 1. Signs in silently (`prompt=none`): a frame never shows the login form of
-   the SSO. The SSO comes back to `/intents/callback`, the redirect URI of
-   the intents page, which only ends the login and goes back to
-   `/intents?intent=<id>`; the callback of the webmail (`/callback`) stays
-   unframable. When the SSO needs the user, the page says the session
-   expired. Every path under `/intents` shows the intents page or an error,
+   the SSO. The login runs in a hidden frame of the page
+   (`signInSilently` of `@linagora/twake-oidc`): the SSO comes back to
+   `/intents/callback`, the redirect URI of the intents page, which hands
+   its answer to the page and boots nothing (`relaySilentLoginAnswer`), so
+   the page boots once. When that frame gives no answer (10 s, or at once
+   when the policy of the page refuses to frame the SSO), the page itself
+   leaves for the SSO as before: `/intents/callback` then ends the login and
+   goes back to `/intents?intent=<id>`. The callback of the webmail
+   (`/callback`) stays unframable. When the SSO needs the user, the page
+   says the session expired. Every path under `/intents` shows the intents page or an error,
    never the webmail.
 2. Trades the ID token for a token of the cozy-stack of the user
    (`POST /auth/token_exchange`, `exchange_type: app`), on the Workplace of
@@ -141,7 +149,10 @@ guard it instead:
   the same, guarded by the handshake only.
 - **Image of Twake Mail**: nothing for the frame (`/intents` is framed by
   any page); `CSP_CONNECT_SRC` allows the cozy-stack of the users
-  (`https://*.example.com`).
+  (`https://*.example.com`). The `frame-src` of `/intents` gets the SSO the
+  image knows (`SSO_BASE_URL`, or found by WebFinger), for the hidden frame
+  of the login; a SSO given in `CSP_CONNECT_SRC` only goes in
+  `CSP_FRAME_SRC` too, else the page leaves for the SSO instead.
 - **Client app**: its `frame-src` allows the origin of Twake Mail, and its
   own manifest sets `client_url_flag`, whose flag holds its bare origin
   (e.g. `https://chat.example.com`): the stack tells the service this

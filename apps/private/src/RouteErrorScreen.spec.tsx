@@ -5,11 +5,13 @@ import { RouterProvider } from 'react-router/dom'
 
 import { AppProviders } from '@common/app/AppProviders'
 import { makeQueryClient } from '@common/app/queryClient'
-import { reportRenderError } from '@common/app/sentry'
+import { reportRenderError } from '@common/app/sentryReporting'
 
 import { RouteErrorScreen } from './RouteErrorScreen'
 
-jest.mock('@common/app/sentry', () => ({ reportRenderError: jest.fn() }))
+jest.mock('@common/app/sentryReporting', () => ({
+  reportRenderError: jest.fn()
+}))
 
 const failure = new Error('Broken page')
 function Page(): ReactElement {

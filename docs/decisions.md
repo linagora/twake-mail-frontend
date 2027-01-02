@@ -696,3 +696,73 @@ Decisions taken on Mail, oldest first. The log starts on 2026-11-20 with the rec
 - Decided by: chibenwa, [#1446](https://github.com/linagora/twake-mail-frontend/issues/1446) (a window loaded on demand); the button rather than an infinite scroll, and the sizes, are choices of its fix, to confirm
 - Why: an outside sender can fill a conversation with hundreds of unread replies; expanding and rendering them all froze the tab and loaded the server. tmail-flutter loads a long conversation in segments too.
 - Scope: desktop and mobile, conversation view; every `/get` in chunks. The email list in conversation mode still reads every member of its threads: left for its own change.
+
+## 2026-12-16, [Tech] The chunk of a page screen loads with the configuration, not behind Suspense
+
+- Decision: `AppBootstrap` loads the chunk of the screen a page serves (`loadScreen`) while `completeConfig` runs, and `App` renders it as a plain component. No `lazy` and no `<Suspense>` on the path of a login. A chunk that does not load asks for a version check (`failedChunk`) and shows the crash screen of the app.
+- Decided by: Benoit Tellier, from the twake-frontperf report on the `mail-compose` intent
+- Why: React holds the content of a boundary that showed its fallback for up to 300 ms (its reveal throttle), even for a chunk already in the cache. The intents page waited that long in each of its two documents before starting its login.
+- Scope: `apps/private/src/AppBootstrap.tsx`, `App.tsx`, `loadScreen.ts`. The lazy screens inside the webmail keep their Suspense boundaries.
+
+## 2026-12-16, [Tech] Each page loads only its own screen, and the Sentry SDK only where the reporting can start
+
+- Decision: the webmail (`WebmailRouter`, every route of `AppRoutes`), the facade of a team mailbox and the intents page are three chunks; `AppBootstrap` loads the one the page serves, with the configuration (see the entry above). The Sentry SDK (`sentry.ts`) is loaded by the layouts that start the reporting (`SentryReportingSync`) only; the rest of the app reports render errors and stops the reporting through `sentryReporting.ts`, a no-op until the SDK registers itself.
+- Decided by: Benoit Tellier, from the twake-frontperf report on the `mail-compose` intent
+- Why: the composer another app frames downloaded and ran the whole webmail (3.4 MB of JS decoded); on a slow device its blocking time was 4.5 s. The initial chunks drop from 3352 kB to 1766 kB decoded, the intents page from about 3466 kB to 2894 kB in all.
+- Scope: `apps/private/src/App.tsx`, `AppBootstrap.tsx`, `WebmailRouter.tsx`, `common/src/app/sentry.ts`, `sentryReporting.ts`. The webmail loads one more chunk at start-up, while the configuration completes.
+
+## 2026-12-16, [Tech] The intents page signs in in a hidden frame, and boots once
+
+- Decision: framed and anonymous, the intents page signs in with `signInSilently` of `@linagora/twake-oidc`: a hidden frame of the page goes to the SSO (`prompt=none`) and comes back to `/intents/callback`, which hands the answer to the page before the app boots (`relaySilentLoginAnswer` in `index.tsx`). When that frame gives no answer (10 s, or at once on a `frame-src` violation), the page leaves for the SSO as before. The image adds the SSO it knows (`SSO_BASE_URL`, WebFinger) to the `frame-src` of `/intents`, there only. No new redirect URI.
+- Decided by: Benoit Tellier, from the twake-frontperf report on the `mail-compose` intent
+- Why: the first `/intents` document booted the whole app only to build an authorize URL and leave; the callback document then booted it again. That cost 400 to 580 ms before the callback document started on a desktop, and a second HTML request (627 ms of TTFB) on a slow device.
+- Scope: `apps/private/src/IntentsApp.tsx`, `index.tsx`, `common/src/features/auth/oidcAuth.ts`, `deploy/docker/40-twake-mail-runtime.sh`. The SSO must answer the hidden frame with a redirect, as it already must for the frame of the intent (`docs/cozy-intents.md`); its cookies are then read in a frame of a frame, the same partition as before.
+
+## 2026-12-16, [Tech] The intents page reads the intent beside the JMAP session, with one token exchange
+
+- Decision: the intents page finds the Workplace of the user from the address of the ID token (the username of the JMAP session only when the SSO gives no address) and starts the token exchange and the read of the intent without waiting for the JMAP session. Once the session is there, it reads the identities and the mailboxes the composer needs while the intent loads. The exchange goes through the client of `@linagora/twake-sdk`, which reads the intent (`makeIntentsFetch`) and is handed to the `PlatformProvider` of the composer (`signedInSdk`): the Drive picker exchanges no token of its own. `driveApi.ts` (`exchangeDriveToken`) is gone.
+- Decided by: Benoit Tellier, from the twake-frontperf report on the `mail-compose` intent
+- Why: the page chained the JMAP session, the token exchange, the intent, the composer's JMAP queries and a second token exchange for Drive: seven hops before the composer, about 2 s of requests on slow 4G.
+- Scope: `common/src/features/intents/` (`useIntentService`, `IntentPage`, `ComposeIntentPage`, `intentsFetch`), `PlatformProvider`, `apps/private/src/IntentsApp.tsx`. The stack must answer the exchange with its OAuth client (`refresh_token`, `client_id`, `client_secret`), as the Drive picker already needed.
+
+## 2026-12-16, [Tech] Inter ships as WOFF2
+
+- Decision: the UI font is `public/fonts/InterVariable.woff2`, the same variable font as the former `InterVariable.ttf`, converted to WOFF2 (Brotli). `fonts.css` and the email bodies (`emailBody.ts`, and the `font-src` of their policy) use it. The image does not gzip `.woff2` files, compressed already. No split by `unicode-range` for now.
+- Decided by: Benoit Tellier, from the twake-frontperf report on the `mail-compose` intent
+- Why: the TrueType file was the largest download of a cold opening (462 kB with gzip, more than the entry script). The WOFF2 file is 351 kB, with the same glyphs.
+- Scope: `public/fonts/`, `common/src/features/email/emailBody.ts`, `apps/private/Dockerfile`.
+
+## 2026-12-16, [Infra] No more version.js: the bundle carries its version
+
+- Decision: the image no longer writes `version.js` (`var APP_VERSION`). The version the app shows, sends in the User-Agent of its emails and gives to Sentry as its release is `process.env.BUILD_VERSION`, set at build time, as `NewVersionCheck` already read. `/version.json` stays, for the open tabs.
+- Decided by: Benoit Tellier, from the twake-frontperf report on the `mail-compose` intent (three parser-blocking config scripts never cached)
+- Why: one of the three scripts that block every HTML document for a round trip; the bundle already knew the same value.
+- Scope: `public/index.html`, `config.ts`, the Dockerfile, nginx. `/version.js` is now a 404.
+
+## 2026-12-16, [Infra] .env.js and i18n-overrides.js are revalidated in the background
+
+- Decision: the image serves `.env.js` and `i18n-overrides.js` with `Cache-Control: max-age=0, stale-while-revalidate=86400`, in place of `no-store`. A page load runs the browser's copy at once and fetches the new one in the background. `version.json` stays `no-store`; `DEBUG = true` still turns every cache to `no-cache`.
+- Decided by: Benoit Tellier, from the twake-frontperf report on the `mail-compose` intent (three parser-blocking config scripts never cached)
+- Why: both scripts block every HTML document for a network round trip, about 178 ms per document on slow 4G, while every hashed chunk comes from the cache. A revalidation by ETag would keep that round trip.
+- Scope: the nginx configuration of the image. A configuration change reaches a browser one page load later, or at once after a day without loading the app.
+
+## 2026-12-16, [Tech] Each language but English is loaded when it is shown
+
+- Decision: the entry chunk carries English only, the fallback of every key; the seven other dictionaries are chunks of their own, loaded by `I18nProvider` when their language is shown, as the date formats already were. Nothing shows until the dictionary of the language is loaded; a change of language keeps the previous one until then; a dictionary that fails to load shows the English texts.
+- Decided by: Benoit Tellier, from the twake-frontperf report on the `mail-compose` intent (the eight dictionaries in the entry chunk)
+- Why: every page load, the webmail and each opening of an intent, downloaded, parsed and evaluated eight dictionaries to show one: 490 kB decoded, about 136 kB gzipped, out of the initial chunks.
+- Scope: `common/src/i18n/` (`dictionaries.ts`, `I18nProvider.tsx`). A non-English UI waits for one more small chunk at boot. To be reconsidered if it needs more discussion.
+
+## 2026-12-29, [Tech] The boot shell is drawn in the font of the system
+
+- Decision: the boot shell of `index.html` no longer names Inter: its text takes the font of the system. The browser downloads Inter once the app renders, no longer beside the entry scripts.
+- Decided by: lethemanh, from the twake-frontperf report on [#1466](https://github.com/linagora/twake-mail-frontend/pull/1466)
+- Why: Inter (351 kB) shared the bandwidth of a cold opening with the scripts the page waits for. On a simulated slow 4G, the entry scripts end about 0.9 s sooner. The text already showed in the font of the system on a cold opening (`font-display: swap`).
+- Scope: `public/index.html`, so the webmail and the intents page.
+
+## 2026-12-31, [Tech] The intents page is an app of its own, apps/intents
+
+- Decision: replaces, for the intents page only, the decision of 2026-12-16 that made it a chunk of the webmail. The intents page has its own workspace, `apps/intents`, with its own entry, bundle and `index.html`, organised as in Twake Calendar; the image ships it under `/intents/`, and nginx serves it for `/intents` and every path under it. The origin, `/.env.js`, the fonts, the OIDC client and the addresses (`/intents`, `/intents/callback`) do not change. What both apps need at start-up is in `common/src/app/` and `common/rsbuildConfig.ts`.
+- Decided by: lethemanh, from the twake-frontperf report on [#1466](https://github.com/linagora/twake-mail-frontend/pull/1466)
+- Why: the composer another app frames shared its entry chunks with the webmail. Alone, it loads 18% less JS (639 kB instead of 784 kB, compressed), and on a simulated slow 4G the composer of a cold opening is ready after 5.7 s instead of 7.1 s; a warm opening does not change.
+- Scope: `apps/intents`, `apps/private`, the Dockerfile and nginx. The two apps share no cached script: a user of the webmail downloads those of the intents page on its first opening.

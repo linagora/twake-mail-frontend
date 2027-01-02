@@ -4,7 +4,11 @@ import type { FetchJSON, IntentServiceAPI } from 'cozy-interapp'
 
 import { resolveConfig, type AppConfig } from '@common/config/config'
 import { makeFakeOidcAuthService } from '@common/testing/makeFakeAuthService'
-import { makeFakeJmapServer } from '@common/testing/fakeJmapServer'
+import {
+  FAKE_SESSION_URL,
+  makeFakeJmapServer
+} from '@common/testing/fakeJmapServer'
+import { FAKE_LINAGORA_CAPABILITIES } from '@common/testing/fakeLinagora'
 import { renderWithProviders } from '@common/testing/renderWithProviders'
 
 import { clearComposerStorage } from '@common/features/composer/composerStorage'
@@ -14,6 +18,18 @@ import { CozyStackError } from './intentsFetch'
 import { CLIENT_ANSWER_TIMEOUT_MS } from './useIntentService'
 
 const STACK = 'https://alice.twake.example.com'
+/** The answer of the token exchange: the token and its OAuth client */
+const STACK_TOKEN = {
+  access_token: 'stack-token',
+  refresh_token: 'stack-refresh',
+  client_id: 'client-1',
+  client_secret: 'secret-1',
+  scope: '@io.cozy.apps/mailng'
+}
+
+function callsTo(url: string): Parameters<typeof fetch>[] {
+  return fetchMock.mock.calls.filter(([input]) => urlOf(input) === url)
+}
 
 interface FakeIntents {
   fetch: FetchJSON | null
@@ -113,7 +129,6 @@ function renderIntent(
   return renderWithProviders(<IntentPage intentId="intent-1" />, {
     authService: makeFakeOidcAuthService(),
     jmapServer: makeFakeJmapServer(),
-    withJmapSession: true,
     config: makeConfig()
   })
 }
@@ -123,7 +138,7 @@ describe('IntentPage', () => {
     fetchMock.mockImplementation(input =>
       Promise.resolve(
         urlOf(input) === `${STACK}/auth/token_exchange`
-          ? json({ access_token: 'stack-token' })
+          ? json(STACK_TOKEN)
           : json({ errors: [] }, 404)
       )
     )
@@ -158,15 +173,82 @@ describe('IntentPage', () => {
       expect(fake.service.notifyReadyToUse).toHaveBeenCalledTimes(1)
     })
     expect(fake.service.hideCross).toHaveBeenCalledTimes(1)
-    expect(fetchMock).toHaveBeenCalledWith(
-      `${STACK}/auth/token_exchange`,
-      expect.objectContaining({
-        body: JSON.stringify({
-          id_token: 'id-token-alice',
-          exchange_type: 'app'
-        })
+    // One exchange, for the intent and the Drive picker of the composer
+    const exchanges = callsTo(`${STACK}/auth/token_exchange`)
+    expect(exchanges).toHaveLength(1)
+    expect(exchanges[0]?.[1]?.body).toBe(
+      JSON.stringify({ id_token: 'id-token-alice', exchange_type: 'app' })
+    )
+  })
+
+  it('reads the intent while the JMAP session loads, and the data of the composer at once', async () => {
+    const jmapServer = makeFakeJmapServer({
+      capabilities: FAKE_LINAGORA_CAPABILITIES
+    })
+    let answerSession: () => void = () => undefined
+    const sessionAnswered = new Promise<void>(resolve => {
+      answerSession = resolve
+    })
+    const jmapFetch: typeof jmapServer.fetch = async (url, init) => {
+      if (url === FAKE_SESSION_URL) await sessionAnswered
+      return jmapServer.fetch(url, init)
+    }
+    const methods = (): string[] =>
+      jmapServer.requests.flatMap(request =>
+        request.methodCalls.map(([name]) => name)
+      )
+    // The client never answers: the composer does not show
+    fake.createService.mockReturnValue(new Promise<never>(() => undefined))
+    renderWithProviders(<IntentPage intentId="intent-1" />, {
+      authService: makeFakeOidcAuthService(),
+      jmapServer: { ...jmapServer, fetch: jmapFetch },
+      config: makeConfig()
+    })
+
+    await waitFor(() => {
+      expect(fake.createService).toHaveBeenCalled()
+    })
+    expect(callsTo(`${STACK}/auth/token_exchange`)).toHaveLength(1)
+    expect(methods()).toEqual([])
+    answerSession()
+    await waitFor(() => {
+      expect(methods()).toContain('Identity/get')
+    })
+    expect(methods()).toContain('Mailbox/get')
+    expect(methods()).toContain('Settings/get')
+  })
+
+  it('keeps the requests of the composer in flight when the intent is ready first', async () => {
+    const jmapServer = makeFakeJmapServer({
+      capabilities: FAKE_LINAGORA_CAPABILITIES
+    })
+    const release = jmapServer.holdRequests('Identity/get')
+    let answerClient: (service: IntentServiceAPI) => void = () => undefined
+    fake.service = makeService('CREATE', 'io.cozy.mails', { subject: 'Lunch' })
+    fake.createService.mockReturnValue(
+      new Promise<IntentServiceAPI>(resolve => {
+        answerClient = resolve
       })
     )
+    renderWithProviders(<IntentPage intentId="intent-1" />, {
+      authService: makeFakeOidcAuthService(),
+      jmapServer,
+      config: makeConfig()
+    })
+    await waitFor(() => {
+      expect(jmapServer.callsOf('Identity/get')).toHaveLength(1)
+    })
+
+    answerClient(fake.service)
+    await screen.findByTestId('compose-intent')
+    release()
+
+    expect(await screen.findByRole('textbox', { name: 'Subject' })).toHaveValue(
+      'Lunch'
+    )
+    expect(jmapServer.callsOf('Identity/get')).toHaveLength(1)
+    expect(jmapServer.callsOf('Mailbox/get')).toHaveLength(1)
+    expect(jmapServer.callsOf('Settings/get')).toHaveLength(1)
   })
 
   it('reads the intent from the stack with the token of the stack', async () => {
@@ -175,13 +257,9 @@ describe('IntentPage', () => {
 
     await fake.fetch?.('GET', '/intents/intent-1').catch(() => null)
 
-    expect(fetchMock).toHaveBeenCalledWith(
-      `${STACK}/intents/intent-1`,
-      expect.objectContaining({
-        headers: expect.objectContaining({
-          Authorization: 'Bearer stack-token'
-        })
-      })
+    const [read] = callsTo(`${STACK}/intents/intent-1`)
+    expect(new Headers(read?.[1]?.headers).get('Authorization')).toBe(
+      'Bearer stack-token'
     )
   })
 
@@ -208,7 +286,6 @@ describe('IntentPage', () => {
     fake.createService.mockReturnValue(new Promise<never>(() => undefined))
     renderWithProviders(<IntentPage intentId="intent-1" />, {
       authService: makeFakeOidcAuthService(),
-      withJmapSession: true,
       config: makeConfig()
     })
 
@@ -225,7 +302,6 @@ describe('IntentPage', () => {
       fake.createService.mockReturnValue(new Promise<never>(() => undefined))
       renderWithProviders(<IntentPage intentId="intent-1" />, {
         authService: makeFakeOidcAuthService(),
-        withJmapSession: true,
         config: makeConfig()
       })
       await waitFor(() => {

@@ -2,7 +2,7 @@ import { useEffect, type ReactElement } from 'react'
 import { useLocation, useNavigate, useRouteError } from 'react-router'
 
 import { ErrorScreen } from '@/ds/ErrorScreen/ErrorScreen'
-import { reportRenderError } from '@common/app/sentry'
+import { reportRenderError } from '@common/app/sentryReporting'
 import { useI18n } from '@common/i18n/useI18n'
 
 /**

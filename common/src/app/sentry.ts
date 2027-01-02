@@ -6,6 +6,7 @@ import {
 } from '@linagora/twake-feedback/sentry'
 
 import { makeFeedbackFocus } from '@common/app/feedbackFocus'
+import { registerSentryReporter } from '@common/app/sentryReporting'
 import {
   isFeedbackEvent,
   scrubBreadcrumb,
@@ -308,26 +309,12 @@ export class SentryLifecycle {
 /** The error reporting of the page */
 export const sentryLifecycle = new SentryLifecycle()
 
-/**
- * Stops the error reporting and forgets the user: the session ends. The
- * consent is read again from the server at the next sign-in.
- */
-export function stopSentryReporting(): void {
-  sentryLifecycle.apply(null).catch((error: unknown) => {
-    console.warn('[sentry] Cannot stop', error)
-  })
-}
-
-/**
- * Reports an error caught by a React error boundary. A no-op when the
- * reporting is not started (no client).
- */
-export function reportRenderError(
-  error: unknown,
-  componentStack: string
-): void {
-  if (!sentryLifecycle.isRunning()) return
-  Sentry.captureException(error, {
-    contexts: { react: { componentStack } }
-  })
-}
+registerSentryReporter({
+  stop: () => sentryLifecycle.apply(null),
+  captureRenderError: (error, componentStack) => {
+    if (!sentryLifecycle.isRunning()) return
+    Sentry.captureException(error, {
+      contexts: { react: { componentStack } }
+    })
+  }
+})

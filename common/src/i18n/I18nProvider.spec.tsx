@@ -58,12 +58,22 @@ describe('I18nProvider', () => {
     expect(screen.getByText('Team mailboxes')).toBeInTheDocument()
   })
 
-  it('applies the overrides of the language of the user', () => {
+  it('shows another language once its texts are loaded, and nothing before', async () => {
+    renderIn('de')
+
+    expect(screen.queryByText('Team-mailboxes')).toBe(null)
+    expect(
+      await screen.findByText('Team-Postfach Sales verlassen')
+    ).toBeInTheDocument()
+    expect(document.documentElement.lang).toBe('de')
+  })
+
+  it('applies the overrides of the language of the user', async () => {
     window.I18N_OVERRIDES = UNIT_MAILBOXES
 
     renderIn('fr')
 
-    expect(screen.getByText("Boîtes d'unité")).toBeInTheDocument()
+    expect(await screen.findByText("Boîtes d'unité")).toBeInTheDocument()
     expect(
       screen.getByText("Quitter la boîte d'unité Sales")
     ).toBeInTheDocument()

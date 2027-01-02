@@ -1,6 +1,7 @@
 import { useEffect, type ReactElement } from 'react'
 
-import { sentryLifecycle, stopSentryReporting } from '@common/app/sentry'
+import { sentryLifecycle } from '@common/app/sentry'
+import { stopSentryReporting } from '@common/app/sentryReporting'
 import { useJmapSession } from '@common/jmap/JmapSessionProvider'
 
 import { makeSentryUserId } from './sentryUserId'

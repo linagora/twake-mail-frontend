@@ -96,7 +96,7 @@ jobs:
             org.opencontainers.image.description=Twake Mail webmail (React), served by an unprivileged nginx
             org.opencontainers.image.licenses=AGPL-3.0-only
 
-      # APP_VERSION of the app (version.js) and Sentry release: 1.2.3 on a tag, main-<sha> or
+      # Version of the bundle (BUILD_VERSION) and Sentry release: 1.2.3 on a tag, main-<sha> or
       # pr-<n>-<sha> otherwise
       - name: Version
         id: version

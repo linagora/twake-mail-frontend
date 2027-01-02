@@ -42,6 +42,10 @@ var AUTH_MODE = 'basic'
 
 The JMAP server must then allow the origin of the app in its CORS settings.
 
+The intents page (`/intents`, `apps/intents`) has its own development server:
+run `npm run start:intents` beside `npm start`, which proxies `/intents` to it,
+and open it on the port of the webmail.
+
 ### Same origin through the development proxy
 
 `JMAP_PROXY_TARGET` makes the development server proxy `/jmap` (WebSocket
@@ -77,7 +81,6 @@ The configuration is read at runtime, so one image serves every deployment:
   that replace the ones of the product, see
   [`public/i18n-overrides.example.js`](public/i18n-overrides.example.js) and
   [Custom wording](docs/deployment.md#custom-wording).
-- `version.js`: the released version, written by the Docker build.
 - `version.json`: the build served and the release notes, written by the
   Docker build too. A tab whose bundle names another build offers a reload
   and shows the notes, see [Release notes](#release-notes).
@@ -105,9 +108,10 @@ None of them is cached by nginx.
 
 | Script | Description |
 |---|---|
-| `npm start` | Development server |
-| `npm run build` | Production build in `apps/private/dist` |
-| `npm run serve` | Serve the production build on port 5000 |
+| `npm start` | Development server of the webmail |
+| `npm run start:intents` | Development server of the intents page (port 5002), shown on `/intents` of the one of the webmail |
+| `npm run build` | Production build of both apps, in `apps/private/dist` and `apps/intents/dist` (`build:private` and `build:intents` for one) |
+| `npm run serve` | Serve the production build of the webmail on port 5000 |
 | `npm test` | Unit tests (Jest, `dom` and `node` projects) |
 | `npm run test:scripts` | Tests of the Node scripts (`node --test`) |
 | `npm run lint` / `lint:fix` | Rslint; `lint` also checks the types |
@@ -119,7 +123,8 @@ None of them is cached by nginx.
 ## Project structure
 
 ```
-apps/private/        the application: entry point, routes, pages, Dockerfile
+apps/private/        the webmail: entry point, routes, pages, Dockerfile
+apps/intents/        the intents page (`/intents`), the composer other apps open
 common/src/
   app/               query client, Sentry, top-level providers
   ds/                local design system (`@/ds/`): UI twake-mui lacks, no business logic

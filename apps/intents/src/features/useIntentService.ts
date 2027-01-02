@@ -1,3 +1,5 @@
+import { useQuery } from '@tanstack/react-query'
+import { createSdk, SdkAuthError, type Sdk } from '@linagora/twake-sdk'
 import { Intents, type IntentServiceAPI } from 'cozy-interapp'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
@@ -7,12 +9,9 @@ import {
   useAuthState
 } from '@common/features/auth/AuthProvider'
 import type { OidcAuthService } from '@common/features/auth/types'
-import {
-  exchangeDriveToken,
-  type DriveResult
-} from '@common/features/drive/driveApi'
 import { resolvePlatformUrl } from '@common/features/platform/platformUrl'
-import { useJmapSession } from '@common/jmap/JmapSessionProvider'
+import { useJmapClient } from '@common/jmap/JmapClientProvider'
+import { sessionQueryOptions } from '@common/jmap/queries'
 
 import { CozyStackError, makeIntentsFetch } from './intentsFetch'
 
@@ -35,24 +34,42 @@ export const CLIENT_ANSWER_TIMEOUT_MS = 30_000
 
 export type IntentServiceState =
   | { status: 'loading' }
-  | { status: 'ready'; service: IntentServiceAPI }
+  | {
+      status: 'ready'
+      service: IntentServiceAPI
+      /**
+       * The client of the Workplace of the user, signed in: the Drive picker
+       * of the composer uses it, with no second token exchange
+       */
+      workplaceSdk: Sdk
+    }
   | { status: 'failed'; error: IntentServiceError }
 
-/** The ID token traded for a token of the stack, once more after a refresh */
-async function exchangeStackToken(
+/**
+ * Signs the client of the stack in with the ID token, once more after a
+ * refresh: `token` when the stack refused it, `network` when it did not
+ * answer
+ */
+async function signInStack(
   service: OidcAuthService,
-  cozyStackUrl: string
-): Promise<DriveResult<string>> {
-  const idToken = service.getIdToken()
-  const first =
-    idToken === null
-      ? ({ ok: false, error: 'token' } as const)
-      : await exchangeDriveToken(cozyStackUrl, idToken)
-  if (first.ok || first.error !== 'token') return first
+  sdk: Sdk
+): Promise<'ok' | 'token' | 'network'> {
+  const signIn = async (
+    idToken: string | null
+  ): Promise<'ok' | 'token' | 'network'> => {
+    if (idToken === null) return 'token'
+    try {
+      await sdk.login(idToken)
+      return 'ok'
+    } catch (error: unknown) {
+      return error instanceof SdkAuthError ? 'token' : 'network'
+    }
+  }
+  const first = await signIn(service.getIdToken())
+  if (first !== 'token') return first
   // An ID token past its lifetime: renewed once
   if (!(await service.refresh())) return first
-  const renewed = service.getIdToken()
-  return renewed === null ? first : exchangeDriveToken(cozyStackUrl, renewed)
+  return signIn(service.getIdToken())
 }
 
 /** The value, or null once the delay is over */
@@ -74,16 +91,35 @@ async function withTimeout<T>(
 }
 
 /**
- * The cozy-interapp service of the intent the page is for: trades the ID
- * token for a token of the cozy-stack of the user, reads the intent, then
+ * The address of the user, for their Workplace: the one of the ID token,
+ * without waiting for the JMAP session; the username of the session when
+ * the SSO gives no address
+ */
+function useUsername(): string | null {
+  const client = useJmapClient()
+  const authState = useAuthState()
+  const email =
+    authState.status === 'authenticated' ? authState.user.email : null
+  // The query of `JmapSessionProvider`: one request for both
+  const session = useQuery({
+    ...sessionQueryOptions(client),
+    enabled: authState.status === 'authenticated' && email === null
+  })
+  return email ?? session.data?.session.username ?? null
+}
+
+/**
+ * The cozy-interapp service of the intent the page is for: signs the client
+ * of the cozy-stack of the user in with the ID token, reads the intent, then
  * waits for the data of the client (the app that framed the page). Started
- * once: a second handshake would answer the client twice.
+ * once: a second handshake would answer the client twice. It does not wait
+ * for the JMAP session, which loads meanwhile.
  */
 export function useIntentService(intentId: string): IntentServiceState {
   const config = useAppConfig()
   const service = useAuthService()
   const authState = useAuthState()
-  const { session } = useJmapSession()
+  const username = useUsername()
   const [state, setState] = useState<IntentServiceState>({
     status: 'loading'
   })
@@ -93,21 +129,28 @@ export function useIntentService(intentId: string): IntentServiceState {
   // The Twake Workplace of the user, as the platform bar
   const cozyStackUrl = useMemo(
     () =>
-      resolvePlatformUrl({
-        username: session.username,
-        workplaceFqdn,
-        workplaceFqdnFallback: config?.workplaceFqdnFallback ?? null
-      }),
-    [config?.workplaceFqdnFallback, session.username, workplaceFqdn]
+      username === null
+        ? null
+        : resolvePlatformUrl({
+            username,
+            workplaceFqdn,
+            workplaceFqdnFallback: config?.workplaceFqdnFallback ?? null
+          }),
+    [config?.workplaceFqdnFallback, username, workplaceFqdn]
   )
+  const isFramed = window.parent !== window
+  // Still loading: the session is read for the address
+  const isResolving = username === null && authState.status === 'authenticated'
   // Out of a frame there is no client to answer
   const isAvailable =
-    window.parent !== window && service.mode === 'oidc' && cozyStackUrl !== null
+    isFramed &&
+    service.mode === 'oidc' &&
+    (isResolving || cozyStackUrl !== null)
 
   useEffect(() => {
     if (
       startedRef.current ||
-      window.parent === window ||
+      !isFramed ||
       service.mode !== 'oidc' ||
       cozyStackUrl === null
     ) {
@@ -116,17 +159,16 @@ export function useIntentService(intentId: string): IntentServiceState {
     startedRef.current = true
 
     const start = async (): Promise<void> => {
-      const token = await exchangeStackToken(service, cozyStackUrl)
-      if (!token.ok) {
+      const sdk = createSdk({ platformURL: cozyStackUrl })
+      const signedIn = await signInStack(service, sdk)
+      if (signedIn !== 'ok') {
         setState({
           status: 'failed',
-          error: token.error === 'network' ? 'failed' : 'unavailable'
+          error: signedIn === 'network' ? 'failed' : 'unavailable'
         })
         return
       }
-      const intents = new Intents({
-        fetch: makeIntentsFetch(cozyStackUrl, token.value)
-      })
+      const intents = new Intents({ fetch: makeIntentsFetch(sdk) })
       try {
         const intentService = await withTimeout(
           intents.createService(intentId, window),
@@ -135,7 +177,7 @@ export function useIntentService(intentId: string): IntentServiceState {
         setState(
           intentService === null
             ? { status: 'failed', error: 'failed' }
-            : { status: 'ready', service: intentService }
+            : { status: 'ready', service: intentService, workplaceSdk: sdk }
         )
       } catch (error: unknown) {
         console.error('[intents] Cannot start the service', error)
@@ -152,7 +194,8 @@ export function useIntentService(intentId: string): IntentServiceState {
       console.error('[intents] Cannot start the service', error)
       setState({ status: 'failed', error: 'failed' })
     })
-  }, [service, cozyStackUrl, intentId])
+  }, [service, cozyStackUrl, intentId, isFramed])
 
-  return isAvailable ? state : { status: 'failed', error: 'unavailable' }
+  if (!isAvailable) return { status: 'failed', error: 'unavailable' }
+  return state
 }

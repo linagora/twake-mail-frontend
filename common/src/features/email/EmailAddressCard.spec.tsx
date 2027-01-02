@@ -18,7 +18,6 @@ function makeConfig(source: Record<string, string>): AppConfig {
     {
       SERVER_URL: 'https://jmap.example.com',
       AUTH_MODE: 'basic',
-      APP_VERSION: '1.2.3',
       ...source
     },
     'https://mail.example.com',

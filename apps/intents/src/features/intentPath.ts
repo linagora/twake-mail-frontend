@@ -9,8 +9,6 @@ export const INTENTS_CALLBACK_PATH = '/intents/callback'
 
 const INTENTS_PATH_PATTERN = /^\/intents\/?$/i
 const INTENTS_CALLBACK_PATTERN = /^\/intents\/callback\/?$/i
-// Every path under /intents: never the webmail, which no other app frames
-const UNDER_INTENTS_PATTERN = /^\/intents(\/|$)/i
 // It ends up in a URL of the stack, called with a token
 const INTENT_ID_PATTERN = /^[A-Za-z0-9_-]+$/
 
@@ -23,11 +21,6 @@ export function parseIntentPath(path: string): string | null {
   if (!INTENTS_PATH_PATTERN.test(url.pathname)) return null
   const intentId = url.searchParams.get('intent')
   return intentId !== null && INTENT_ID_PATTERN.test(intentId) ? intentId : null
-}
-
-/** A path of the intents page, its callback included */
-export function isUnderIntentsPath(pathname: string): boolean {
-  return UNDER_INTENTS_PATTERN.test(pathname)
 }
 
 export function isIntentsCallbackPath(pathname: string): boolean {

@@ -1,27 +1,28 @@
-import { useEffect, useState, type ReactElement } from 'react'
+import {
+  useCallback,
+  useState,
+  type ComponentType,
+  type ReactElement
+} from 'react'
 
 import { WithoutTablets } from '@/ds/useScreenSize/useScreenSize'
 import { connectSpaceOverlay } from '@linagora/twake-mui'
 import { AppProviders } from '@common/app/AppProviders'
 import { makeQueryClient } from '@common/app/queryClient'
+import { useAppStart, type AppStartResult } from '@common/app/useAppStart'
 import { FullPageLoader } from '@common/components/FullPageLoader'
+import { SsoUnreachableScreen } from '@common/components/SsoUnreachableScreen'
 import { completeConfig } from '@common/config/completeConfig'
 import type { AppConfig } from '@common/config/config'
 import { peekPendingLoginReturnTo } from '@common/features/auth/oidcAuth'
 import { LoadingAnnouncer } from '@common/features/loading/LoadingAnnouncer'
 import { reportOverlayRegion } from '@common/features/teamMailboxEmbed/spaceBridge'
-import {
-  isIntentsCallbackPath,
-  isUnderIntentsPath,
-  parseIntentPath
-} from '@common/features/intents/intentPath'
 import { parseTeamMailboxEmbedPath } from '@common/features/teamMailboxEmbed/teamMailboxEmbedPath'
 import { findPreferredLanguage } from '@common/i18n/languages'
 import { TeamMailboxLoadingScreen } from '@common/layout/TeamMailboxLoadingScreen'
 
-import { App } from './App'
-import type { IntentsPage } from './IntentsApp'
-import { SsoUnreachableScreen } from './SsoUnreachableScreen'
+import { App, type PageScreen, type TeamMailboxEmbedAppComponent } from './App'
+import { loadScreen } from './loadScreen'
 import type { TeamMailboxEmbed } from './TeamMailboxEmbedApp'
 
 /**
@@ -41,25 +42,36 @@ function findTeamMailboxEmbed(config: AppConfig): TeamMailboxEmbed | null {
     : { target: pending, callbackUrl: new URL(href) }
 }
 
+async function loadTeamMailboxEmbedApp(): Promise<TeamMailboxEmbedAppComponent> {
+  const module = await import('./TeamMailboxEmbedApp')
+  return module.TeamMailboxEmbedApp
+}
+
+async function loadWebmailRouter(): Promise<ComponentType> {
+  const module = await import('./WebmailRouter')
+  return module.WebmailRouter
+}
+
 /**
- * The intents page the page is for: every path under `/intents`, never the
- * webmail (no other app may frame it). Its login callback is
- * `/intents/callback`, with the intent of the login it started.
+ * The screen of the page, each in its own chunk: the facade does not load the
+ * webmail, nor the webmail the facade
  */
-function findIntentsPage(): IntentsPage | null {
-  const { pathname, search, href } = window.location
-  if (!isUnderIntentsPath(pathname)) return null
-  if (isIntentsCallbackPath(pathname)) {
-    const returnTo = peekPendingLoginReturnTo()
+async function loadPageScreen(
+  embed: TeamMailboxEmbed | null
+): Promise<PageScreen> {
+  if (embed !== null) {
     return {
-      intentId: returnTo === null ? null : parseIntentPath(returnTo),
-      callbackUrl: new URL(href)
+      kind: 'embed',
+      embed,
+      app: await loadScreen(loadTeamMailboxEmbedApp)
     }
   }
-  return {
-    intentId: parseIntentPath(`${pathname}${search}`),
-    callbackUrl: null
-  }
+  return { kind: 'webmail', app: await loadScreen(loadWebmailRouter) }
+}
+
+interface Started {
+  config: AppConfig
+  screen: PageScreen
 }
 
 export interface AppBootstrapProps {
@@ -79,51 +91,29 @@ export function AppBootstrap({ config }: AppBootstrapProps): ReactElement {
     findPreferredLanguage(config.defaultLanguage, config.allowedLanguages)
   )
   const [embed] = useState(() => findTeamMailboxEmbed(config))
-  const [intents] = useState(findIntentsPage)
   // Framed by TwakeSpace, the composer and the dialogs go onto its page
   const [overlay] = useState(() =>
     embed === null ? null : connectSpaceOverlay(reportOverlayRegion)
   )
-  const [completed, setCompleted] = useState<AppConfig | null>(null)
-  const [failure, setFailure] = useState<
-    'sso-unreachable' | 'unexpected' | null
-  >(null)
-  const [attempt, setAttempt] = useState(0)
-  const [isRetrying, setIsRetrying] = useState(false)
-
-  useEffect(() => {
-    let isCurrent = true
-    completeConfig(config)
-      .then(result => {
-        if (!isCurrent) return
-        if (result.ok) setCompleted(result.value)
-        else setFailure(result.error)
-      })
-      .catch(() => {
-        // The issuer is still a guess: no sign-in can start from it
-        if (isCurrent) setFailure('unexpected')
-      })
-      .finally(() => {
-        if (isCurrent) setIsRetrying(false)
-      })
-    return () => {
-      isCurrent = false
-    }
-  }, [config, attempt])
-
-  // The error screen stays while the next attempt runs: Retry keeps the focus
-  function handleRetry(): void {
-    if (isRetrying) return
-    setIsRetrying(true)
-    setAttempt(previous => previous + 1)
-  }
+  // The chunk of the screen downloads while the configuration completes, and
+  // nothing suspends once the app renders
+  const start = useCallback(async (): Promise<AppStartResult<Started>> => {
+    const [result, screen] = await Promise.all([
+      completeConfig(config),
+      loadPageScreen(embed)
+    ])
+    return result.ok
+      ? { ok: true, value: { config: result.value, screen } }
+      : result
+  }, [config, embed])
+  const { started, failure, retry } = useAppStart(start)
 
   const app =
-    completed === null ? null : (
-      <App config={completed} embed={embed} intents={intents} />
+    started === null ? null : (
+      <App config={started.config} screen={started.screen} />
     )
   const loading = failure ? (
-    <SsoUnreachableScreen reason={failure} onRetry={handleRetry} />
+    <SsoUnreachableScreen reason={failure} onRetry={retry} />
   ) : embed === null ? (
     <FullPageLoader />
   ) : (

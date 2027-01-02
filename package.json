@@ -10,7 +10,10 @@
   ],
   "scripts": {
     "start": "npm run start -w @mail/private",
-    "build": "npm run build -w @mail/private",
+    "start:intents": "npm run start -w @mail/intents",
+    "build": "npm run build:private && npm run build:intents",
+    "build:private": "npm run build -w @mail/private",
+    "build:intents": "npm run build -w @mail/intents",
     "serve": "npx serve -s apps/private/dist -l 5000",
     "test": "jest",
     "lint": "rs lint --singleThreaded --type-check apps common scripts",

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import { createClient } from '@linagora/jmap-client-ts'
 
 import { AppProviders } from '@common/app/AppProviders'
@@ -92,6 +92,71 @@ describe('IntentsApp', () => {
     )
     expect(window.location.pathname + window.location.search).toBe(INTENT_PATH)
     expect(authService.startLogin).not.toHaveBeenCalled()
+  })
+
+  describe('in the frame of another app', () => {
+    beforeEach(() => {
+      jest.spyOn(window, 'parent', 'get').mockReturnValue({} as Window)
+    })
+
+    afterEach(() => {
+      jest.restoreAllMocks()
+    })
+
+    it('signs in in a hidden frame, the page staying', async () => {
+      const authService = makeFakeOidcAuthService({ status: 'anonymous' })
+      jest.mocked(authService.signInSilently).mockImplementation(() => {
+        authService.store.setState({
+          status: 'authenticated',
+          user: { email: 'alice@example.com', name: null, workplaceFqdn: null }
+        })
+        return Promise.resolve({ ok: true })
+      })
+
+      renderIntents(authService)
+
+      // Signed in, the page serves the intent: here, with no Workplace
+      // configured, it says it cannot
+      expect(
+        await screen.findByTestId('intent-error-unavailable')
+      ).toBeInTheDocument()
+      expect(authService.signInSilently).toHaveBeenCalledTimes(1)
+      expect(authService.startLogin).not.toHaveBeenCalled()
+      expect(window.location.pathname + window.location.search).toBe(
+        INTENT_PATH
+      )
+    })
+
+    it('says the session expired when the SSO needs the user', async () => {
+      const authService = makeFakeOidcAuthService({ status: 'anonymous' })
+      jest.mocked(authService.signInSilently).mockResolvedValue({
+        ok: false,
+        error: 'login-required'
+      })
+
+      renderIntents(authService)
+
+      expect(
+        await screen.findByTestId('intent-error-session-expired')
+      ).toBeInTheDocument()
+      expect(authService.startLogin).not.toHaveBeenCalled()
+    })
+
+    it('leaves for the SSO when the hidden frame gives no answer', async () => {
+      jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const authService = makeFakeOidcAuthService({ status: 'anonymous' })
+      jest.mocked(authService.signInSilently).mockResolvedValue({
+        ok: false,
+        error: 'failed',
+        detail: 'no answer from the SSO'
+      })
+
+      renderIntents(authService)
+
+      await waitFor(() => {
+        expect(authService.startLogin).toHaveBeenCalledTimes(1)
+      })
+    })
   })
 
   it('serves no intent on a path under /intents without one', () => {

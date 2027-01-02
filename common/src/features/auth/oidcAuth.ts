@@ -7,7 +7,9 @@ import {
   getPendingReturnTo,
   LoginRequiredError,
   logOut,
+  relayCallback,
   setTokenSet,
+  signInSilently as signInInHiddenFrame,
   startLogin as startSsoLogin,
   type TokenSet
 } from '@linagora/twake-oidc'
@@ -25,6 +27,7 @@ import {
   type LoginCallbackResult,
   type OidcAuthService,
   type SessionEndReason,
+  type SilentLoginResult,
   type StartLoginResult
 } from './types'
 
@@ -85,6 +88,48 @@ function makeDefaultDependencies(): OidcDependencies {
 export function peekPendingLoginReturnTo(): string | null {
   const returnTo = getPendingReturnTo()
   return returnTo === null ? null : sanitizeReturnTo(returnTo)
+}
+
+/**
+ * On the page the SSO came back to inside the hidden frame of a silent login
+ * (`signInSilently`), hands its answer to the page of the frame and returns
+ * true: that page renders nothing else. False on any other page. Called
+ * before the app boots, with the client of the configuration (its name is
+ * the one of the frame).
+ */
+export function relaySilentLoginAnswer(
+  config: OidcConfig,
+  redirectUri: string
+): boolean {
+  if (window.parent === window) return false
+  configureAuth({
+    ssoUrl: config.issuerUrl,
+    clientId: config.clientId,
+    scope: config.scope,
+    redirectUri,
+    postLogoutRedirectUri: config.postLogoutRedirectUri,
+    apiUrl: window.location.origin
+  })
+  return relayCallback()
+}
+
+/**
+ * Resolves when the policy of the page refuses to frame a page (the SSO
+ * not in `frame-src`): the hidden frame would never answer
+ */
+function frameRefused(): { promise: Promise<string>; stop: () => void } {
+  let stop: () => void = () => undefined
+  const promise = new Promise<string>(resolve => {
+    const onViolation = (event: SecurityPolicyViolationEvent): void => {
+      if (!/^(frame|child)-src/.test(event.effectiveDirective)) return
+      resolve(`${event.effectiveDirective} refused ${event.blockedURI}`)
+    }
+    document.addEventListener('securitypolicyviolation', onViolation)
+    stop = () => {
+      document.removeEventListener('securitypolicyviolation', onViolation)
+    }
+  })
+  return { promise, stop }
 }
 
 /** Claims of an ID token or of a userinfo response */
@@ -274,6 +319,28 @@ export function createOidcAuthService(
     }
   }
 
+  async function signInSilently(): Promise<SilentLoginResult> {
+    const refused = frameRefused()
+    try {
+      const outcome = await Promise.race([
+        signInInHiddenFrame().then(result => ({ ok: true, result }) as const),
+        refused.promise.then(detail => ({ ok: false, detail }) as const)
+      ])
+      if (!outcome.ok)
+        return { ok: false, error: 'failed', detail: outcome.detail }
+      const { tokenSet, userinfo } = outcome.result
+      saveTokens(tokenSet, normalizeUser(userinfo))
+      return { ok: true }
+    } catch (error) {
+      if (error instanceof LoginRequiredError) {
+        return { ok: false, error: 'login-required' }
+      }
+      return { ok: false, error: 'failed', detail: getErrorMessage(error) }
+    } finally {
+      refused.stop()
+    }
+  }
+
   async function performRefresh(): Promise<boolean> {
     const refreshToken = tokens?.refreshToken
     if (!refreshToken) return false
@@ -343,6 +410,7 @@ export function createOidcAuthService(
     logout,
     startLogin,
     handleCallback,
+    signInSilently,
     refresh,
     getIdToken: () => getIdToken() ?? null
   }

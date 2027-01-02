@@ -38,11 +38,19 @@ const PlatformContext = createContext<PlatformValue | null>(null)
  * the platform, and Drive is not offered. Inside an iframe of the Workplace
  * the client still signs in, for Drive, but the bar is the container's.
  */
-export function PlatformProvider({
-  children
-}: {
+export interface PlatformProviderProps {
   children: ReactNode
-}): ReactElement {
+  /**
+   * A client the page already signed in (the intents page, which read the
+   * intent with it): used as it is, with no token exchange of its own
+   */
+  signedInSdk?: Sdk | null
+}
+
+export function PlatformProvider({
+  children,
+  signedInSdk = null
+}: PlatformProviderProps): ReactElement {
   const config = useAppConfig()
   const service = useAuthService()
   const state = useAuthState()
@@ -53,16 +61,17 @@ export function PlatformProvider({
   const fallback = config?.workplaceFqdnFallback ?? null
   const platformUrl = useMemo(
     () =>
-      service.mode === 'oidc'
+      service.mode === 'oidc' && signedInSdk === null
         ? resolvePlatformUrl({
             username: session.username,
             workplaceFqdn: claim,
             workplaceFqdnFallback: fallback
           })
         : null,
-    [service.mode, session.username, claim, fallback]
+    [service.mode, session.username, claim, fallback, signedInSdk]
   )
   const sdk = useMemo(() => {
+    if (signedInSdk !== null) return signedInSdk
     if (platformUrl !== null) {
       // `waiting` until the effect below exchanges the ID token
       return createSdk({ platformURL: platformUrl })
@@ -71,10 +80,10 @@ export function PlatformProvider({
     const offline = createSdk({ platformURL: window.location.origin })
     offline.logout()
     return offline
-  }, [platformUrl])
+  }, [platformUrl, signedInSdk])
 
   useEffect(() => {
-    if (platformUrl === null) return
+    if (platformUrl === null || signedInSdk !== null) return
     const idToken = service.mode === 'oidc' ? service.getIdToken() : null
     if (idToken === null) {
       sdk.logout()
@@ -87,7 +96,7 @@ export function PlatformProvider({
     return () => {
       sdk.logout()
     }
-  }, [sdk, platformUrl, service])
+  }, [sdk, platformUrl, service, signedInSdk])
 
   const value = useMemo(() => ({ sdk, isEmbedded }), [sdk, isEmbedded])
   return <PlatformContext value={value}>{children}</PlatformContext>

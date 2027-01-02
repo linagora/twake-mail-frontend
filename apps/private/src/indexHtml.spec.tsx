@@ -3,9 +3,10 @@ import path from 'node:path'
 
 import { render } from '@testing-library/react'
 
-const INDEX_HTML = fs
-  .readFileSync(path.resolve(__dirname, '../../../public/index.html'), 'utf8')
-  .replaceAll('<%= assetPrefix %>', '')
+const INDEX_HTML = fs.readFileSync(
+  path.resolve(__dirname, '../../../public/index.html'),
+  'utf8'
+)
 
 // The boot shell itself: indexHtmlBoot.spec.ts
 describe('index.html boot shell', () => {

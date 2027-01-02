@@ -1,100 +1,78 @@
-import { createClient } from '@linagora/jmap-client-ts'
-import { lazy, Suspense, useState, type ReactElement } from 'react'
-import { ErrorBoundary } from 'react-error-boundary'
-import { createBrowserRouter, createRoutesFromElements } from 'react-router'
-import { RouterProvider } from 'react-router/dom'
+import { useState, type ComponentType, type ReactElement } from 'react'
 
-import { failedChunk } from '@common/app/failedChunk'
-import { NewVersionCheck } from '@common/app/NewVersionCheck'
-import { reportRenderError } from '@common/app/sentry'
-import { AppConfigProvider } from '@common/config/AppConfigProvider'
+import { AppServices } from '@common/app/AppServices'
 import type { AppConfig } from '@common/config/config'
-import { AuthProvider } from '@common/features/auth/AuthProvider'
-import { createAuthService } from '@common/features/auth/createAuthService'
-import { intentsRedirectUri } from '@common/features/intents/intentPath'
-import { connectToSpace } from '@common/features/teamMailboxEmbed/spaceBridge'
-import { JmapClientProvider } from '@common/jmap/JmapClientProvider'
-import { FullPageLoader } from '@common/components/FullPageLoader'
-
-import { appRouteElements } from './AppRoutes'
-import { CrashScreen } from './CrashScreen'
-import type { IntentsPage } from './IntentsApp'
 import {
-  TeamMailboxEmbedApp,
-  type TeamMailboxEmbed
+  connectToSpace,
+  type SpaceBridge
+} from '@common/features/teamMailboxEmbed/spaceBridge'
+
+import type { LoadedScreen } from './loadScreen'
+import { ScreenLoadFailed } from './ScreenLoadFailed'
+import type {
+  TeamMailboxEmbed,
+  TeamMailboxEmbedAppProps
 } from './TeamMailboxEmbedApp'
 
-// Its own chunk: the webmail does not load the intents page
-const IntentsApp = lazy(async () => {
-  const module = await import('./IntentsApp').catch(failedChunk)
-  return { default: module.IntentsApp }
-})
+export type TeamMailboxEmbedAppComponent =
+  ComponentType<TeamMailboxEmbedAppProps>
 
-function handleRenderError(
-  error: unknown,
-  info: { componentStack?: string | null }
-): void {
-  reportRenderError(error, info.componentStack ?? '')
-}
+/**
+ * What the page serves, with the chunk of its screen that `AppBootstrap`
+ * loaded: no page loads the screens of the other
+ */
+export type PageScreen =
+  | { kind: 'webmail'; app: LoadedScreen<ComponentType> }
+  | {
+      kind: 'embed'
+      embed: TeamMailboxEmbed
+      app: LoadedScreen<TeamMailboxEmbedAppComponent>
+    }
 
 export interface AppProps {
   config: AppConfig
   /** Decided by `AppBootstrap` before the configuration was complete */
-  embed: TeamMailboxEmbed | null
-  /** The `/intents` page, decided by `AppBootstrap` as well */
-  intents?: IntentsPage | null
+  screen: PageScreen
 }
 
 /** The app, under the providers `AppBootstrap` mounts for the whole page */
-export function App({ config, embed, intents = null }: AppProps): ReactElement {
+export function App({ config, screen }: AppProps): ReactElement {
   const [spaceBridge] = useState(() =>
-    embed === null ? null : connectToSpace(embed.target)
-  )
-  const [authService] = useState(() =>
-    createAuthService(config, {
-      framed: (embed !== null || intents !== null) && window.parent !== window,
-      // Its own callback, that the apps framing it may frame too
-      ...(intents !== null && config.oidc !== null
-        ? { redirectUri: intentsRedirectUri(config.oidc.redirectUri) }
-        : {})
-    })
+    screen.kind === 'embed' ? connectToSpace(screen.embed.target) : null
   )
 
   return (
-    <AppConfigProvider config={config}>
-      <ErrorBoundary
-        FallbackComponent={CrashScreen}
-        onError={handleRenderError}
-      >
-        <AuthProvider service={authService}>
-          <JmapClientProvider
-            createClient={createClient}
-            sessionUrl={config.jmapSessionUrl}
-          >
-            {/* Not over the composer another app opens, nor in Twake Space */}
-            <NewVersionCheck notesAtLoad={intents === null && embed === null} />
-            {intents !== null ? (
-              <Suspense fallback={<FullPageLoader />}>
-                <IntentsApp page={intents} />
-              </Suspense>
-            ) : embed === null ? (
-              <WebmailRouter />
-            ) : (
-              <TeamMailboxEmbedApp embed={embed} spaceBridge={spaceBridge} />
-            )}
-          </JmapClientProvider>
-        </AuthProvider>
-      </ErrorBoundary>
-    </AppConfigProvider>
+    <AppServices
+      config={config}
+      auth={{
+        framed: screen.kind === 'embed' && window.parent !== window
+      }}
+      // Not in Twake Space
+      notesAtLoad={screen.kind === 'webmail'}
+    >
+      <Screen screen={screen} spaceBridge={spaceBridge} />
+    </AppServices>
   )
 }
 
-function WebmailRouter(): ReactElement {
-  // A data router: navigations of its routes can run as view transitions
-  // (the `viewTransition` option of `navigate`)
-  const [router] = useState(() =>
-    createBrowserRouter(createRoutesFromElements(appRouteElements()))
-  )
+interface ScreenProps {
+  screen: PageScreen
+  spaceBridge: SpaceBridge | null
+}
 
-  return <RouterProvider router={router} />
+/** A chunk that did not load shows the crash screen, whose Retry reloads */
+function Screen({ screen, spaceBridge }: ScreenProps): ReactElement {
+  if (!screen.app.ok) return <ScreenLoadFailed error={screen.app.error} />
+  switch (screen.kind) {
+    case 'webmail': {
+      const { value: WebmailRouter } = screen.app
+      return <WebmailRouter />
+    }
+    case 'embed': {
+      const { value: TeamMailboxEmbedApp } = screen.app
+      return (
+        <TeamMailboxEmbedApp embed={screen.embed} spaceBridge={spaceBridge} />
+      )
+    }
+  }
 }

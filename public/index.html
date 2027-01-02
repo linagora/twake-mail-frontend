@@ -39,14 +39,15 @@
       })()
     </script>
     <meta name="robots" content="noindex" />
-    <link
-      rel="icon"
-      type="image/svg+xml"
-      href="<%= assetPrefix %>/favicon.svg"
-    />
-    <link rel="apple-touch-icon" href="<%= assetPrefix %>/icons/Icon-192.png" />
-    <link rel="manifest" href="<%= assetPrefix %>/manifest.json" />
-    <link rel="stylesheet" href="<%= assetPrefix %>/fonts/fonts.css" />
+    <!--
+      The template of the webmail and of the intents page (apps/intents), whose
+      build is under /intents/ (its assetPrefix): the runtime files and the
+      fonts are at the root for both, so their paths carry no prefix.
+    -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/icons/Icon-192.png" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="stylesheet" href="/fonts/fonts.css?v=<%= fontsCssHash %>" />
 
     <title>Twake Mail</title>
 
@@ -55,9 +56,8 @@
       before the error handlers below so that a missing optional file is not
       mistaken for a failed bundle.
     -->
-    <script src="<%= assetPrefix %>/.env.js"></script>
-    <script src="<%= assetPrefix %>/version.js"></script>
-    <script src="<%= assetPrefix %>/i18n-overrides.js"></script>
+    <script src="/.env.js"></script>
+    <script src="/i18n-overrides.js"></script>
     <script>
       // This catches the unexpected error while loading the JS bundle
       // and shows a friendly "Please refresh" UI instead of a white screen!
@@ -199,15 +199,10 @@
         padding: 24px;
         box-sizing: border-box;
         text-align: center;
+        /* Not Inter: its download would compete with the scripts of the app */
         font-family:
-          Inter,
-          -apple-system,
-          BlinkMacSystemFont,
-          'Segoe UI',
-          Roboto,
-          Helvetica,
-          Arial,
-          sans-serif;
+          -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica,
+          Arial, sans-serif;
         font-size: 1rem;
       }
       .boot-spinner {

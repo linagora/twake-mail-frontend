@@ -5,9 +5,10 @@ import { JSDOM, type DOMWindow } from 'jsdom'
 
 // A .spec.ts runs in Node, where jsdom loads: each test opens index.html in
 // a page of its own, its inline scripts run as in a browser
-const INDEX_HTML = fs
-  .readFileSync(path.resolve(__dirname, '../../../public/index.html'), 'utf8')
-  .replaceAll('<%= assetPrefix %>', '')
+const INDEX_HTML = fs.readFileSync(
+  path.resolve(__dirname, '../../../public/index.html'),
+  'utf8'
+)
 
 interface BootPage {
   window: DOMWindow

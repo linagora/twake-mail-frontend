@@ -3,9 +3,9 @@ import type { AuthMode } from '@common/config/config'
 export {}
 
 /**
- * Runtime configuration, set by `public/.env.js` and `public/version.js`
- * before the bundle loads. These files are written by operators: read the
- * entries through `getConfigResult()`, which validates them, never directly.
+ * Runtime configuration, set by `public/.env.js` before the bundle loads. This
+ * file is written by operators: read the entries through `getConfigResult()`,
+ * which validates them, never directly.
  */
 declare global {
   interface Window {
@@ -77,8 +77,6 @@ declare global {
     BASIC_SESSION_SHARING_TIMEOUT_MS?: number | string
     /** The privacy notice of the deployment, linked next to the AI features */
     PRIVACY_NOTICE_URL?: string
-
-    APP_VERSION?: string
 
     /**
      * Texts of the deployment, set by the optional `public/i18n-overrides.js`:

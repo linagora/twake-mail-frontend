@@ -21,7 +21,8 @@ against the JMAP server).
 
 ## The Docker image
 
-`apps/private/Dockerfile` builds the app (Node 24) and serves it with
+`apps/private/Dockerfile` builds the webmail and the intents page
+(`apps/intents`, served under `/intents`) and serves them with
 [`nginxinc/nginx-unprivileged`](https://hub.docker.com/r/nginxinc/nginx-unprivileged):
 
 | | |
@@ -49,19 +50,24 @@ scripts of `/docker-entrypoint.d/`. `40-twake-mail-runtime.sh`
 ([source](../deploy/docker/40-twake-mail-runtime.sh)) writes the runtime
 nginx configuration into `/tmp/nginx/conf.d/`:
 
-- browser caching: hashed assets cached for a year, `index.html` never;
-  everything `no-cache` when `.env.js` sets `DEBUG = true`;
+- browser caching: hashed assets cached for a year, `index.html` never,
+  `.env.js` and `i18n-overrides.js` served from the browser's copy and
+  revalidated in the background; everything `no-cache` when `.env.js` sets
+  `DEBUG = true`;
 - the [security headers](#security-headers), from the environment.
 
-`.env.js`, `i18n-overrides.js` and `version.js` are never cached, so a configuration
-change is picked up on the next page load (no restart needed, except for the
+`.env.js` and `i18n-overrides.js` block the page: they are served with
+`max-age=0, stale-while-revalidate=86400`, so a page load uses the copy of the
+browser at once and fetches the new one in the background. A configuration
+change shows on the page load after the next one (a browser that has not
+loaded the app for a day gets it at once), with no restart (except for the
 `DEBUG` cache switch and the security headers, read at startup).
 
 Build arguments:
 
 | Argument | Default | |
 |---|---|---|
-| `BUILD_VERSION` | `dev` | written to `version.js` (`APP_VERSION`), the Sentry release |
+| `BUILD_VERSION` | `dev` | the version of the bundle (`process.env.BUILD_VERSION`), the Sentry release |
 | `SENTRY_URL`, `SENTRY_ORG`, `SENTRY_PROJECT` | | with the build secret `sentry_auth_token`: source maps uploaded to Sentry, then removed from the image |
 
 ```bash
@@ -96,7 +102,7 @@ another owner, `REGISTRY_PASSWORD` is a token with `write:packages` on it. A Git
 component (`name--`) cannot own a GHCR image: the workflow then builds without
 pushing until `IMAGE_REPOSITORY` is set.
 
-`version.js` holds the version (`1.2.3` on a tag, `main-<sha>` otherwise),
+The bundle carries its version (`1.2.3` on a tag, `main-<sha>` otherwise),
 also the Sentry release.
 
 ## Releasing
@@ -107,7 +113,7 @@ No release image is built by hand.
 
 1. On `main`, with a green CI, rewrite the
    [release notes](../README.md#release-notes).
-2. Commit `chore(release): X.Y.Z`, signed, with the new version in the three
+2. Commit `chore(release): X.Y.Z`, signed, with the new version in the four
    `package.json` files (npm updates `package-lock.json`).
 3. Tag it `vX.Y.Z` (a signed tag) and push the commit and the tag.
 4. The workflow publishes `X.Y.Z` and `X.Y` to `IMAGE_REPOSITORY`, with the
@@ -779,7 +785,9 @@ container (`extraEnv`, see [Mounting an `env.file`](#mounting-an-envfile)).
 Other apps of the Workplace (Twake Chat…) open the composer of Twake Mail
 through a cozy-stack intent, `CREATE io.cozy.mails`, served on `/intents`.
 Any page may frame that path and its login callback `/intents/callback`
-(`frame-ancestors *`, there only; add that redirect URI to the OIDC client):
+(`frame-ancestors *`, there only; add that redirect URI to the OIDC client).
+The page signs in in a hidden frame of the SSO: its `frame-src` adds the
+SSO of `SSO_BASE_URL` or found by WebFinger, there only:
 the handshake with the origin the cozy-stack gives guards it, see the
 security model in [`cozy-intents.md`](cozy-intents.md). Let the browser
 reach the cozy-stack of the users (OIDC only):

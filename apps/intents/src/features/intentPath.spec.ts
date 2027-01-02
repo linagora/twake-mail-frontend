@@ -1,7 +1,6 @@
 import {
   intentsRedirectUri,
   isIntentsCallbackPath,
-  isUnderIntentsPath,
   parseIntentPath
 } from './intentPath'
 
@@ -23,16 +22,8 @@ describe('parseIntentPath', () => {
   })
 })
 
-describe('the paths of the intents page', () => {
-  it('holds every path under /intents, never another one', () => {
-    expect(isUnderIntentsPath('/intents')).toBe(true)
-    expect(isUnderIntentsPath('/Intents/callback')).toBe(true)
-    expect(isUnderIntentsPath('/intents/settings')).toBe(true)
-    expect(isUnderIntentsPath('/intentsX')).toBe(false)
-    expect(isUnderIntentsPath('/mailbox/intents')).toBe(false)
-  })
-
-  it('has its own login callback, on the origin of the app', () => {
+describe('the login callback of the intents page', () => {
+  it('is its own, on the origin of the app', () => {
     expect(isIntentsCallbackPath('/intents/callback')).toBe(true)
     expect(isIntentsCallbackPath('/intents/callback/')).toBe(true)
     expect(isIntentsCallbackPath('/callback')).toBe(false)

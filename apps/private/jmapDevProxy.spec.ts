@@ -51,8 +51,8 @@ describe('rewriteSession', () => {
 
 describe('makeJmapDevProxy', () => {
   it('proxies nothing without a target', () => {
-    expect(makeJmapDevProxy(undefined)).toBe(undefined)
-    expect(makeJmapDevProxy('')).toBe(undefined)
+    expect(makeJmapDevProxy(undefined)).toEqual([])
+    expect(makeJmapDevProxy('')).toEqual([])
   })
 
   it('proxies the JMAP endpoints and their WebSocket to the target', () => {
