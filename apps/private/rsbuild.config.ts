@@ -1,8 +1,11 @@
 import { createRequire } from 'node:module'
 import path from 'node:path'
 
+import {
+  getTwakeRsbuildConfig,
+  getTwakeSplitChunks
+} from '@linagora/twake-rsbuild-config'
 import { defineConfig, mergeRsbuildConfig } from '@rsbuild/core'
-import { pluginReact } from '@rsbuild/plugin-react'
 
 import { getInjectedAliases } from '../../common/injectedAliases'
 import { pluginSentrySourceMaps } from '../../common/sentryBuildUtils'
@@ -19,8 +22,8 @@ const assetsDir = 'static/assets'
 const buildVersion = process.env.BUILD_VERSION ?? 'dev'
 
 export default defineConfig(
-  mergeRsbuildConfig({
-    plugins: [pluginReact(), pluginSentrySourceMaps({ release: buildVersion })],
+  mergeRsbuildConfig(getTwakeRsbuildConfig(), getTwakeSplitChunks(), {
+    plugins: [pluginSentrySourceMaps({ release: buildVersion })],
     html: {
       template: '../../public/index.html'
     },
@@ -58,23 +61,6 @@ export default defineConfig(
         // Already minified by pdf.js
         info: { minimized: true }
       }))
-    },
-    splitChunks: {
-      preset: 'default',
-      cacheGroups: {
-        mui: {
-          test: /node_modules[\\/](@mui|@emotion|@linagora)[\\/]/,
-          name: 'lib-ui',
-          chunks: 'all',
-          priority: 20
-        },
-        sentry: {
-          test: /node_modules[\\/]@sentry[\\/]/,
-          name: 'lib-sentry',
-          chunks: 'all',
-          priority: 20
-        }
-      }
     },
     resolve: {
       aliasStrategy: 'prefer-alias',
