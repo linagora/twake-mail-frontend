@@ -696,3 +696,10 @@ Decisions taken on Mail, oldest first. The log starts on 2026-11-20 with the rec
 - Decided by: chibenwa, [#1446](https://github.com/linagora/twake-mail-frontend/issues/1446) (a window loaded on demand); the button rather than an infinite scroll, and the sizes, are choices of its fix, to confirm
 - Why: an outside sender can fill a conversation with hundreds of unread replies; expanding and rendering them all froze the tab and loaded the server. tmail-flutter loads a long conversation in segments too.
 - Scope: desktop and mobile, conversation view; every `/get` in chunks. The email list in conversation mode still reads every member of its threads: left for its own change.
+
+## 2026-12-30, [Tech] Mail builds with the shared Twake Rsbuild config
+
+- Decision: `apps/private/rsbuild.config.ts` merges `getTwakeRsbuildConfig()` and `getTwakeSplitChunks()` of [@linagora/twake-rsbuild-config](https://github.com/linagora/twake-libs/tree/main/packages/twake-rsbuild-config) in front of its own config. The package holds the React plugin and the `lib-ui` and `lib-sentry` chunks; Mail no longer declares them.
+- Decided by: Crash-- (CTO), 2026-12-30
+- Why: the Twake apps build from one definition of these settings, kept in one place.
+- Scope: the build of `apps/private`. The output stays the same.

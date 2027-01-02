@@ -10,7 +10,7 @@
     "preview": "rsbuild preview"
   },
   "devDependencies": {
-    "@rsbuild/core": "^2.4.0",
-    "@rsbuild/plugin-react": "^2.1.2"
+    "@linagora/twake-rsbuild-config": "^1.0.0",
+    "@rsbuild/core": "^2.4.0"
   }
 }
