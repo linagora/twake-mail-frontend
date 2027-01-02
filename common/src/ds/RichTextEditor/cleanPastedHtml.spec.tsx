@@ -27,6 +27,22 @@ describe('cleanPastedHtml', () => {
     )
   })
 
+  it('keeps the text between two Word list paragraphs in its place', () => {
+    const item = (text: string): string =>
+      `<p style="mso-list:l0 level1 lfo1">${text}</p>`
+
+    expect(
+      cleanPastedHtml(`${item('First')}<w:sdt>between</w:sdt>${item('Second')}`)
+    ).toBe('<ul><li>First</li></ul>between<ul><li>Second</li></ul>')
+    expect(cleanPastedHtml(`${item('First')}between${item('Second')}`)).toBe(
+      '<ul><li>First</li></ul>between<ul><li>Second</li></ul>'
+    )
+    // Whitespace between the paragraphs does not split the list
+    expect(cleanPastedHtml(`${item('First')}\n${item('Second')}`)).toContain(
+      '<li>First</li><li>Second</li>'
+    )
+  })
+
   it('unwraps the Google Docs bold wrapper and turns styles into elements', () => {
     const docs =
       '<b style="font-weight:normal;" id="docs-internal-guid-1"><p dir="ltr" style="line-height:1.38"><span style="font-weight:700;color:#000000;font-family:Arial">Bold</span> <span style="font-style:italic;text-decoration:underline">both</span></p></b>'
