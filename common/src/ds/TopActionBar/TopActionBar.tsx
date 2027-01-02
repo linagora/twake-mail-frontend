@@ -34,7 +34,8 @@ export function TopActionBar({
         gap: 0,
         bgcolor: 'background.default',
         color: 'text.icon',
-        '& .MuiIconButton-root:not([aria-pressed="true"])': {
+        // A disabled button keeps the greyed colour of twake-mui
+        '& .MuiIconButton-root:not([aria-pressed="true"], .Mui-disabled)': {
           color: 'inherit'
         },
         borderBottom: 1,

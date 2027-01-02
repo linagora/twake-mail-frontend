@@ -8,6 +8,9 @@ import FileHandler from '@tiptap/extension-file-handler'
 import { TableKit } from '@tiptap/extension-table'
 import TextAlign from '@tiptap/extension-text-align'
 import { TextStyleKit } from '@tiptap/extension-text-style'
+import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
+import type { Transaction } from '@tiptap/pm/state'
+import { ReplaceStep } from '@tiptap/pm/transform'
 import type { EditorView } from '@tiptap/pm/view'
 import { EditorContent, useEditor, type Editor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
@@ -30,6 +33,7 @@ import { FOCUS_RING_INSET } from '@/ds/FocusIndicator/focusIndicator'
 import { BOXED_FONT_SIZE } from './boxedToolbar'
 import { CaretBlock, offscreenBlocksSx } from './caretBlock'
 import { cleanPastedHtml } from './cleanPastedHtml'
+import { HorizontalRule } from './horizontalRule'
 import { HtmlBlock, type HtmlBlockOptions } from './htmlBlock'
 import { ImageToolbar } from './ImageToolbar'
 import { Indent } from './indent'
@@ -171,6 +175,58 @@ export const IMAGE_TYPES: readonly string[] = [
 
 type ActionsRef = RefObject<EditorActions>
 
+/** The text before `position`, each block and leaf counted as one character */
+function textBefore(doc: ProseMirrorNode, position: number): number {
+  return doc.textBetween(0, position, '\n', '\n').length
+}
+
+/** The first position with `length` characters of text before it */
+function positionAfterText(doc: ProseMirrorNode, length: number): number {
+  let low = 0
+  let high = doc.content.size
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2)
+    if (textBefore(doc, middle) < length) low = middle + 1
+    else high = middle
+  }
+  return low
+}
+
+function allText(doc: ProseMirrorNode): string {
+  return doc.textBetween(0, doc.content.size, '\n', '\n')
+}
+
+/**
+ * The point at `position` in the new document: after the same text when the
+ * text before it is unchanged, before the same text when the text after it
+ * is, null when both changed
+ */
+function followText(
+  before: ProseMirrorNode,
+  after: ProseMirrorNode,
+  position: number
+): number | null {
+  const head = textBefore(before, position)
+  const [old, next] = [allText(before), allText(after)]
+  if (next.startsWith(old.slice(0, head))) {
+    return positionAfterText(after, head)
+  }
+  if (next.endsWith(old.slice(head))) {
+    return positionAfterText(after, next.length - old.length + head)
+  }
+  return null
+}
+
+/** The transaction replaced the whole document (`setContent`) */
+function replacesDocument(transaction: Transaction): boolean {
+  return transaction.steps.some(
+    (step, index) =>
+      step instanceof ReplaceStep &&
+      step.from === 0 &&
+      step.to === transaction.docs[index]?.content.size
+  )
+}
+
 async function insertImages(
   actionsRef: ActionsRef,
   editor: Editor,
@@ -179,17 +235,31 @@ async function insertImages(
 ): Promise<void> {
   const store = actionsRef.current.storeImages
   if (!store) return
-  const images = await store(files)
+  // The text may change during the upload: the drop point follows it. A
+  // whole new document (the HTML typed, read back) maps every position to
+  // its end: the point is found again by the text around it, else the image
+  // goes to the caret
+  let at = position
+  const follow = ({ transaction }: { transaction: Transaction }): void => {
+    if (at === null) return
+    at = replacesDocument(transaction)
+      ? followText(transaction.before, transaction.doc, at)
+      : transaction.mapping.map(at)
+  }
+  editor.on('transaction', follow)
+  const images = await store(files).finally(() => {
+    editor.off('transaction', follow)
+  })
   // The store said why it took none
   if (images.length === 0) return
   const nodes = images.map(attributes => ({
     type: 'image',
     attrs: { ...attributes }
   }))
-  if (position === null) {
+  if (at === null) {
     editor.chain().focus().insertContent(nodes).run()
   } else {
-    editor.chain().focus().insertContentAt(position, nodes).run()
+    editor.chain().focus().insertContentAt(at, nodes).run()
   }
 }
 
@@ -388,6 +458,7 @@ export function RichTextEditor({
       Indent,
       // Tables pasted from a spreadsheet or a page keep their cells
       TableKit.configure({ table: { resizable: false } }),
+      HorizontalRule,
       InlineImage,
       CaretBlock,
       HtmlBlock.configure(htmlBlock ?? {}),

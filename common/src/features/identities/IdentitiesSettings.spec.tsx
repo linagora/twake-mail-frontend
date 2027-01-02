@@ -37,7 +37,7 @@ function makeServer(withSortOrder = true): FakeJmapServer {
         mayDelete: true,
         sortOrder: 0,
         replyTo: [{ name: null, email: 'team@example.com' }],
-        htmlSignature: '<p>Alice</p><p>CEO</p>'
+        htmlSignature: '<p>Alice</p><hr><p>CEO</p>'
       })
     ]
   })
@@ -275,8 +275,8 @@ describe('IdentitiesSettings', () => {
         name: 'Alice at work',
         replyTo: [],
         bcc: [],
-        htmlSignature: '<p>Alice</p><p>CEO</p>',
-        textSignature: 'Alice\nCEO'
+        htmlSignature: '<p>Alice</p><hr><p>CEO</p>',
+        textSignature: 'Alice\n\nCEO'
       }
     })
   })
@@ -420,7 +420,7 @@ describe('IdentitiesSettings across a reload (tf#3082)', () => {
         identityId: 'work',
         name: 'Alice on leave',
         replyTo: 'team@example.com',
-        signatureHtml: '<p>Alice</p><p>CEO</p>'
+        signatureHtml: '<p>Alice</p><hr><p>CEO</p>'
       })
     )
   })

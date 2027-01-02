@@ -183,7 +183,7 @@ describe('VacationSettings', () => {
       isEnabled: true,
       fromDate: '2020-01-01T09:00:00Z',
       subject: 'Away',
-      htmlBody: '<p>Away</p>'
+      htmlBody: '<p>Away</p><hr><p>Back soon</p>'
     })
 
     const subject = await screen.findByRole('textbox', { name: 'Subject' })
@@ -196,7 +196,8 @@ describe('VacationSettings', () => {
     )
     expect(fake.vacation()).toMatchObject({
       fromDate: '2020-01-01T09:00:00Z',
-      subject: 'Out of office'
+      subject: 'Out of office',
+      htmlBody: '<p>Away</p><hr><p>Back soon</p>'
     })
   })
 

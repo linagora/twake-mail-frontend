@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import type { Editor } from '@tiptap/core'
+import type { FileHandlerOptions } from '@tiptap/extension-file-handler'
 import { NodeSelection, TextSelection } from '@tiptap/pm/state'
 import userEvent from '@testing-library/user-event'
 import { useState, type KeyboardEvent, type ReactElement } from 'react'
@@ -790,6 +791,150 @@ describe('Enter', () => {
       '<blockquote><p>A saying</p></blockquote><p>Mine</p>'
     )
   })
+})
+
+// jsdom has no ClipboardEvent, which `pasteHTML` makes without one
+class PasteEvent extends Event {
+  readonly clipboardData = null
+
+  constructor() {
+    super('paste')
+  }
+}
+
+describe('Horizontal rule', () => {
+  it('keeps the rule of the content and of a paste', async () => {
+    const editor = await renderEditor('<p>Above</p><hr><p>Below</p>')
+
+    editor.commands.setTextSelection(editor.state.doc.content.size - 1)
+    editor.view.pasteHTML('<p>Pasted</p><hr>', new PasteEvent())
+
+    expect(editor.getHTML()).toBe('<p>Above</p><hr><p>BelowPasted</p><hr>')
+  })
+
+  it('leaves "---" typed as text, with no button for a rule', async () => {
+    const editor = await renderEditor('<p></p>')
+    editor.commands.insertContent('--')
+
+    // The last dash as the browser types it, through the input rules
+    const { from, to } = editor.state.selection
+    const handled = editor.view.someProp('handleTextInput', handle =>
+      handle(editor.view, from, to, '-', () => editor.state.tr)
+    )
+    if (handled !== true) editor.commands.insertContent('-')
+
+    expect(editor.getHTML()).toBe('<p>---</p>')
+    expect(
+      screen.queryByRole('button', { name: /rule|divider|separator/i })
+    ).not.toBeInTheDocument()
+  })
+})
+
+describe('Image drop', () => {
+  it.each([
+    {
+      change: 'text deleted before it',
+      edit: (editor: Editor) =>
+        editor.commands.deleteRange({ from: 1, to: 'A long '.length + 1 }),
+      html: '<p>first paragraph</p><p>Dropped<img src="blob:dropped" alt=""> here</p>'
+    },
+    {
+      // As the HTML typed in "Edit as HTML" is read back
+      change: 'the whole document replaced',
+      edit: (editor: Editor) =>
+        editor.commands.setContent(
+          '<p>A long first paragraph</p><p>Dropped here, then more</p>'
+        ),
+      html: '<p>A long first paragraph</p><p>Dropped<img src="blob:dropped" alt=""> here, then more</p>'
+    },
+    {
+      change: 'text typed before it, the whole document replaced',
+      edit: (editor: Editor) =>
+        editor.commands.setContent(
+          '<p>Hi, a long first paragraph</p><p>Dropped here</p>'
+        ),
+      html: '<p>Hi, a long first paragraph</p><p>Dropped<img src="blob:dropped" alt=""> here</p>'
+    },
+    {
+      change: 'text changed before and after it, the whole document replaced',
+      edit: (editor: Editor) =>
+        editor.commands.setContent('<p>Hi</p><p>Bye</p>'),
+      // At the caret, which setContent puts at the end
+      html: '<p>Hi</p><p>Bye<img src="blob:dropped" alt=""></p>'
+    },
+    {
+      change: 'the whole document replaced, dropped at a paragraph start',
+      dropAt: (editor: Editor) =>
+        editor.state.doc.content.size - 'Dropped here'.length - 1,
+      edit: (editor: Editor) =>
+        editor.commands.setContent(
+          '<p>A long first paragraph</p><p>Dropped here, then more</p>'
+        ),
+      html: '<p>A long first paragraph</p><p><img src="blob:dropped" alt="">Dropped here, then more</p>'
+    }
+  ])(
+    'puts the image where it was dropped, after $change during its upload',
+    async ({ edit, html, dropAt: dropPoint }) => {
+      let stored = (): void => undefined
+      const created: { editor: Editor | null } = { editor: null }
+      renderDs(
+        <RichTextEditor
+          labels={LABELS}
+          content="<p>A long first paragraph</p><p>Dropped here</p>"
+          colors={[{ value: null, label: 'Default' }]}
+          fontSizes={[{ value: null, label: 'Normal' }]}
+          fontFamilies={FONTS}
+          testIds={TEST_IDS}
+          onImageFiles={() =>
+            new Promise(resolve => {
+              stored = () => {
+                resolve([
+                  {
+                    src: 'blob:dropped',
+                    alt: '',
+                    reference: null,
+                    width: null
+                  }
+                ])
+              }
+            })
+          }
+          onReady={editor => {
+            created.editor = editor
+          }}
+        />
+      )
+      await screen.findByRole('textbox', { name: 'Message body' })
+      const editor = created.editor
+      if (editor === null) throw new Error('The editor was not created')
+      const options = editor.extensionManager.extensions.find(
+        extension => extension.name === 'fileHandler'
+      )?.options as FileHandlerOptions | undefined
+      // After "Dropped", the drop as the file handler gives it
+      const dropAt =
+        dropPoint?.(editor) ??
+        editor.state.doc.content.size - ' here'.length - 1
+      act(() => {
+        options?.onDrop?.(
+          editor,
+          [new File(['png'], 'dropped.png', { type: 'image/png' })],
+          dropAt
+        )
+      })
+      act(() => {
+        edit(editor)
+      })
+
+      await act(async () => {
+        stored()
+        await Promise.resolve()
+      })
+
+      await waitFor(() => {
+        expect(editor.getHTML()).toBe(html)
+      })
+    }
+  )
 })
 
 describe('Underline and text colour', () => {
